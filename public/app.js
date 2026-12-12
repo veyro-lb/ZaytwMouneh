@@ -1273,7 +1273,7 @@ function applyLanguage(next,{immediate=false}={}){
   renderCart();
     if(currentModalProduct) renderModal(currentModalProduct.id,currentModalVariant?.id);
     applyExtraLanguage();
-    renderSearchSuggestions();
+    if($("#searchSuggestions:not([hidden])"))renderSearchSuggestions();
     clearTimeout(window.__zwmLangTimer);window.__zwmLangTimer=setTimeout(()=>document.documentElement.classList.remove("lang-switching"),320);
   };
 
@@ -2671,7 +2671,7 @@ function syncLiveCatalogFromCache(){
   renderGiftPickerResults();
   renderRecent();
   renderFavoritesCount();
-  renderSearchSuggestions();
+  if($("#searchSuggestions:not([hidden])"))renderSearchSuggestions();
   if(currentModalProduct){
     const live=productById(currentModalProduct.id);
     if(live)renderModal(live.id,currentModalVariant?.id);else closeProduct();

@@ -48,6 +48,15 @@ function setup(width,locale){
   for(const locale of ['en','ar','fr']){
     const {dom,w,d,errors,observers}=setup(390,locale);
     await wait(40);
+    const zaatar=d.querySelector('[data-product="zaatar-baladi-extra"]');
+    const zaatarSize=zaatar.querySelector("[data-card-variant]");
+    const zaatarPrice=zaatar.querySelector(".product-price .money");
+    assert.equal(zaatarSize.value,"zaatar-baladi-extra-250-g","The lowest priced size is selected on arrival");
+    assert.equal(zaatarPrice.textContent,w.money(4.75));
+    zaatarSize.value="zaatar-baladi-extra-1-kg";
+    zaatarSize.dispatchEvent(new w.Event("change",{bubbles:true}));
+    assert.equal(zaatarPrice.textContent,w.money(19),"Card price follows the selected size");
+    assert.equal(w.cardVariantFor(w.productById("zaatar-baladi-extra")).id,zaatarSize.value);
     const card=d.querySelector('.product-card:has([data-card-variant])');
     assert(card,'A product with multiple sizes must be available');
     const id=card.dataset.product,select=card.querySelector('[data-card-variant]');

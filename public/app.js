@@ -1493,7 +1493,6 @@ function renderProducts(){
       ${summary?`<p class="zwm-card-summary" title="${escapeHtml(summary)}">${escapeHtml(summary)}</p>`:""}
       <div class="product-price-row">
         <div class="product-price"><strong class="money">${escapeHtml(viewPrice(selected))}</strong></div>
-        ${bottle?`<button class="olive-bottle-choice" type="button" data-olive-bottle aria-pressed="${selected.id===bottle.id}">${escapeHtml(currentSize(bottle))} · ${escapeHtml(viewPrice(bottle))}</button>`:""}
       </div>
       <div class="product-actions">
         ${sizeOptions}
@@ -1544,19 +1543,12 @@ function renderProducts(){
       }else if(visual){
         visual.outerHTML=productVisualMarkup(p,"product-image",sel.value);
       }
-      card?.querySelector("[data-olive-bottle]")?.setAttribute("aria-pressed",String(sel.value===OLIVE_BOTTLE_ID));
       const button=card?.querySelector("[data-add]");
       if(button){button.disabled=!variant?.quoteOnly&&!productCanOrder(p);button.textContent=variant?.quoteOnly?harvestQuoteAction():productCanOrder(p)?t.add:availabilityLabel(p);}
       card?.querySelectorAll("[data-card-q]").forEach(btn=>{btn.disabled=!!variant?.quoteOnly||!productCanOrder(p)});
     }
     syncShoppingQuantities();
   }));
-  grid.querySelector("[data-olive-bottle]")?.addEventListener("click",e=>{
-    const select=e.currentTarget.closest(".product-card").querySelector("[data-card-variant]");
-    if(select.value===OLIVE_BOTTLE_ID)return;
-    select.value=OLIVE_BOTTLE_ID;
-    select.dispatchEvent(new Event("change",{bubbles:true}));
-  });
   $$("[data-card-q]").forEach(btn=>btn.addEventListener("click",e=>{
     e.stopPropagation();
     const p=productById(btn.dataset.id);

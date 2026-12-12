@@ -38,6 +38,7 @@ function setup(width,locale){
     read("product-search-v1.js"),
     read("app.js"),
     read("fr-runtime-v1.js"),
+    read("premium-v2.js"),
     read("conversion-v1.js")
   ].join("\n;\n"));
   d.dispatchEvent(new w.Event("DOMContentLoaded",{bubbles:true}));
@@ -76,34 +77,56 @@ function setup(width,locale){
     const card=d.querySelector('.product-card:has([data-card-variant])');
     assert(card,'A product with multiple sizes must be available');
     const id=card.dataset.product,select=card.querySelector('[data-card-variant]');
-    const add=card.querySelector('[data-add]'),minus=card.querySelector('[data-card-q="-1"]'),plus=card.querySelector('[data-card-q="1"]'),qty=card.querySelector('[data-card-qty]');
+    const add=card.querySelector('[data-add]');
     const saved=()=>JSON.parse(w.localStorage.getItem('zwm-cart-v5')||'{}');
     const selectedRow=()=>Object.values(saved()).find(r=>r.productId===id&&r.variantId===select.value);
-    assert(qty.parentElement.hidden,'Empty cart shows the add button');
-    add.click();assert.equal(selectedRow().qty,1);assert(add.hidden);assert(!qty.parentElement.hidden);
-    plus.click();plus.click();assert.equal(selectedRow().qty,3);assert.equal(qty.textContent,'3');
-    minus.click();assert.equal(selectedRow().qty,2);assert.equal(d.querySelector('#cartCount').textContent,'2');
     const firstVariant=select.value;
-    select.selectedIndex=1;select.dispatchEvent(new w.Event('change',{bubbles:true}));
-    assert(!add.hidden);assert(qty.parentElement.hidden,'Other size starts empty');
-    await wait(330);add.click();assert.equal(selectedRow().qty,1);
-    select.value=firstVariant;select.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(qty.textContent,'2');
-    w.changeCartQty(w.cartKey(id,firstVariant),1);assert.equal(qty.textContent,'3','Cart drawer changes sync to card');
+    const firstKey=w.cartKey(id,firstVariant);
+    const cartControl=delta=>d.querySelector(`[data-cart-q="${delta}"][data-key="${firstKey}"]`);
+    assert(!add.hidden);
+    add.click();
+    assert.equal(selectedRow().qty,1);
+    assert(!add.hidden,"Add to cart stays visible after the first tap");
+    assert(!card.querySelector("[data-card-q]"),"Quantity controls belong in the cart");
+    await wait(330);
+    add.click();
+    assert.equal(selectedRow().qty,2);
+    cartControl(1).click();
+    assert.equal(selectedRow().qty,3);
+    cartControl(-1).click();
+    assert.equal(selectedRow().qty,2);
+    assert.equal(d.querySelector('#cartCount').textContent,'2');
+
+    select.value="extra-virgin-olive-oil-1-l";
+    select.dispatchEvent(new w.Event('change',{bubbles:true}));
+    await wait(330);
+    add.click();
+    assert.equal(selectedRow().qty,1);
+    select.value=firstVariant;
+    select.dispatchEvent(new w.Event('change',{bubbles:true}));
+    assert.equal(selectedRow().qty,2);
     w.renderProducts();
     const fresh=()=>d.querySelector(`[data-product="${id}"]`);
-    assert.equal(fresh().querySelector('[data-card-qty]').textContent,'3','Rerender preserves saved quantity');
-    for(let i=0;i<3;i++)fresh().querySelector('[data-card-q="-1"]').click();
-    assert(!selectedRow(),'Minus at one removes only this size');
-    assert.equal(Object.values(saved()).filter(r=>r.productId===id).length,1,'Other size stays in cart');
     assert(!fresh().querySelector('[data-add]').hidden);
-    assert(!d.body.classList.contains('cart-open'),'Shopping controls do not open the cart');
-    assert(!d.querySelector('#productModal').classList.contains('is-open'),'Shopping controls do not open Quick View');
+    assert.equal(selectedRow().qty,2,"Rerender preserves saved quantity");
+    d.querySelector(`[data-remove="${firstKey}"]`).click();
+    assert(!selectedRow(),"Removing one size leaves the other in the cart");
+    assert.equal(Object.values(saved()).filter(r=>r.productId===id).length,1);
+    assert(!d.body.classList.contains('cart-open'),'Adding does not open the cart');
+    assert(!d.querySelector('#productModal').classList.contains('is-open'),'Adding does not open Quick View');
+
     const p=w.productById(id),v=w.cardVariantFor(p);
-    w.addToCart(p,v,99);assert(fresh().querySelector('[data-card-q="1"]').disabled);
-    w.changeShoppingQty(p,v,1);assert.equal(selectedRow().qty,99,'Quantity is capped');
+    w.addToCart(p,v,99);
+    assert(fresh().querySelector('[data-add]').disabled);
+    cartControl(-1).click();
+    assert(!fresh().querySelector('[data-add]').disabled);
+    fresh().querySelector('[data-add]').click();
+    assert.equal(selectedRow().qty,99,'Add to cart is capped');
     const originalSet=w.Storage.prototype.setItem;
     w.Storage.prototype.setItem=function(){throw new Error('blocked')};
-    assert.equal(w.changeShoppingQty(p,v,-1),false);assert.equal(fresh().querySelector('[data-card-qty]').textContent,'99','Failed saves do not change UI');
+    assert.equal(w.changeShoppingQty(p,v,-1),false);
+    assert.equal(selectedRow().qty,99,'Failed saves preserve the quantity');
+    assert(fresh().querySelector('[data-add]').disabled);
     w.Storage.prototype.setItem=originalSet;
     const featured=d.querySelector('[data-featured-add]');
     if(featured){

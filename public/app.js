@@ -1470,7 +1470,6 @@ function renderProducts(){
     const isFav=favorites.has(p.id);
     const selected=cardVariantFor(p);
     const bottle=shopOliveBottle(p);
-    const q=cart[cartKey(p.id,selected.id)]?.qty||0;
     const availability=productAvailability(p);
     const canOrder=availability==="in_stock";
     const variants=viewVariants(p);
@@ -1497,12 +1496,7 @@ function renderProducts(){
       <div class="product-actions">
         ${sizeOptions}
         <div class="product-buy-row">
-          <div class="card-qty" ${q?"":"hidden"}>
-            <button type="button" data-card-q="-1" data-id="${escapeHtml(p.id)}" ${canOrder&&!selected.quoteOnly?"":"disabled"} aria-label="${escapeHtml(lang==="ar"?"تقليل الكمية":"Decrease quantity")}">−</button>
-            <span data-card-qty="${escapeHtml(p.id)}" aria-live="polite" aria-atomic="true">${q}</span>
-            <button type="button" data-card-q="1" data-id="${escapeHtml(p.id)}" ${canOrder&&!selected.quoteOnly?"":"disabled"} aria-label="${escapeHtml(lang==="ar"?"زيادة الكمية":"Increase quantity")}">+</button>
-          </div>
-          <button class="add-button" type="button" data-add="${escapeHtml(p.id)}" ${q&&!selected.quoteOnly?"hidden":""} ${canOrder||selected.quoteOnly?"":"disabled"}>${escapeHtml(selected.quoteOnly?harvestQuoteAction():canOrder?t.add:availabilityLabel(p))}</button>
+          <button class="add-button" type="button" data-add="${escapeHtml(p.id)}" ${canOrder||selected.quoteOnly?"":"disabled"}>${escapeHtml(selected.quoteOnly?harvestQuoteAction():canOrder?t.add:availabilityLabel(p))}</button>
         </div>
       </div>
     </article>`;
@@ -1544,15 +1538,9 @@ function renderProducts(){
         visual.outerHTML=productVisualMarkup(p,"product-image",sel.value);
       }
       const button=card?.querySelector("[data-add]");
-      if(button){button.disabled=!variant?.quoteOnly&&!productCanOrder(p);button.textContent=variant?.quoteOnly?harvestQuoteAction():productCanOrder(p)?t.add:availabilityLabel(p);}
-      card?.querySelectorAll("[data-card-q]").forEach(btn=>{btn.disabled=!!variant?.quoteOnly||!productCanOrder(p)});
+      if(button)button.textContent=variant?.quoteOnly?harvestQuoteAction():productCanOrder(p)?t.add:availabilityLabel(p);
     }
     syncShoppingQuantities();
-  }));
-  $$("[data-card-q]").forEach(btn=>btn.addEventListener("click",e=>{
-    e.stopPropagation();
-    const p=productById(btn.dataset.id);
-    if(p)changeShoppingQty(p,cardVariantFor(p),Number(btn.dataset.cardQ));
   }));
   $$("[data-add]").forEach(btn=>btn.addEventListener("click",e=>{
     e.stopPropagation();
@@ -1591,14 +1579,10 @@ function changeShoppingQty(p,v,delta){
   return true;
 }
 function syncShoppingQuantities(){
-  document.querySelectorAll("[data-card-qty]").forEach(display=>{
-    const p=productById(display.dataset.cardQty);if(!p)return;
+  document.querySelectorAll("#productGrid [data-add]").forEach(add=>{
+    const p=productById(add.dataset.add);if(!p)return;
     const v=cardVariantFor(p),qty=cart[cartKey(p.id,v.id)]?.qty||0;
-    const card=display.closest(".product-card"),stepper=display.closest(".card-qty"),add=card?.querySelector("[data-add]");
-    display.textContent=qty;
-    stepper.hidden=!qty||!!v.quoteOnly;
-    if(add)add.hidden=qty>0&&!v.quoteOnly;
-    stepper.querySelectorAll("[data-card-q]").forEach(btn=>{btn.disabled=!productCanOrder(p)||!!v.quoteOnly||(Number(btn.dataset.cardQ)>0&&qty>=99)});
+    add.disabled=!v.quoteOnly&&(!productCanOrder(p)||qty>=99);
   });
   document.querySelectorAll("[data-featured-add],[data-arrival-add]").forEach(add=>{
     const p=productById(add.dataset.featuredAdd||add.dataset.arrivalAdd);if(!p)return;

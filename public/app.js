@@ -38,8 +38,9 @@ function productPhotoMarkup(p,cls="product-image",variantId){
   const zoom=Math.max(100,Math.min(180,Number(source.zoom??100)));
   const rotation=Number(source.rotation)||0;
   const fit=source.fit==="contain"?"contain":"cover";
+  const loading=cls==="product-image"&&p.id==="extra-virgin-olive-oil"?"eager":"lazy";
   const framingStyle=`--zwm-photo-position:${posX}% ${posY}%;--zwm-photo-scale:${zoom/100};--zwm-photo-rotation:${rotation}deg;--zwm-photo-fit:${fit};`;
-  return `<img class="${escapeHtml(cls)} product-photo-original" src="${escapeHtml(source.url)}" width="${source.width}" height="${source.height}" data-photo-width="${source.width}" data-photo-height="${source.height}" data-photo-quality="${escapeHtml(source.quality||"original-supplied")}" style="${framingStyle}" alt="${escapeHtml(currentName(p))}" loading="lazy" decoding="async">`;
+  return `<img class="${escapeHtml(cls)} product-photo-original" src="${escapeHtml(source.url)}" width="${source.width}" height="${source.height}" data-photo-width="${source.width}" data-photo-height="${source.height}" data-photo-quality="${escapeHtml(source.quality||"original-supplied")}" style="${framingStyle}" alt="${escapeHtml(currentName(p))}" loading="${loading}" decoding="async">`;
 }
 function renderStaticProductPhotos(root=document){
   root.querySelectorAll("[data-product-photo]").forEach(slot=>{
@@ -952,6 +953,10 @@ function variantById(p,id){return p?.variants.find(v=>v.id===id)||p?.variants[0]
 function defaultVariant(p){return p.variants[0]}
 // The 4 L tin is visible for inquiry only until an owner-priced catalogue variant exists.
 const HARVEST_4L_ID="extra-virgin-olive-oil-4-l";
+const OLIVE_BOTTLE_ID="extra-virgin-olive-oil-500-ml";
+function shopOliveBottle(p){
+  if(p.id==="extra-virgin-olive-oil")return p.variants.find(v=>v.id===OLIVE_BOTTLE_ID&&v.price!=null&&Number.isFinite(Number(v.price)));
+}
 function viewVariants(p){
   const existing=p?.variants||[];
   if(p?.id!=="extra-virgin-olive-oil"||existing.some(v=>v.id===HARVEST_4L_ID))return existing;
@@ -969,6 +974,8 @@ function viewPrice(v){return v?.quoteOnly?harvestQuotePrice():money(v?.price)}
 function cardVariantFor(p){
   const chosen=cardVariant[p.id];
   if(chosen||CURRENT_PAGE!=="shop")return viewVariantById(p,chosen);
+  const bottle=shopOliveBottle(p);
+  if(bottle)return bottle;
   return p.variants.reduce((lowest,variant)=>{
     if(variant.price==null||!Number.isFinite(Number(variant.price)))return lowest;
     if(!lowest||Number(variant.price)<Number(lowest.price))return variant;
@@ -1462,12 +1469,14 @@ function renderProducts(){
     const summary=productDescriptionFor(p);
     const isFav=favorites.has(p.id);
     const selected=cardVariantFor(p);
+    const bottle=shopOliveBottle(p);
     const q=cart[cartKey(p.id,selected.id)]?.qty||0;
     const availability=productAvailability(p);
     const canOrder=availability==="in_stock";
     const variants=viewVariants(p);
-    const sizeOptions=variants.length>1
-      ? `<select class="card-variant-select" data-card-variant="${p.id}" aria-label="${escapeHtml(t.chooseSize)}">${variants.map(v=>`<option value="${escapeHtml(v.id)}"${v.id===selected.id?" selected":""}>${escapeHtml(currentSize(v))} · ${escapeHtml(viewPrice(v))}</option>`).join("")}</select>`
+    const sizes=bottle?[bottle,...variants.filter(variant=>variant.id!==bottle.id)]:variants;
+    const sizeOptions=sizes.length>1
+      ? `<select class="card-variant-select" data-card-variant="${p.id}" aria-label="${escapeHtml(t.chooseSize)}">${sizes.map(v=>`<option value="${escapeHtml(v.id)}"${v.id===selected.id?" selected":""}>${escapeHtml(currentSize(v))} · ${escapeHtml(viewPrice(v))}</option>`).join("")}</select>`
       : `<div class="single-size">${escapeHtml(currentSize(selected))}</div>`;
 
     return `<article class="product-card product-card-animated${SHOP_FEATURED_ORDER.has(p.id)?" shop-signature-card":""}" style="--card-i:${index%8}" data-product="${escapeHtml(p.id)}">
@@ -1484,6 +1493,7 @@ function renderProducts(){
       ${summary?`<p class="zwm-card-summary" title="${escapeHtml(summary)}">${escapeHtml(summary)}</p>`:""}
       <div class="product-price-row">
         <div class="product-price"><strong class="money">${escapeHtml(viewPrice(selected))}</strong></div>
+        ${bottle?`<button class="olive-bottle-choice" type="button" data-olive-bottle aria-pressed="${selected.id===bottle.id}">${escapeHtml(currentSize(bottle))} · ${escapeHtml(viewPrice(bottle))}</button>`:""}
       </div>
       <div class="product-actions">
         ${sizeOptions}
@@ -1524,13 +1534,29 @@ function renderProducts(){
     if(price&&variant)price.textContent=viewPrice(variant);
     if(p?.id==="extra-virgin-olive-oil"){
       const visual=card?.querySelector(".product-visual .product-image");
-      if(visual)visual.outerHTML=productVisualMarkup(p,"product-image",sel.value);
+      const photo=window.ZWM_PRODUCT_PHOTOS?.sourceFor(p.id,sel.value);
+      if(visual?.tagName==="IMG"&&photo){
+        visual.width=photo.width;
+        visual.height=photo.height;
+        visual.dataset.photoWidth=photo.width;
+        visual.dataset.photoHeight=photo.height;
+        visual.src=photo.url;
+      }else if(visual){
+        visual.outerHTML=productVisualMarkup(p,"product-image",sel.value);
+      }
+      card?.querySelector("[data-olive-bottle]")?.setAttribute("aria-pressed",String(sel.value===OLIVE_BOTTLE_ID));
       const button=card?.querySelector("[data-add]");
       if(button){button.disabled=!variant?.quoteOnly&&!productCanOrder(p);button.textContent=variant?.quoteOnly?harvestQuoteAction():productCanOrder(p)?t.add:availabilityLabel(p);}
       card?.querySelectorAll("[data-card-q]").forEach(btn=>{btn.disabled=!!variant?.quoteOnly||!productCanOrder(p)});
     }
     syncShoppingQuantities();
   }));
+  grid.querySelector("[data-olive-bottle]")?.addEventListener("click",e=>{
+    const select=e.currentTarget.closest(".product-card").querySelector("[data-card-variant]");
+    if(select.value===OLIVE_BOTTLE_ID)return;
+    select.value=OLIVE_BOTTLE_ID;
+    select.dispatchEvent(new Event("change",{bubbles:true}));
+  });
   $$("[data-card-q]").forEach(btn=>btn.addEventListener("click",e=>{
     e.stopPropagation();
     const p=productById(btn.dataset.id);

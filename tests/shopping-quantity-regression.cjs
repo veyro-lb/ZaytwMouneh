@@ -48,6 +48,24 @@ function setup(width,locale){
   for(const locale of ['en','ar','fr']){
     const {dom,w,d,errors,observers}=setup(390,locale);
     await wait(40);
+    const oil=d.querySelector('[data-product="extra-virgin-olive-oil"]');
+    const oilSize=oil.querySelector("[data-card-variant]");
+    const bottle=oil.querySelector("[data-olive-bottle]");
+    const bottleId="extra-virgin-olive-oil-500-ml";
+    const oilPhoto=oil.querySelector(".product-visual img");
+    assert.equal(oilSize.value,bottleId);
+    assert.equal(oilSize.options[0].value,bottleId);
+    assert.equal(bottle.getAttribute("aria-pressed"),"true");
+    oilSize.value="extra-virgin-olive-oil-1-l";
+    oilSize.dispatchEvent(new w.Event("change",{bubbles:true}));
+    assert.equal(bottle.getAttribute("aria-pressed"),"false");
+    assert.match(oilPhoto.getAttribute("src"),/\/1l\.webp/);
+    bottle.click();
+    assert.equal(oilSize.value,bottleId);
+    assert.equal(bottle.getAttribute("aria-pressed"),"true");
+    assert.equal(oil.querySelector(".product-price .money").textContent,w.money(6));
+    assert.equal(oil.querySelector(".product-visual img"),oilPhoto);
+    assert.match(oilPhoto.getAttribute("src"),/\/500ml\.avif/);
     const zaatar=d.querySelector('[data-product="zaatar-baladi-extra"]');
     const zaatarSize=zaatar.querySelector("[data-card-variant]");
     const zaatarPrice=zaatar.querySelector(".product-price .money");

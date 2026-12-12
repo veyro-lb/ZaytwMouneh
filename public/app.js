@@ -120,6 +120,16 @@ const PAGE_SIZE=24;
 const MOBILE_PAGE_SIZE=12;
 function catalogPageSize(){return window.matchMedia&&window.matchMedia("(max-width:760px)").matches?MOBILE_PAGE_SIZE:PAGE_SIZE;}
 const FEATURED_IDS=["zaatar-baladi-extra","extra-virgin-olive-oil","flower-honey","kishek-zayt-w-mouneh","debes-el-remen","zaytoun-akhdar-beqaa","burglur-asmar-kheshen","semaq"];
+const SHOP_FEATURED_ORDER=new Map([
+  "extra-virgin-olive-oil",
+  "zaatar-baladi-extra",
+  "flower-honey",
+  "makdous-el-beqaa-har",
+  "labneh-mkaazleh-zaatar",
+  "zaytoun-akhdar-beqaa",
+  "debes-el-remen",
+  "kishek-zayt-w-mouneh"
+].map((id,index)=>[id,index]));
 const GIFT_PRESETS=[
   {id:"breakfast",titleEn:"Lebanese Breakfast Box",titleAr:"صندوق الفطور اللبناني",copyEn:"Za’atar, honey, olive oil and a pantry touch for an easy Lebanese breakfast.",copyAr:"زعتر وعسل وزيت زيتون ولمسة من المونة لفطور لبناني جاهز.",items:["zaatar-baladi-extra","flower-honey","extra-virgin-olive-oil"]},
   {id:"mouneh",titleEn:"The Mouneh Box",titleAr:"صندوق المونة",copyEn:"Kishk, olives, bulgur and pomegranate molasses — four pantry staples with character.",copyAr:"كشك وزيتون وبرغل ودبس رمان — أربع أساسيات من المونة بطابع لبناني.",items:["kishek-zayt-w-mouneh","zaytoun-akhdar-beqaa","burglur-asmar-kheshen","debes-el-remen"]},
@@ -1392,15 +1402,21 @@ function renderCategorySelect(){
 
 function filteredProducts(){
   const q=query.trim();
+  const showFeatured=CURRENT_PAGE==="shop"&&!q&&activeCategory==="All"&&!favoritesOnly;
   const rows=PRODUCTS_DATA
-    .map((p,index)=>({p,index,score:q?searchScore(p,q):1}))
+    .map((p,index)=>{
+      const featuredRank=showFeatured&&SHOP_FEATURED_ORDER.has(p.id)&&productCanOrder(p)
+        ? SHOP_FEATURED_ORDER.get(p.id)
+        : SHOP_FEATURED_ORDER.size+index;
+      return {p,featuredRank,score:q?searchScore(p,q):1};
+    })
     .filter(({p,score})=>{
       const catOk=activeCategory==="All"||p.category===activeCategory;
       const favOk=!favoritesOnly||favorites.has(p.id);
       const budgetOk=!window.ZWM_CATALOGUE_ENHANCEMENTS||window.ZWM_CATALOGUE_ENHANCEMENTS.allowsPrice(p);
       return catOk&&favOk&&budgetOk&&(!window.ZWM_PANTRY_TOOLS||window.ZWM_PANTRY_TOOLS.matches(p))&&(!q||score>0);
     });
-  rows.sort((a,b)=>q?b.score-a.score:a.index-b.index);
+  rows.sort((a,b)=>q?b.score-a.score:a.featuredRank-b.featuredRank);
   return rows.map(x=>x.p);
 }
 

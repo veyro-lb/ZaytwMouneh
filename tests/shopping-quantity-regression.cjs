@@ -38,6 +38,7 @@ function setup(width,locale){
     read("product-search-v1.js"),
     read("app.js"),
     read("fr-runtime-v1.js"),
+    read("premium-v2.js"),
     read("conversion-v1.js")
   ].join("\n;\n"));
   d.dispatchEvent(new w.Event("DOMContentLoaded",{bubbles:true}));

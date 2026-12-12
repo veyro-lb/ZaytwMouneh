@@ -924,7 +924,7 @@
       if(typeof currentModalProduct!=="undefined"&&currentModalProduct&&currentModalProduct.id)enhanceModal(currentModalProduct.id);
       if(typeof addToCart==="function"&&!addToCart._premiumWrapped){
         var baseAdd=addToCart;
-        addToCart=function(p,v,qty){var out=baseAdd(p,v,qty);track("cart_added",{product:p.id,variant:v.id,qty:Number(qty)||1});return out};
+        addToCart=function(p,v,qty,increment){var out=baseAdd(p,v,qty,increment);track("cart_added",{product:p.id,variant:v.id,qty:Number(qty)||1});return out};
         addToCart._premiumWrapped=true;
       }
     }catch(e){console.warn("Premium commerce hooks unavailable",e)}

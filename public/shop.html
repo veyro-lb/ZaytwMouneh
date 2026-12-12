@@ -81,7 +81,11 @@
   
 
   <style id="catalogue-section-spacing">
-    /* One compact transition from the category strip to product search. */
+    .shop-page-intro{padding-block:clamp(20px,3vw,40px) 16px;color:var(--green)}
+    .shop-page-intro h1{margin:0;font-size:clamp(2rem,4.2vw,3.5rem);line-height:1.08}
+    .shop-page-intro h1 br{display:none}
+    .shop-page-intro h1 em{display:inline-block;margin-inline-start:.24em;color:#825537}
+    .shop-page-intro p{max-width:72ch;margin:10px 0 0;color:var(--muted);line-height:1.5}
     body[data-page="shop"] #categories.shop-category-hub{
       padding-bottom:8px!important;
     }
@@ -95,6 +99,7 @@
       margin-top:0!important;transform:none!important;opacity:1!important;
       z-index:2!important;
     }
+    #shop .catalog-meta strong,#shop .catalog-meta span{color:var(--green)}
     body[data-page="shop"] #newArrivals:not([hidden]){
       margin-bottom:16px!important;
     }
@@ -151,6 +156,30 @@
     }
     @media(max-width:760px){
       body[data-page="shop"] #shop.shop.section{padding-top:12px!important}
+      #shop .catalog-toolbar .category-select-wrap{flex:1 1 150px}
+      #shop .catalog-toolbar .favorites-filter{flex:0 1 auto}
+    }
+
+    /* Frame the original packaging in a square crop on the signature cards. */
+    #productGrid [data-product="extra-virgin-olive-oil"]{--shop-photo-width:100%;--shop-photo-top:0%;--shop-photo-height:100%}
+    #productGrid [data-product="zaatar-baladi-extra"]{--shop-photo-width:125%;--shop-photo-top:-10%}
+    #productGrid [data-product="flower-honey"]{--shop-photo-width:127%;--shop-photo-top:-60%}
+    #productGrid [data-product="makdous-el-beqaa-har"]{--shop-photo-width:118%;--shop-photo-top:-57%}
+    #productGrid [data-product="labneh-mkaazleh-zaatar"]{--shop-photo-width:124%;--shop-photo-top:-28%}
+    #productGrid [data-product="zaytoun-akhdar-beqaa"]{--shop-photo-width:112%;--shop-photo-top:-43%}
+    #productGrid [data-product="debes-el-remen"]{--shop-photo-width:125%;--shop-photo-top:-56%}
+    #productGrid [data-product="kishek-zayt-w-mouneh"]{--shop-photo-width:130%;--shop-photo-top:-59%}
+    body[data-page="shop"] #productGrid .shop-signature-card .product-visual{
+      position:relative;aspect-ratio:1!important;
+    }
+    body[data-page="shop"] #productGrid .shop-signature-card .product-photo-original{
+      position:absolute;left:50%;top:var(--shop-photo-top);
+      width:var(--shop-photo-width)!important;height:var(--shop-photo-height,auto)!important;
+      max-width:none!important;max-height:none!important;
+      translate:-50% 0;
+    }
+    body[data-page="shop"] #productGrid [data-product="extra-virgin-olive-oil"] .product-photo-original{
+      object-fit:cover!important;
     }
   </style>
 </head>
@@ -258,13 +287,86 @@
   </header>
 
   <main>
-    <section class="hero shop-story-hero" aria-labelledby="heroTitle">
+    <section class="shop-page-intro shell" aria-labelledby="heroTitle">
+      <h1 id="heroTitle">Zayt w Mouneh<br><em>Online shop.</em></h1>
+      <p id="heroLede">Authentic Lebanese pantry essentials, selected with care and delivered across Lebanon.</p>
+    </section>
+
+    <section class="shop section" id="shop">
+      <div class="shell">
+        <div class="catalog-toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+            <input id="productSearch" type="search" dir="auto" enterkeyhint="search" aria-label="Search all products" aria-controls="searchSuggestions" aria-expanded="false" placeholder="Search zaatar, lentils, honey, grains, spices…" autocomplete="off" />
+            <kbd>⌘ K</kbd>
+            <div class="search-suggestions" id="searchSuggestions" role="group" aria-label="Product suggestions" hidden></div>
+          </div>
+          <label class="category-select-wrap" for="categorySelect">
+            <span id="categorySelectLabel">Category</span>
+            <select id="categorySelect" aria-label="Filter catalogue by category"></select>
+          </label>
+          <button class="favorites-filter" id="favoritesOnly" type="button" aria-pressed="false"><span aria-hidden="true">♡</span><strong id="favoritesFilterLabel">Saved</strong><em id="favoritesCount">0</em></button>
+          <div class="catalog-meta" role="status" aria-live="polite" aria-atomic="true"><strong id="resultCount">332</strong><span id="resultLabel">products</span></div>
+        </div>
+
+        <details class="catalog-extra-filters" id="catalogExtraFilters">
+          <summary data-no-fr>
+            <span lang="en">More filters</span>
+            <span lang="ar">فلاتر إضافية</span>
+            <span lang="fr">Plus de filtres</span>
+          </summary>
+          <div class="zwm-budget-filter" role="group" aria-labelledby="zwmPriceLabel">
+            <div class="zwm-budget-heading">
+              <label for="zwmPriceCeiling" id="zwmPriceLabel"><strong>Maximum starting price</strong></label>
+              <small id="zwmPriceHint">Based on the lowest-priced pack</small>
+            </div>
+            <div class="zwm-budget-control">
+              <input type="range" id="zwmPriceCeiling" min="0" max="100" step="1" value="100" aria-describedby="zwmPriceHint">
+              <output id="zwmPriceValue" for="zwmPriceCeiling">All prices</output>
+            </div>
+            <button type="button" class="zwm-budget-reset" id="zwmPriceReset" disabled>Clear price</button>
+          </div>
+        </details>
+
+        <div class="product-grid" id="productGrid" aria-live="polite"></div>
+        <div class="catalog-empty" id="catalogEmpty" hidden>
+          <h3 id="emptyTitle">Nothing found.</h3>
+          <p id="emptyCopy">Try a different spelling or another category.</p>
+          <button class="button button-green" id="clearSearch">Clear filters</button>
+        </div>
+        <div class="load-more-wrap"><button class="button button-outline" id="loadMore">Load more products</button></div>
+      </div>
+    </section>
+
+    <section class="categories shell shop-category-hub" id="categories" aria-label="Shop by category">
+      <div class="category-quick-head">
+        <div class="category-quick-title-row">
+          <div>
+            <p class="eyebrow only-en">Shop by category</p>
+            <p class="eyebrow only-ar" lang="ar">تسوّق حسب القسم</p>
+            <strong id="categoryQuickLabel">All categories</strong>
+            <p id="categoryQuickCopy">Choose a pantry family and continue straight to its products.</p>
+          </div>
+          <span class="category-total-badge" id="categoryAllCount">21 categories</span>
+        </div>
+        <a data-page-section href="/shop#shop" class="category-search-shortcut" id="categorySearchShortcut">
+          <span class="only-en">Search products ↓</span>
+          <span class="only-ar" lang="ar">ابحث عن منتج ↓</span>
+        </a>
+      </div>
+      <div class="category-quick-grid category-quick-grid-all" id="categoryQuickGrid" aria-label="All product categories"></div>
+    </section>
+
+    <section class="section shell new-arrivals" id="newArrivals" aria-labelledby="newArrivalsTitle" hidden>
+      <div class="arrival-heading"><div><p class="eyebrow" id="newArrivalsEyebrow"></p><h2 id="newArrivalsTitle"></h2></div><p id="newArrivalsCopy"></p></div>
+      <div class="arrival-grid" id="newArrivalsGrid"></div>
+    </section>
+
+    <section class="hero shop-story-hero" aria-labelledby="heroEyebrow">
       <div class="hero-grain" aria-hidden="true"></div>
       <div class="shell hero-grid">
         <div class="hero-copy reveal">
-          <p class="eyebrow" id="heroEyebrow">Rooted in Lebanese heritage</p>
-          <h1 id="heroTitle" class="hero-title">Zayt w Mouneh<br><em>Online shop.</em></h1>
-          <p class="hero-lede" id="heroLede">Authentic Lebanese pantry essentials, selected with care and delivered across Lebanon.</p>
+          <h2 class="hero-title" id="heroEyebrow">Rooted in Lebanese heritage</h2>
           <div class="hero-actions">
             <a class="button button-gold" id="heroExplore" data-page-section href="/shop#shop">Shop the pantry <span>↘</span></a>
             <a class="button button-ghost" id="heroWhatsApp" href="/gift">Send a gift</a>
@@ -315,75 +417,6 @@
       </div>
     </section>
 
-
-    <section class="categories shell shop-category-hub" id="categories" aria-label="Shop by category">
-      <div class="category-quick-head">
-        <div class="category-quick-title-row">
-          <div>
-            <p class="eyebrow only-en">Shop by category</p>
-            <p class="eyebrow only-ar" lang="ar">تسوّق حسب القسم</p>
-            <strong id="categoryQuickLabel">All categories</strong>
-            <p id="categoryQuickCopy">Choose a pantry family and continue straight to its products.</p>
-          </div>
-          <span class="category-total-badge" id="categoryAllCount">21 categories</span>
-        </div>
-        <a data-page-section href="/shop#shop" class="category-search-shortcut" id="categorySearchShortcut">
-          <span class="only-en">Search products ↓</span>
-          <span class="only-ar" lang="ar">ابحث عن منتج ↓</span>
-        </a>
-      </div>
-      <div class="category-quick-grid category-quick-grid-all" id="categoryQuickGrid" aria-label="All product categories"></div>
-    </section>
-
-    <section class="section shell new-arrivals" id="newArrivals" aria-labelledby="newArrivalsTitle" hidden>
-      <div class="arrival-heading"><div><p class="eyebrow" id="newArrivalsEyebrow"></p><h2 id="newArrivalsTitle"></h2></div><p id="newArrivalsCopy"></p></div>
-      <div class="arrival-grid" id="newArrivalsGrid"></div>
-    </section>
-    <section class="shop section" id="shop">
-      <div class="shell">
-        <div class="catalog-toolbar">
-          <div class="search-box">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-            <input id="productSearch" type="search" dir="auto" enterkeyhint="search" aria-label="Search all products" aria-controls="searchSuggestions" aria-expanded="false" placeholder="Search zaatar, lentils, honey, grains, spices…" autocomplete="off" />
-            <kbd>⌘ K</kbd>
-            <div class="search-suggestions" id="searchSuggestions" role="group" aria-label="Product suggestions" hidden></div>
-          </div>
-          <label class="category-select-wrap" for="categorySelect">
-            <span id="categorySelectLabel">Category</span>
-            <select id="categorySelect" aria-label="Filter catalogue by category"></select>
-          </label>
-          <button class="favorites-filter" id="favoritesOnly" type="button" aria-pressed="false"><span aria-hidden="true">♡</span><strong id="favoritesFilterLabel">Saved</strong><em id="favoritesCount">0</em></button>
-          <div class="catalog-meta" role="status" aria-live="polite" aria-atomic="true"><strong id="resultCount">332</strong><span id="resultLabel">products</span></div>
-        </div>
-
-        <details class="catalog-extra-filters" id="catalogExtraFilters">
-          <summary data-no-fr>
-            <span lang="en">More filters</span>
-            <span lang="ar">فلاتر إضافية</span>
-            <span lang="fr">Plus de filtres</span>
-          </summary>
-          <div class="zwm-budget-filter" role="group" aria-labelledby="zwmPriceLabel">
-            <div class="zwm-budget-heading">
-              <label for="zwmPriceCeiling" id="zwmPriceLabel"><strong>Maximum starting price</strong></label>
-              <small id="zwmPriceHint">Based on the lowest-priced pack</small>
-            </div>
-            <div class="zwm-budget-control">
-              <input type="range" id="zwmPriceCeiling" min="0" max="100" step="1" value="100" aria-describedby="zwmPriceHint">
-              <output id="zwmPriceValue" for="zwmPriceCeiling">All prices</output>
-            </div>
-            <button type="button" class="zwm-budget-reset" id="zwmPriceReset" disabled>Clear price</button>
-          </div>
-        </details>
-
-        <div class="product-grid" id="productGrid" aria-live="polite"></div>
-        <div class="catalog-empty" id="catalogEmpty" hidden>
-          <h3 id="emptyTitle">Nothing found.</h3>
-          <p id="emptyCopy">Try a different spelling or another category.</p>
-          <button class="button button-green" id="clearSearch">Clear filters</button>
-        </div>
-        <div class="load-more-wrap"><button class="button button-outline" id="loadMore">Load more products</button></div>
-      </div>
-    </section>
 
     <section class="shop-trust-ribbon motion-reveal" aria-label="Shopping benefits">
       <div class="shell shop-trust-grid">
@@ -591,7 +624,7 @@
   <script src="/product-descriptions-v1.js?v=20261108-wheat-stuffed1"></script>
   <script src="product-photos.js?v=20261108-ground-thyme2"></script>
   <script src="/product-search-v1.js?v=20261021-search1"></script>
-  <script src="app.js?v=20261212-shop-featured1&amp;tools=20261022-shopping1"></script>
+  <script src="app.js?v=20261212-shop-consistency1&amp;tools=20261022-shopping1"></script>
   <script src="/golden-harvest-2026.js?v=20261010-popupvisit1"></script>
   <script src="/shop-extras-v1.js?v=20261008-budgetzoom1"></script>
   <script src="premium-v2.js?v=20261022-storefrontfix1"></script>

@@ -966,7 +966,15 @@ function harvestQuotePrice(){return lang==="ar"?"السعر عند الاستف�
 function harvestQuoteAction(){return lang==="ar"?"اسأل عن سعر ٤ لتر":lang==="fr"?"Demander le prix du 4 L":"Ask for 4 L price"}
 function harvestQuoteUrl(){return "https://wa.me/96170381412?text="+encodeURIComponent("Hello, I would like the price and availability of the 2026 harvest extra virgin olive oil 4 L tin.")}
 function viewPrice(v){return v?.quoteOnly?harvestQuotePrice():money(v?.price)}
-function cardVariantFor(p){return viewVariantById(p,cardVariant[p.id])||defaultVariant(p)}
+function cardVariantFor(p){
+  const chosen=cardVariant[p.id];
+  if(chosen||CURRENT_PAGE!=="shop")return viewVariantById(p,chosen);
+  return p.variants.reduce((lowest,variant)=>{
+    if(variant.price==null||!Number.isFinite(Number(variant.price)))return lowest;
+    if(!lowest||Number(variant.price)<Number(lowest.price))return variant;
+    return lowest;
+  },null)||defaultVariant(p);
+}
 function qtyFor(key){return Math.max(1,Number(draftQty[key]||1))}
 function cartKey(productId,variantId){return `${productId}::${variantId}`}
 
@@ -1455,7 +1463,6 @@ function renderProducts(){
     const isFav=favorites.has(p.id);
     const selected=cardVariantFor(p);
     const q=cart[cartKey(p.id,selected.id)]?.qty||0;
-    const ps=productPriceSummary(p);
     const availability=productAvailability(p);
     const canOrder=availability==="in_stock";
     const variants=viewVariants(p);
@@ -1463,7 +1470,7 @@ function renderProducts(){
       ? `<select class="card-variant-select" data-card-variant="${p.id}" aria-label="${escapeHtml(t.chooseSize)}">${variants.map(v=>`<option value="${escapeHtml(v.id)}"${v.id===selected.id?" selected":""}>${escapeHtml(currentSize(v))} · ${escapeHtml(viewPrice(v))}</option>`).join("")}</select>`
       : `<div class="single-size">${escapeHtml(currentSize(selected))}</div>`;
 
-    return `<article class="product-card product-card-animated" style="--card-i:${index%8}" data-product="${escapeHtml(p.id)}">
+    return `<article class="product-card product-card-animated${SHOP_FEATURED_ORDER.has(p.id)?" shop-signature-card":""}" style="--card-i:${index%8}" data-product="${escapeHtml(p.id)}">
       <div class="product-top">
         <div class="product-visual">${productVisualMarkup(p,"product-image",selected.id)}<span class="quick-view-hint">${lang==="ar"?"عرض سريع ↗":"Quick view ↗"}</span></div>
         <div class="product-top-actions">
@@ -1476,7 +1483,7 @@ function renderProducts(){
       <h3 class="product-name"><a href="${escapeHtml((lang==="ar"?"/ar":lang==="fr"?"/fr":"")+quickViewProductUrl(p.id))}" aria-label="${escapeHtml(currentName(p))}">${escapeHtml(currentName(p))}</a></h3>
       ${summary?`<p class="zwm-card-summary" title="${escapeHtml(summary)}">${escapeHtml(summary)}</p>`:""}
       <div class="product-price-row">
-        <div class="product-price"><small>${p.variants.length>1&&p.id!=="extra-virgin-olive-oil"?escapeHtml(t.from):""}</small><strong class="money">${escapeHtml(p.id==="extra-virgin-olive-oil"?viewPrice(selected):money(ps.min))}</strong></div>
+        <div class="product-price"><strong class="money">${escapeHtml(viewPrice(selected))}</strong></div>
       </div>
       <div class="product-actions">
         ${sizeOptions}
@@ -1511,13 +1518,13 @@ function renderProducts(){
     e.stopPropagation();
     cardVariant[sel.dataset.cardVariant]=sel.value;
     const p=productById(sel.dataset.cardVariant);
+    const card=sel.closest(".product-card");
+    const price=card?.querySelector(".product-price .money");
+    const variant=p&&viewVariantById(p,sel.value);
+    if(price&&variant)price.textContent=viewPrice(variant);
     if(p?.id==="extra-virgin-olive-oil"){
-      const visual=sel.closest(".product-card")?.querySelector(".product-visual .product-image");
+      const visual=card?.querySelector(".product-visual .product-image");
       if(visual)visual.outerHTML=productVisualMarkup(p,"product-image",sel.value);
-      const price=sel.closest(".product-card")?.querySelector(".product-price .money");
-      const variant=viewVariantById(p,sel.value);
-      if(price&&variant)price.textContent=viewPrice(viewVariantById(p,sel.value));
-      const card=sel.closest(".product-card");
       const button=card?.querySelector("[data-add]");
       if(button){button.disabled=!variant?.quoteOnly&&!productCanOrder(p);button.textContent=variant?.quoteOnly?harvestQuoteAction():productCanOrder(p)?t.add:availabilityLabel(p);}
       card?.querySelectorAll("[data-card-q]").forEach(btn=>{btn.disabled=!!variant?.quoteOnly||!productCanOrder(p)});

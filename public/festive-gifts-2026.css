@@ -72,3 +72,13 @@
 .zwm-festive-card .zwm-festive-size{margin-bottom:3px}
 .zwm-festive-about{display:inline-flex;align-items:center;justify-content:center;min-height:28px;margin:0 0 9px;color:#705434;font-size:.8rem;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:540px){.zwm-festive-about{font-size:.73rem;min-height:28px;margin-bottom:6px}}
+
+/* Flush homepage section join: no exterior cream gutters or blank spacer. */
+html body[data-page="home"] main>#festive-gift-boxes{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0!important;padding:clamp(18px,2.1vw,34px) clamp(14px,3.5vw,54px) clamp(20px,2.4vw,38px);border:2px solid #c8a15a;border-radius:0;outline:none;box-shadow:none}
+html body[data-page="home"] #festive-gift-boxes .zwm-festive-inner{width:100%;min-width:0;max-width:1110px}
+html body[data-page="home"] #festive-gift-boxes .zwm-festive-heading{margin:0 auto clamp(12px,1.4vw,22px)}
+html body[data-page="home"] #festive-gift-boxes .zwm-festive-heading h2{margin:8px 0 5px;font-size:clamp(1.85rem,3.7vw,3.3rem)}
+html body[data-page="home"] #festive-gift-boxes .zwm-festive-heading p{margin:0 auto;line-height:1.45}
+html body[data-page="home"] #festive-gift-boxes .zwm-festive-inner::before{content:none}
+html body[data-page="home"] #ghPicksStage:has(+ #festive-gift-boxes){margin-bottom:0!important;padding-bottom:0!important}
+@media(max-width:760px){html body[data-page="home"] main>#festive-gift-boxes{padding:20px 12px 23px}html body[data-page="home"] #festive-gift-boxes .zwm-festive-heading{margin-bottom:13px}}

@@ -135,8 +135,9 @@
       '<div class="gh-picks-grid">'+SIZES.map(card).join("")+'</div>'+
       '<div class="gh-picks-footer"><p>'+esc(t.notes)+'</p><a href="/shop?category=Olive%20Oil#shop">'+esc(t.viewAll)+' <span aria-hidden="true">↗</span></a></div></div></section>';
   }
+  function picksAnchor(){return document.querySelector("body[data-page='home'] #festive-gift-boxes")||document.querySelector("body[data-page='home'] #featured");}
   function renderPicks(){
-    var anchor=document.querySelector("body[data-page='home'] #featured");
+    var anchor=picksAnchor();
     if(!anchor)return;
     var stage=document.getElementById("ghPicksStage");
     if(!stage){
@@ -336,12 +337,12 @@
     window.addEventListener("pageshow",function(){
       if(page==="home"){
         var stage=document.getElementById("ghPicksStage");
-        var anchor=document.getElementById("featured");
+        var anchor=picksAnchor();
         if(!stage||anchor&&stage.nextElementSibling!==anchor){renderPicks();setupCart()}
       }
     });
     if(page==="home"&&"MutationObserver" in window){
-      var featured=document.getElementById("featured");
+      var featured=picksAnchor();
       if(featured&&featured.parentNode){
         // Watch direct children only, preventing an observer loop when live
         // catalogue prices rerender the collection's internal product cards.

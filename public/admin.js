@@ -2247,6 +2247,20 @@
   function orderMessage(order,status){
     const name=order.customer_name||order.extra?.recipient||"";
     const code=order.reference;
+    if(status==="confirmed"){
+      const lang=String(order.language||"en").slice(0,2);
+      const ar=lang==="ar",fr=lang==="fr";
+      const fmt=value=>String(order.currency||"USD")==="USD"?"$"+Number(value).toFixed(2):Number(value).toFixed(2)+" "+order.currency;
+      const items=Array.isArray(order.items)?order.items:[];
+      const lines=items.map(item=>`• ${item.name||item.product_id}${item.size?" ("+item.size+")":""} × ${item.qty} — ${fmt(item.unit_price)} ${ar?"للوحدة":fr?" / unité":"each"} · ${fmt(item.subtotal??Number(item.unit_price)*Number(item.qty))}`);
+      const labels=ar?["المجموع الفرعي","التوصيل","الخصم","المجموع","التوصيل المتوقع: خلال ٢–٤ أيام عمل من التأكيد.","شكراً لاختيارك زيت ومونة 🌿"]:fr?["Sous-total","Livraison","Remise","Total","Livraison estimée : 2 à 4 jours ouvrables après confirmation.","Merci d’avoir choisi Zayt w Mouneh 🌿"]:["Subtotal","Delivery","Discount","Total","Estimated delivery: 2–4 working days from confirmation.","Thank you for choosing Zayt w Mouneh 🌿"];
+      const summary=[...lines];
+      if(order.subtotal!=null)summary.push(labels[0]+": "+fmt(order.subtotal));
+      if(order.delivery_fee!=null)summary.push(labels[1]+": "+fmt(order.delivery_fee));
+      if(Number(order.discount_total)>0)summary.push(labels[2]+": −"+fmt(order.discount_total));
+      summary.push("*"+labels[3]+": "+fmt(order.total)+"*");
+      return [ar?`مرحباً ${name} 👋 تم تأكيد طلبك من زيت ومونة رقم ${code}.`:fr?`Bonjour ${name} 👋 Votre commande Zayt w Mouneh ${code} est confirmée.`:`Hello ${name||"there"} 👋 Your Zayt w Mouneh order ${code} is confirmed.`,"",...summary,"",labels[4],labels[5]].join("\n");
+    }
     const en={
       confirmed:`Hello ${name || "there"} 👋 Your Zayt w Mouneh order ${code} is confirmed. We’ll keep you updated as it moves forward.`,
       preparing:`Hello ${name || "there"} 👋 Your Zayt w Mouneh order ${code} is being prepared now.`,

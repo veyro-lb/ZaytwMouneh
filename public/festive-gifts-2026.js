@@ -6,9 +6,9 @@ if(!sections.length)return;
 const notice=document.querySelector("[data-festive-notice]");
 const key="zwm:festive-2026:notice-seen:v1";
 const copy={
- en:{kicker:"New · Holiday collection",title:"Festive Gift Boxes",intro:"Naturally sweet dates coated in 80% chocolate, with no added sugar. A festive treat for Christmas, New Year and every special moment.",new:"New",value:"Best value",name10:"Mini gift box",name12:"Classic gift box",name25:"Deluxe gift box",size10:"10 pieces",size12:"12 pieces",size25:"25 pieces",add:"Add to cart",added:"Added ✓",unavailable:"Unavailable",shop:"Shop the collection",swipe:"Swipe to explore all three boxes →",noticeTitle:"A sweet surprise for the holidays",noticeText:"Chocolate-covered dates · No added sugar · From {price}.",noticeLink:"Discover the boxes →",dismiss:"Dismiss festive announcement",grid:"Festive gift boxes",failed:"Could not add the box. Please try again."},
- ar:{kicker:"جديد · تشكيلة الأعياد",title:"علب هدايا للأعياد",intro:"تمر حلو بطبيعته مغطّى بشوكولا ٨٠٪، من دون سكر مضاف. هدية مميزة لعيد الميلاد ورأس السنة وكل مناسبة حلوة.",new:"جديد",value:"أفضل قيمة",name10:"علبة هدايا صغيرة",name12:"علبة هدايا كلاسيكية",name25:"علبة هدايا فاخرة",size10:"١٠ قطع",size12:"١٢ قطعة",size25:"٢٥ قطعة",add:"أضف إلى السلة",added:"تمت الإضافة ✓",unavailable:"غير متوفر",shop:"تسوّق التشكيلة",swipe:"اسحب لتصفح العلب الثلاث ←",noticeTitle:"مفاجأة حلوة للأعياد",noticeText:"تمر بالشوكولا، من دون سكر مضاف، ابتداءً من {price}.",noticeLink:"اكتشف العلب ←",dismiss:"إغلاق إعلان الأعياد",grid:"علب هدايا للأعياد",failed:"تعذّر إضافة العلبة. حاول مجدداً."},
- fr:{kicker:"Nouveau · Collection des fêtes",title:"Coffrets festifs",intro:"Des dattes naturellement sucrées, enrobées de chocolat à 80 %, sans sucres ajoutés. Un plaisir festif pour Noël, le Nouvel An et toutes les belles occasions.",new:"Nouveau",value:"Meilleur prix",name10:"Petit coffret",name12:"Coffret classique",name25:"Coffret prestige",size10:"10 pièces",size12:"12 pièces",size25:"25 pièces",add:"Ajouter au panier",added:"Ajouté ✓",unavailable:"Indisponible",shop:"Voir la collection",swipe:"Faites défiler les trois coffrets →",noticeTitle:"Une douce surprise pour les fêtes",noticeText:"Dattes chocolatées, sans sucres ajoutés, dès {price}.",noticeLink:"Découvrir les coffrets →",dismiss:"Fermer l’annonce festive",grid:"Coffrets festifs",failed:"Impossible d’ajouter le coffret. Réessayez."}
+ en:{kicker:"New · Holiday collection",title:"Festive Gift Boxes",intro:"A sweet gift for every festive moment.",details:"View details",new:"New",value:"Best value",name10:"Mini gift box",name12:"Classic gift box",name25:"Deluxe gift box",size10:"10 pieces",size12:"12 pieces",size25:"25 pieces",add:"Add to cart",added:"Added ✓",unavailable:"Unavailable",shop:"Shop the collection",swipe:"Swipe to explore all three boxes →",noticeTitle:"A sweet surprise for the holidays",noticeText:"Chocolate-covered dates · No added sugar · From {price}.",noticeLink:"Discover the boxes →",dismiss:"Dismiss festive announcement",grid:"Festive gift boxes",failed:"Could not add the box. Please try again."},
+ ar:{kicker:"جديد · تشكيلة الأعياد",title:"علب هدايا للأعياد",intro:"هدية حلوة لكل مناسبة بالأعياد.",details:"عرض التفاصيل",new:"جديد",value:"أفضل قيمة",name10:"علبة هدايا صغيرة",name12:"علبة هدايا كلاسيكية",name25:"علبة هدايا فاخرة",size10:"١٠ قطع",size12:"١٢ قطعة",size25:"٢٥ قطعة",add:"أضف إلى السلة",added:"تمت الإضافة ✓",unavailable:"غير متوفر",shop:"تسوّق التشكيلة",swipe:"اسحب لتصفح العلب الثلاث ←",noticeTitle:"مفاجأة حلوة للأعياد",noticeText:"تمر بالشوكولا، من دون سكر مضاف، ابتداءً من {price}.",noticeLink:"اكتشف العلب ←",dismiss:"إغلاق إعلان الأعياد",grid:"علب هدايا للأعياد",failed:"تعذّر إضافة العلبة. حاول مجدداً."},
+ fr:{kicker:"Nouveau · Collection des fêtes",title:"Coffrets festifs",intro:"Un cadeau gourmand pour chaque moment de fête.",details:"Voir les détails",new:"Nouveau",value:"Meilleur prix",name10:"Petit coffret",name12:"Coffret classique",name25:"Coffret prestige",size10:"10 pièces",size12:"12 pièces",size25:"25 pièces",add:"Ajouter au panier",added:"Ajouté ✓",unavailable:"Indisponible",shop:"Voir la collection",swipe:"Faites défiler les trois coffrets →",noticeTitle:"Une douce surprise pour les fêtes",noticeText:"Dattes chocolatées, sans sucres ajoutés, dès {price}.",noticeLink:"Découvrir les coffrets →",dismiss:"Fermer l’annonce festive",grid:"Coffrets festifs",failed:"Impossible d’ajouter le coffret. Réessayez."}
 };
 const ids=[10,12,25];
 const api=()=>window.ZWM_INSTANT_SHOP;
@@ -40,8 +40,11 @@ function refresh(){
    root.querySelector("[data-festive-grid]")?.setAttribute("aria-label",t.grid);
    root.querySelectorAll("[data-festive-card]").forEach(card=>{
       const n=Number(card.dataset.festiveCard),offer=offers.get(n);
-      const link=card.querySelector("[data-festive-product-link]"),image=link?.querySelector("img"),btn=card.querySelector("[data-festive-add]");
-      if(link){link.href=localePrefix()+"/product/"+productId(n);link.setAttribute("aria-label",t["name"+n]);}
+      const links=card.querySelectorAll("[data-festive-product-link]"),image=card.querySelector(".zwm-festive-picture img"),btn=card.querySelector("[data-festive-add]");
+      links.forEach(link=>{
+        link.href=localePrefix()+"/product/"+productId(n);
+        link.setAttribute("aria-label",t.details+" · "+t["name"+n]);
+      });
       if(image)image.alt=t["name"+n]+" · "+t["size"+n];
       if(btn){btn.disabled=!offer;setText(btn.querySelector("span"),!offer?t.unavailable:btn.classList.contains("is-added")?t.added:t.add);}
       const price=card.querySelector("[data-festive-price]");
@@ -71,6 +74,18 @@ function init(){
  refresh();
  sections.forEach(root=>{
    root.addEventListener("click",e=>{
+     const link=e.target.closest("[data-festive-product-link]");
+     if(link&&root.contains(link)){
+       // Keep real product URLs for sharing, keyboard navigation and no-JS fallback.
+       // Ordinary activation opens the same quick-view dialog as the shop.
+       if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+       const n=Number(link.closest("[data-festive-card]")?.dataset.festiveCard);
+       if(ids.includes(n)&&readOffers().has(n)&&typeof api()?.view==="function"&&document.getElementById("productModal")){
+         e.preventDefault();
+         try{api().view(productId(n),null,link)}catch(err){console.warn("Festive quick view unavailable:",err);location.href=link.href;}
+       }
+       return;
+     }
      const btn=e.target.closest("[data-festive-add]");
      if(!btn||!root.contains(btn)||btn.disabled||btn.dataset.pending==="1")return;
      const n=Number(btn.dataset.festiveAdd),offer=readOffers().get(n);if(!offer){refresh();return;}

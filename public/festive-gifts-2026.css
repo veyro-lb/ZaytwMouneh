@@ -65,3 +65,10 @@
 #festive-gift-boxes{margin-block:0 clamp(18px,2.2vw,32px);margin-inline:clamp(0px,1.4vw,24px);padding-block:clamp(26px,3.5vw,56px)}
 .zwm-festive-heading p{max-width:690px;text-wrap:pretty}
 @media(max-width:760px){#festive-gift-boxes{margin-inline:8px;border-radius:16px;padding:26px 14px 30px}.zwm-festive{outline-offset:-5px}.zwm-festive::before,.zwm-festive::after{height:min(46%,clamp(100px,28vw,210px))}}
+
+/* Native quick-view links, scoped to the seasonal cards. */
+.zwm-festive-detail-link{color:inherit;text-decoration:none}
+.zwm-festive-detail-link:hover{text-decoration:underline;text-underline-offset:3px}
+.zwm-festive-card .zwm-festive-size{margin-bottom:3px}
+.zwm-festive-about{display:inline-flex;align-items:center;justify-content:center;min-height:28px;margin:0 0 9px;color:#705434;font-size:.8rem;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:540px){.zwm-festive-about{font-size:.73rem;min-height:28px;margin-bottom:6px}}

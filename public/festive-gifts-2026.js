@@ -1,0 +1,101 @@
+/* Real catalogue, native cart, locale-aware and independently scoped seasonal feature. */
+(function(){
+"use strict";
+const sections=[...document.querySelectorAll("[data-festive-section]")];
+if(!sections.length)return;
+const notice=document.querySelector("[data-festive-notice]");
+const key="zwm:festive-2026:notice-seen:v1";
+const copy={
+ en:{kicker:"New · Holiday collection",title:"Festive Gift Boxes",intro:"A little sweetness for Christmas, New Year and every special moment.",new:"New",value:"Best value",name10:"Mini gift box",name12:"Classic gift box",name25:"Deluxe gift box",size10:"10 pieces",size12:"12 pieces",size25:"25 pieces",add:"Add to cart",added:"Added ✓",unavailable:"Unavailable",shop:"Shop the collection",swipe:"Swipe to explore all three boxes →",noticeTitle:"A sweet surprise for the holidays",noticeText:"Three festive gift boxes, from {price}.",noticeLink:"Discover the boxes →",dismiss:"Dismiss festive announcement",grid:"Festive gift boxes",failed:"Could not add the box. Please try again."},
+ ar:{kicker:"جديد · تشكيلة الأعياد",title:"علب هدايا للأعياد",intro:"لمسة من الحلاوة لعيد الميلاد ورأس السنة وكل مناسبة حلوة.",new:"جديد",value:"أفضل قيمة",name10:"علبة هدايا صغيرة",name12:"علبة هدايا كلاسيكية",name25:"علبة هدايا فاخرة",size10:"١٠ قطع",size12:"١٢ قطعة",size25:"٢٥ قطعة",add:"أضف إلى السلة",added:"تمت الإضافة ✓",unavailable:"غير متوفر",shop:"تسوّق التشكيلة",swipe:"اسحب لتصفح العلب الثلاث ←",noticeTitle:"مفاجأة حلوة للأعياد",noticeText:"ثلاث علب هدايا للأعياد، ابتداءً من {price}.",noticeLink:"اكتشف العلب ←",dismiss:"إغلاق إعلان الأعياد",grid:"علب هدايا للأعياد",failed:"تعذّر إضافة العلبة. حاول مجدداً."},
+ fr:{kicker:"Nouveau · Collection des fêtes",title:"Coffrets festifs",intro:"Une touche de douceur pour Noël, le Nouvel An et toutes les belles occasions.",new:"Nouveau",value:"Meilleur prix",name10:"Petit coffret",name12:"Coffret classique",name25:"Coffret prestige",size10:"10 pièces",size12:"12 pièces",size25:"25 pièces",add:"Ajouter au panier",added:"Ajouté ✓",unavailable:"Indisponible",shop:"Voir la collection",swipe:"Faites défiler les trois coffrets →",noticeTitle:"Une douce surprise pour les fêtes",noticeText:"Trois coffrets festifs, à partir de {price}.",noticeLink:"Découvrir les coffrets →",dismiss:"Fermer l’annonce festive",grid:"Coffrets festifs",failed:"Impossible d’ajouter le coffret. Réessayez."}
+};
+const ids=[10,12,25];
+const api=()=>window.ZWM_INSTANT_SHOP;
+const locale=()=>{const value=api()?.locale?.()||document.documentElement.lang||"en";return value==="ar"||value==="fr"?value:"en"};
+const tr=()=>copy[locale()];
+const productId=n=>"festive-gift-box-"+n;
+const variantId=n=>productId(n)+"-pieces";
+const priceText=n=>"$"+Number(n).toFixed(2);
+const localePrefix=()=>locale()==="ar"?"/ar":locale()==="fr"?"/fr":"";
+let offers=new Map(),seen=false,noticeAttempts=0,noticeTimer=null;
+function readOffers(){
+ const rows=api()?.products?.()||[];
+ const result=new Map();
+ for(const n of ids){const p=rows.find(row=>row.id===productId(n));const v=p?.variants?.find(row=>row.id===variantId(n));if(v&&Number.isFinite(Number(v.price))&&Number(v.price)>=0)result.set(n,{p,v});}
+ return result;
+}
+function setText(el,value){if(el&&typeof value==="string"&&el.textContent!==value)el.textContent=value}
+function refresh(){
+ const t=tr();offers=readOffers();
+ for(const root of [...sections,...(notice?[notice]:[])]){
+   root.lang=locale();root.dir=locale()==="ar"?"rtl":"ltr";
+   root.querySelectorAll("[data-festive-copy]").forEach(el=>{
+      const k=el.dataset.festiveCopy;
+      if(k==="add"||k==="noticeText")return;
+      setText(el,t[k]);
+   });
+ }
+ for(const root of sections){
+   root.querySelector("[data-festive-grid]")?.setAttribute("aria-label",t.grid);
+   root.querySelectorAll("[data-festive-card]").forEach(card=>{
+      const n=Number(card.dataset.festiveCard),offer=offers.get(n);
+      const link=card.querySelector("[data-festive-product-link]"),image=link?.querySelector("img"),btn=card.querySelector("[data-festive-add]");
+      if(link){link.href=localePrefix()+"/product/"+productId(n);link.setAttribute("aria-label",t["name"+n]);}
+      if(image)image.alt=t["name"+n]+" · "+t["size"+n];
+      if(btn){btn.disabled=!offer;setText(btn.querySelector("span"),!offer?t.unavailable:btn.classList.contains("is-added")?t.added:t.add);}
+      const price=card.querySelector("[data-festive-price]");
+      setText(price,offer?priceText(offer.v.price):"—");
+   });
+   const shop=root.querySelector("[data-festive-shop]");
+   if(shop)shop.href=localePrefix()+"/shop?q=Festive%20Gift%20Box#shop";
+ }
+ if(notice){
+   notice.setAttribute("aria-label",t.title);
+   notice.querySelector("[data-festive-dismiss]")?.setAttribute("aria-label",t.dismiss);
+   const min=Math.min(...[...offers.values()].map(o=>Number(o.v.price)));
+   if(Number.isFinite(min))setText(notice.querySelector('[data-festive-copy="noticeText"]'),t.noticeText.replace("{price}",priceText(min)));
+   else notice.hidden=true;
+ }
+}
+function markSeen(){seen=true;try{sessionStorage.setItem(key,"1")}catch{}}
+function isSeen(){try{return seen||sessionStorage.getItem(key)==="1"}catch{return seen}}
+function closeNotice(){if(notice)notice.hidden=true;markSeen();if(noticeTimer)clearTimeout(noticeTimer);}
+function blocked(){return ["welcome-open","gh-popup-open","modal-open","cart-open","mobile-nav-open","mouneh-modal-open"].some(c=>document.body.classList.contains(c))||[...document.querySelectorAll('[aria-modal="true"]')].some(el=>!el.closest("[hidden]")&&el.getAttribute("aria-hidden")!=="true"&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");}
+function maybeNotice(){
+ if(!notice||isSeen()||document.hidden)return;
+ if(offers.size===0||blocked()){if(++noticeAttempts<18)noticeTimer=setTimeout(maybeNotice,2000);return;}
+ notice.hidden=false;markSeen();
+}
+function init(){
+ refresh();
+ sections.forEach(root=>{
+   root.addEventListener("click",e=>{
+     const btn=e.target.closest("[data-festive-add]");
+     if(!btn||!root.contains(btn)||btn.disabled||btn.dataset.pending==="1")return;
+     const n=Number(btn.dataset.festiveAdd),offer=readOffers().get(n);if(!offer){refresh();return;}
+     btn.dataset.pending="1";
+     let ok=false;try{ok=api()?.add?.(productId(n),variantId(n),btn)===true;}catch(err){console.warn("Festive cart action failed:",err);}
+     const status=root.querySelector("[data-festive-status]");
+     if(ok){btn.classList.add("is-added");setText(btn.querySelector("span"),tr().added);setText(status,tr()["name"+n]+" · "+tr().added);}
+     else setText(status,tr().failed);
+     setTimeout(()=>{delete btn.dataset.pending;btn.classList.remove("is-added");refresh();},800);
+   });
+   if("IntersectionObserver" in window){
+      const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){root.classList.add("is-festive-visible");observer.disconnect();if(notice&&root.id==="festive-gift-boxes")closeNotice();}},{threshold:.18});
+      observer.observe(root);
+   }
+ });
+ if(notice){
+   notice.querySelector("[data-festive-dismiss]")?.addEventListener("click",closeNotice);
+   notice.querySelector("[data-festive-notice-link]")?.addEventListener("click",closeNotice);
+   if(!isSeen())noticeTimer=setTimeout(maybeNotice,6500);
+   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!isSeen()&&notice.hidden)maybeNotice();});
+ }
+ window.addEventListener("zwm:catalog-cache-updated",()=>setTimeout(refresh,0));
+ window.addEventListener("zwm:cart-rendered",refresh);
+ document.addEventListener("zwm:localechange",()=>setTimeout(refresh,0));
+ window.addEventListener("pageshow",refresh);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();

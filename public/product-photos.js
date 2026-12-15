@@ -4,6 +4,9 @@
    Shared artwork is used only when the supplied artwork explicitly covers both catalog items; official supplier imagery is used for exact Debsy products. */
 (function(){
   const map = {
+  "festive-gift-box-10": {"url":"/assets/festive-2026/gift-10.webp","width":540,"height":1080,"fit":"contain","quality":"2026-owner-supplied"},
+  "festive-gift-box-12": {"url":"/assets/festive-2026/gift-12.webp","width":810,"height":1080,"fit":"contain","quality":"2026-owner-supplied"},
+  "festive-gift-box-25": {"url":"/assets/festive-2026/gift-25.webp","width":1080,"height":1080,"fit":"contain","quality":"2026-owner-supplied"},
   "american-rice": {
     "url": "assets/products/originals/american-rice.jpg",
     "width": 926,

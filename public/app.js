@@ -123,6 +123,9 @@ function catalogPageSize(){return window.matchMedia&&window.matchMedia("(max-wid
 const FEATURED_IDS=["zaatar-baladi-extra","extra-virgin-olive-oil","flower-honey","kishek-zayt-w-mouneh","debes-el-remen","zaytoun-akhdar-beqaa","burglur-asmar-kheshen","semaq"];
 const SHOP_FEATURED_ORDER=new Map([
   "extra-virgin-olive-oil",
+  "festive-gift-box-10",
+  "festive-gift-box-12",
+  "festive-gift-box-25",
   "zaatar-baladi-extra",
   "flower-honey",
   "makdous-el-beqaa-har",
@@ -1480,7 +1483,7 @@ function renderProducts(){
 
     return `<article class="product-card product-card-animated${SHOP_FEATURED_ORDER.has(p.id)?" shop-signature-card":""}" style="--card-i:${index%8}" data-product="${escapeHtml(p.id)}">
       <div class="product-top">
-        <div class="product-visual">${productVisualMarkup(p,"product-image",selected.id)}<span class="quick-view-hint">${lang==="ar"?"عرض سريع ↗":"Quick view ↗"}</span></div>
+        <div class="product-visual">${productVisualMarkup(p,"product-image",selected.id)}${/^festive-gift-box-(10|12|25)$/.test(p.id)?`<span class="zwm-festive-shop-badge">${lang==="ar"?"جديد · للأعياد":lang==="fr"?"Nouveau · Fêtes":"New · Festive"}</span>`:""}<span class="quick-view-hint">${lang==="ar"?"عرض سريع ↗":"Quick view ↗"}</span></div>
         <div class="product-top-actions">
           <button class="product-favorite ${isFav?"is-active":""}" type="button" data-fav="${escapeHtml(p.id)}" aria-pressed="${isFav}" aria-label="${escapeHtml(EXTRA_UI[lang].favorite)}">${uiIcon("heart",isFav)}</button>
           <button class="product-view" type="button" data-view="${escapeHtml(p.id)}" aria-label="${escapeHtml(t.view+" "+currentName(p))}">${uiIcon("eye")}</button>

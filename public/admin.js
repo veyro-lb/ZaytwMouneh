@@ -2247,19 +2247,24 @@
   function orderMessage(order,status){
     const name=order.customer_name||order.extra?.recipient||"";
     const code=order.reference;
+    const lang=String(order.language||"en").slice(0,2);
+    const ar=lang==="ar",fr=lang==="fr";
+    if(status==="delivery_location"){
+      return ar?"يرجى إرسال تفاصيل التوصيل التالية:\n\n• موقعك على خرائط Google\n• اسم الشارع والمبنى\n• الطابق والشقة\n• أقرب معلم (إن وجد)\n\nلتأكيد رسوم التوصيل. شكراً لك! 🌿":fr?"Merci de partager les détails de livraison suivants :\n\n• Position Google Maps\n• Rue et nom de l’immeuble\n• Étage et appartement\n• Point de repère (si disponible)\n\nCela nous aidera à confirmer les frais de livraison. Merci ! 🌿":"Kindly share the following delivery details:\n\n• Google Maps location pin\n• Street and building name\n• Floor and apartment\n• Nearby landmark (if available)\n\nThis will help us confirm your delivery fee. Thank you! 🌿";
+    }
     if(status==="confirmed"){
-      const lang=String(order.language||"en").slice(0,2);
-      const ar=lang==="ar",fr=lang==="fr";
       const fmt=value=>String(order.currency||"USD")==="USD"?"$"+Number(value).toFixed(2):Number(value).toFixed(2)+" "+order.currency;
       const items=Array.isArray(order.items)?order.items:[];
-      const lines=items.map(item=>`• ${item.name||item.product_id}${item.size?" ("+item.size+")":""} × ${item.qty} — ${fmt(item.unit_price)} ${ar?"للوحدة":fr?" / unité":"each"} · ${fmt(item.subtotal??Number(item.unit_price)*Number(item.qty))}`);
-      const labels=ar?["المجموع الفرعي","التوصيل","الخصم","المجموع","التوصيل المتوقع: خلال ٢–٤ أيام عمل من التأكيد.","شكراً لاختيارك زيت ومونة 🌿"]:fr?["Sous-total","Livraison","Remise","Total","Livraison estimée : 2 à 4 jours ouvrables après confirmation.","Merci d’avoir choisi Zayt w Mouneh 🌿"]:["Subtotal","Delivery","Discount","Total","Estimated delivery: 2–4 working days from confirmation.","Thank you for choosing Zayt w Mouneh 🌿"];
-      const summary=[...lines];
-      if(order.subtotal!=null)summary.push(labels[0]+": "+fmt(order.subtotal));
-      if(order.delivery_fee!=null)summary.push(labels[1]+": "+fmt(order.delivery_fee));
-      if(Number(order.discount_total)>0)summary.push(labels[2]+": −"+fmt(order.discount_total));
-      summary.push("*"+labels[3]+": "+fmt(order.total)+"*");
-      return [ar?`مرحباً ${name} 👋 تم تأكيد طلبك من زيت ومونة رقم ${code}.`:fr?`Bonjour ${name} 👋 Votre commande Zayt w Mouneh ${code} est confirmée.`:`Hello ${name||"there"} 👋 Your Zayt w Mouneh order ${code} is confirmed.`,"",...summary,"",labels[4],"",ar?"لتسهيل التوصيل، يرجى إرسال موقعك على خرائط Google، واسم الشارع والمبنى، والطابق والشقة، وأقرب معلم إن وجد.":fr?"Pour faciliter la livraison, merci de partager votre position Google Maps, le nom de la rue et de l’immeuble, l’étage et l’appartement, ainsi qu’un point de repère si disponible.":"To ensure a smooth delivery, kindly share your Google Maps location pin, street and building name, floor and apartment, and a nearby landmark if available.","",labels[5]].join("\n");
+      const lines=items.map(item=>`• ${item.name||item.product_id}${item.size?" ("+item.size+")":""} × ${item.qty} — ${fmt(item.subtotal??Number(item.unit_price)*Number(item.qty))}${Number(item.qty)>1?" ("+fmt(item.unit_price)+(ar?" للوحدة":fr?" / unité":" each")+")":""}`);
+      const labels=ar?["تفاصيل الطلب","المجموع الفرعي","رسوم التوصيل","الخصم","المجموع","سيتم تأكيدها حسب موقعك."," + رسوم التوصيل","مجاني","التوصيل المتوقع: خلال ٢–٤ أيام عمل من التأكيد.","شكراً لاختيارك زيت ومونة! 🌿"]:fr?["Détails de la commande","Sous-total","Frais de livraison","Remise","Total","À confirmer selon votre adresse."," + frais de livraison","Gratuite","Livraison estimée : 2 à 4 jours ouvrables après confirmation.","Merci d’avoir choisi Zayt w Mouneh ! 🌿"]:["Order details","Subtotal","Delivery fee","Discount","Total","To be confirmed based on your location."," + delivery fee","Free","Estimated delivery: 2–4 working days from confirmation.","Thank you for choosing Zayt w Mouneh! 🌿"];
+      const pending=order.extra?.delivery_fee_confirmation?.status==="pending";
+      const fee=Number(order.delivery_fee||0);
+      const summary=["*"+labels[0]+"*",...lines,""];
+      if(order.subtotal!=null)summary.push(labels[1]+": "+fmt(order.subtotal));
+      if(Number(order.discount_total)>0)summary.push(labels[3]+": −"+fmt(order.discount_total));
+      summary.push(labels[2]+": "+(pending?labels[5]:fee===0?labels[7]:fmt(fee)));
+      summary.push("*"+labels[4]+": "+(pending?fmt(Math.round((Number(order.total)-fee)*100)/100)+labels[6]:fmt(order.total))+"*");
+      return [ar?`مرحباً ${name} 👋 تم تأكيد طلبك من زيت ومونة رقم ${code}.`:fr?`Bonjour ${name} 👋 Votre commande Zayt w Mouneh ${code} est confirmée.`:`Hello${name?" "+name:""}! 👋 Your Zayt w Mouneh order ${code} is confirmed.`,"",...summary,"","🚚 "+labels[8],"",labels[9]].join("\n");
     }
     const en={
       confirmed:`Hello ${name || "there"} 👋 Your Zayt w Mouneh order ${code} is confirmed. We’ll keep you updated as it moves forward.`,
@@ -4380,6 +4385,14 @@
     $("closeOrderModal")?.addEventListener("click",closeOrderDetails);
     $("orderModal")?.addEventListener("click",e=>{if(e.target===$("orderModal"))closeOrderDetails();});
     $("copyOrderCode")?.addEventListener("click",copyOrderCode);
+    const whatsappTools=$("orderWhatsAppTools");
+    if(whatsappTools&&!whatsappTools.querySelector('[data-order-message="delivery_location"]')){
+      const locationButton=document.createElement("button");
+      locationButton.type="button";
+      locationButton.dataset.orderMessage="delivery_location";
+      locationButton.textContent="Request delivery location";
+      whatsappTools.querySelector('[data-order-message="confirmed"]')?.after(locationButton);
+    }
     $("orderWhatsAppTools")?.addEventListener("click",e=>{const b=e.target.closest("[data-order-message]");if(b)sendOrderMessage(b.dataset.orderMessage);});
     $("saveOrderPrivateNote")?.addEventListener("click",saveOrderPrivateNote);
     $("exportOrdersButton")?.addEventListener("click",()=>openDataCenter("orders"));

@@ -66,7 +66,7 @@ assert.equal(d.querySelectorAll(".gh-pick-card").length,5,"Five products must ap
 assert.ok(d.querySelector('.gh-pick-card[data-gh-size="4"] .gh-pick-price').textContent.includes("40"));
 assert.equal(d.querySelector('.gh-pick-card[data-gh-size="4"] img').getAttribute("src").includes("4l.webp"),true);
 assert.equal(d.querySelectorAll("button[data-gh-add]").length,5,"All five priced sizes must be orderable");
-assert.equal(d.querySelector("#ghCampaignPopup").hidden,false,"Public first-visit popup must open");
+assert.equal(d.querySelector("#ghCampaignPopup"),null,"Harvest video must not interrupt first-time visitors");
 d.querySelector('[data-gh-add="extra-virgin-olive-oil-4-l"]').click();
 assert.deepEqual(adds,["extra-virgin-olive-oil-4-l"],"4L must use its distinct real variant in cart");
 d.documentElement.lang="ar";
@@ -78,4 +78,4 @@ const shopPage=page("fr",true);
 assert.ok(shopPage.w.document.querySelector(".gh-shop-spotlight"),"Live shop teaser missing");
 assert.equal(shopPage.w.document.querySelector("#ghCampaignPopup"),null,"Popup should only appear on home");
 shopPage.dom.window.close();
-console.log("Golden Harvest 2026 live smoke PASSED: active EN/AR/FR campaign, five exact size/photo/price mappings, popup, cart 4L $40, home and shop.");
+console.log("Golden Harvest 2026 live smoke PASSED: active EN/AR/FR campaign, five exact size/photo/price mappings, no automatic popup, cart 4L $40, home and shop.");

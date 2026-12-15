@@ -8,7 +8,7 @@
   const LEGAL_PENDING_KEY="zwm:mouneh:legal-consent-pending:v1";
   const LEGAL_CONSENT_VERSION="2026-10-04";
   const CONFIG_SRC="admin-config.js?v=20261004-rewards4";
-  const VERSION="20261005-account-reliability2";
+  const VERSION="20261215-quietstore1";
   const REQUEST_TIMEOUT_MS=12000;
   const CONFIG_TIMEOUT_MS=8000;
   const ACCOUNT_STALE_MS=120000;
@@ -585,6 +585,14 @@
     }).join("")+"</div>";
   }
 
+  function firstOrderOffer(){
+    if(state.dashboard?.orders?.length||state.bonusStatus?.first_order?.claimed===true)return "";
+    if(state.session&&(!state.dashboard||!Array.isArray(state.dashboard.orders)))return "";
+    const title=tr("Your first order, our little thank-you.","أول طلب إلك… وهديّته علينا.","Votre première commande, notre petit merci.");
+    const body=tr("Earn 20 bonus points on your first eligible paid and delivered website order. Join before ordering.","خُد 20 نقطة مكافأة على أول طلب مؤهل من الموقع بعد الدفع والتسليم. انضم قبل الطلب.","Gagnez 20 points bonus sur votre première commande éligible, payée et livrée. Inscrivez-vous avant de commander.");
+    const terms=tr("Once per customer, phone and email. Cancelled or refunded orders do not qualify.","مرة واحدة لكل عميل ورقم هاتف وبريد إلكتروني. الطلبات الملغاة أو المستردة لا تتأهل.","Une fois par client, téléphone et e-mail. Les commandes annulées ou remboursées sont exclues.");
+    return '<section class="mr-first-order-offer"><div class="mr-first-order-top"><strong dir="ltr">+20 🌿</strong><b>'+esc(title)+'</b></div><p>'+esc(body)+'</p><details><summary>'+esc(tr("Offer details","تفاصيل العرض","Détails de l’offre"))+'</summary><p>'+esc(terms)+'</p></details></section>';
+  }
   function publicView(){
     return '<div class="mr-hero">'+
       '<div class="mr-hero-mark">🌿</div>'+
@@ -594,10 +602,9 @@
       '<div class="mr-rule"><strong>$1 = 1 🌿</strong><small>'+tr("Base earning rate · points confirm after delivery + payment","المعدل الأساسي · تُعتمد النقاط بعد تأكيد التسليم واستلام الدفع")+'</small></div>'+
       '<div class="mr-wallet-preview"><span>◫</span><div><strong>'+tr("Mouneh Points Wallet","محفظة نقاط المونة")+'</strong><small>'+tr("Your redeemed vouchers stay together here until you use them.","تجتمع قسائمك المستبدلة هنا حتى تستخدمها.")+'</small></div></div>'+
     "</div>"+
-    rewardOptionsSummary()+
-    rewardCards(true)+
+    firstOrderOffer()+
     '<div class="mr-auth-actions"><button class="mr-primary" type="button" data-mr-auth="signup">'+tr("Join Mouneh Rewards","انضم إلى مكافآت المونة")+'</button><button type="button" data-mr-auth="signin">'+tr("I already have an account","لدي حساب")+"</button></div>"+
-    '<div class="mr-benefits"><span>+10 '+tr("welcome points","نقاط ترحيبية")+'</span><span>+20 '+tr("first paid & delivered order","أول طلب مدفوع ومسلّم")+'</span><span>+50 '+tr("when a referred friend qualifies","عند تأهل صديق مُحال")+"</span></div>";
+    '<details class="mr-more-rewards"><summary>'+tr("Explore rewards and benefits","اكتشف المكافآت والمزايا","Découvrir les récompenses et avantages")+'</summary>'+rewardOptionsSummary()+rewardCards(true)+'<div class="mr-benefits"><span>+10 '+tr("welcome points","نقاط ترحيبية")+'</span><span>+50 '+tr("when a referred friend qualifies","عند تأهل صديق مُحال")+"</span></div></details>";
   }
 
   function googleButton(){
@@ -755,7 +762,7 @@
       if(navBtn)navBtn.setAttribute("aria-label",memberName&&Number.isFinite(points)?tr("Open Mouneh Points for ","فتح نقاط المونة لحساب ")+memberName+" · "+points+" "+tr("points","نقطة"):tr("Mouneh Points · sign in to see your balance","نقاط المونة · سجّل الدخول لرؤية رصيدك"));
     }
     if(state.loading){body.innerHTML='<div class="mr-loading"><span>🌿</span><p>'+tr("Loading your Mouneh Points…","جارٍ تحميل نقاط المونة…")+"</p></div>";notifyAccount();return;}
-    if(state.session&&state.dashboard?.member)body.innerHTML=dashboardView();
+    if(state.session&&state.dashboard?.member)body.innerHTML=firstOrderOffer()+dashboardView();
     else if(state.session&&state.dashboard)body.innerHTML=joinView();
     else if(state.authMode==="verify")body.innerHTML=verifyView();
     else if(state.authMode==="signin-form"||state.authMode==="signup-form")body.innerHTML=authView();
@@ -764,17 +771,53 @@
     notifyAccount();
   }
 
+  // One owner for overlapping storefront surfaces. Preserve each native close
+  // routine instead of hiding panels behind their backdrops.
+  function prepareOverlay(kind){
+    const body=document.body;
+    if(kind!=="welcome"&&body.classList.contains("welcome-open"))return false;
+    if(kind==="welcome"&&(body.classList.contains("cart-open")||body.classList.contains("modal-open")))return false;
+    if(kind!=="rewards")setDrawer(false);
+    if(kind==="rewards"||kind==="menu"||kind==="welcome"){
+      if(kind!=="menu")window.ZWM_CLOSE_NAV?.();
+      if(body.classList.contains("cart-open")||body.classList.contains("modal-open")){
+        if(typeof window.ZWM_CLOSE_SHOP_OVERLAYS==="function")window.ZWM_CLOSE_SHOP_OVERLAYS();
+        else $("cartBackdrop")?.click();
+      }
+      if(body.classList.contains("cart-open")||body.classList.contains("modal-open"))return false;
+    }
+    return true;
+  }
+  window.ZWM_OVERLAYS={prepare:prepareOverlay};
+  function positionPointsPanel(){
+    const panel=$("mounehRewardsDrawer");
+    if(!panel?.classList.contains("is-open"))return;
+    const btn=$("mounehRewardsButton"),header=document.querySelector(".site-header");
+    const b=btn?.getBoundingClientRect(),h=header?.getBoundingClientRect();
+    const width=Math.min(390,Math.max(0,window.innerWidth-24));
+    const anchor=b&&b.width>0&&b.height>0?b:null;
+    const top=Math.max(8,Math.min(Math.max(anchor?.bottom||0,h?.bottom||0)+10,window.innerHeight-100));
+    const left=Math.max(12,Math.min(window.innerWidth-width-12,anchor?(ar()?anchor.left:anchor.right-width):(ar()?12:window.innerWidth-width-12)));
+    panel.style.setProperty("--mr-panel-top",top+"px");
+    panel.style.setProperty("--mr-panel-left",left+"px");
+    panel.style.setProperty("--mr-panel-width",width+"px");
+    panel.style.setProperty("--mr-panel-max-height",Math.max(90,window.innerHeight-top-12)+"px");
+  }
   function setDrawer(open){
     const drawer=$("mounehRewardsDrawer"),back=$("mounehRewardsBackdrop");
     if(!drawer||!back)return;
     const isOpen=drawer.classList.contains("is-open");
     if(Boolean(open)===isOpen)return;
-    if(open)window.ZWM_CLOSE_NAV?.();
+    if(open&&!prepareOverlay("rewards"))return;
     drawer.classList.toggle("is-open",open);
-    back.hidden=!open;
+    back.hidden=true;
     document.body.classList.toggle("mouneh-rewards-open",open);
     drawer.setAttribute("aria-hidden",String(!open));
+    drawer.inert=!open;
+    $("mounehRewardsButton")?.setAttribute("aria-expanded",String(!!open));
     if(open){
+      positionPointsPanel();
+      $("mounehRewardsClose")?.focus({preventScroll:true});
       state.loading=true;render();
       Promise.all([loadPublic(),loadAuthSettings(),validSession().then(async()=>{if(state.session)await getAuthUser();await loadDashboard();await ensureMemberFromAuth();})]).catch(()=>{}).finally(()=>{state.loading=false;render();renderCheckout()});
     }
@@ -819,8 +862,8 @@
   }
   function bindPointsButton(btn){
     if(!btn||btn.dataset.mrBound)return;
-    btn.addEventListener("click",(e)=>{e.preventDefault();e.stopPropagation();requestOpen();});
-    btn.dataset.mrBound="1";
+    btn.addEventListener("click",(e)=>{e.preventDefault();e.stopPropagation();if($("mounehRewardsDrawer")?.classList.contains("is-open"))setDrawer(false);else requestOpen();});
+    btn.dataset.mrBound="1";btn.setAttribute("aria-controls","mounehRewardsDrawer");btn.setAttribute("aria-expanded","false");
   }
   function maintainPointsButton(){
     const nav=document.querySelector(".nav-actions");
@@ -913,7 +956,7 @@
     const back=document.createElement("div");
     back.id="mounehRewardsBackdrop";back.className="mouneh-rewards-backdrop";back.hidden=true;
     const drawer=document.createElement("aside");
-    drawer.id="mounehRewardsDrawer";drawer.className="mouneh-rewards-drawer";drawer.setAttribute("aria-hidden","true");
+    drawer.id="mounehRewardsDrawer";drawer.className="mouneh-rewards-drawer";drawer.setAttribute("aria-hidden","true");drawer.inert=true;drawer.setAttribute("role","region");drawer.setAttribute("aria-label",tr("Mouneh Points","نقاط المونة","Points Mouneh"));
     drawer.innerHTML='<header class="mr-drawer-head"><div><span>🌿</span><div><small>'+tr("Zayt w Mouneh","زيت ومونة")+'</small><strong>'+tr("Mouneh Points","نقاط المونة")+'</strong></div></div><button type="button" id="mounehRewardsClose" aria-label="'+tr("Close","إغلاق")+'">×</button></header><div id="mounehRewardsBody" class="mr-drawer-body"></div>';
     document.body.append(back,drawer);
 
@@ -927,9 +970,23 @@
 
     maintainAccountEntry();
     bindPointsButton(btn);
-    $("mounehRewardsClose").addEventListener("click",()=>setDrawer(false));
+    const closeWithFocus=()=>{setDrawer(false);const trigger=$("mounehRewardsButton");if(trigger?.getClientRects().length&&trigger.getAttribute("aria-hidden")!=="true")trigger.focus({preventScroll:true});else $("navToggle")?.focus({preventScroll:true});};
+    $("mounehRewardsClose").addEventListener("click",closeWithFocus);
     back.addEventListener("click",()=>setDrawer(false));
-    document.addEventListener("keydown",(e)=>{if(e.key==="Escape"&&drawer.classList.contains("is-open"))setDrawer(false)});
+    window.addEventListener("click",e=>{
+      const target=e.target;
+      if(!target?.closest)return;
+      if(target.closest("#navToggle")&&!prepareOverlay("menu")){e.preventDefault();e.stopImmediatePropagation();return;}
+      if(!drawer.classList.contains("is-open"))return;
+      if(!target.closest("#mounehRewardsDrawer,[data-mr-open],[data-mobile-menu-points]"))setDrawer(false);
+    },true);
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("is-open")){e.preventDefault();closeWithFocus();}});
+    window.addEventListener("resize",positionPointsPanel,{passive:true});
+    window.addEventListener("scroll",positionPointsPanel,{passive:true});
+    window.visualViewport?.addEventListener("resize",positionPointsPanel,{passive:true});
+    if("MutationObserver" in window)new MutationObserver(()=>{
+      if(drawer.classList.contains("is-open")&&["welcome-open","cart-open","modal-open","menu-open","gh-popup-open"].some(k=>document.body.classList.contains(k)))setDrawer(false);
+    }).observe(document.body,{attributes:true,attributeFilter:["class"]});
   }
 
   function availableWallet(subtotal){
@@ -1268,6 +1325,7 @@
     submitOrder,
     refreshCheckout,
     open:requestOpen,
+    close:()=>setDrawer(false),
     openSignIn,
     openSignUp,
     refresh:()=>loadDashboard(),

@@ -1638,3 +1638,32 @@
   font-weight:800;
   -webkit-tap-highlight-color:transparent;
 }
+
+/* Quiet storefront: existing rewards wallet is a user-opened anchored dropdown. */
+html body.mouneh-rewards-open{overflow-x:hidden;overflow-y:auto}
+html body #mounehRewardsBackdrop{display:none!important;pointer-events:none!important}
+html body #mounehRewardsDrawer{
+  inset:auto!important;top:var(--mr-panel-top,80px)!important;left:var(--mr-panel-left,12px)!important;right:auto!important;
+  width:var(--mr-panel-width,min(390px,calc(100vw - 24px)))!important;max-width:calc(100vw - 24px)!important;
+  height:auto!important;min-height:0!important;max-height:var(--mr-panel-max-height,calc(100dvh - 100px))!important;
+  border-radius:18px!important;border:1px solid #d6d9c9!important;background:#fffdf8!important;
+  box-shadow:0 14px 45px #17332230!important;transform:none!important;visibility:hidden;opacity:0;pointer-events:none;
+  transition:opacity .16s ease,visibility .16s ease;overflow:hidden!important
+}
+html body #mounehRewardsDrawer.is-open{visibility:visible;opacity:1;pointer-events:auto;transform:none!important}
+#mounehRewardsDrawer .mr-drawer-head{flex:none;min-height:56px!important;padding:8px 13px!important}
+#mounehRewardsDrawer .mr-drawer-head button{width:44px!important;height:44px!important}
+#mounehRewardsDrawer .mr-drawer-body{flex:1 1 auto;min-height:0;overflow:auto!important;overscroll-behavior:contain;padding:12px!important;gap:10px!important}
+#mounehRewardsDrawer .mr-hero{padding:4px 5px!important}
+#mounehRewardsDrawer .mr-hero-mark{display:none!important}
+#mounehRewardsDrawer .mr-hero h2{font-size:clamp(20px,3vw,26px)!important}
+#mounehRewardsDrawer .mr-wallet-preview{display:none}
+#mounehRewardsDrawer .mr-first-order-offer{display:grid;gap:7px;padding:13px;background:#edf2e8;border:1px solid #d7e2cf;border-radius:13px;color:#183c29;overflow-wrap:anywhere}
+#mounehRewardsDrawer .mr-first-order-top{display:flex;align-items:center;gap:10px}
+#mounehRewardsDrawer .mr-first-order-top strong{font-size:24px;white-space:nowrap;line-height:1.15}
+#mounehRewardsDrawer .mr-first-order-top b{font-size:13px;line-height:1.4}
+#mounehRewardsDrawer .mr-first-order-offer p{font-size:12px;line-height:1.6;margin:0}
+#mounehRewardsDrawer .mr-first-order-offer summary,#mounehRewardsDrawer .mr-more-rewards summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:12px;font-weight:750}
+#mounehRewardsDrawer .mr-more-rewards{padding:0 10px;border:1px solid #e0e3d9;border-radius:12px}
+#mounehRewardsDrawer .mr-auth-actions button{min-height:44px}
+@media(prefers-reduced-motion:reduce){html body #mounehRewardsDrawer{transition:none!important}}

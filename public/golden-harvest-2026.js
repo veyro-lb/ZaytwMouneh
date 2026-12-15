@@ -308,16 +308,18 @@
     var label=document.getElementById("announcementText");
     var action=document.getElementById("announcementOrder");
     if(!label||!action)return;
-    var t=tr(),value=t.announcement;
+    var lang=language(),value=lang==="ar"?"جديد · علب هدايا الأعياد":lang==="fr"?"Nouveau · Coffrets des fêtes":"New · Festive Gift Boxes";
+    var link=lang==="ar"?"اكتشف التشكيلة":lang==="fr"?"Découvrir la collection":"Discover the collection";
+    var href=(lang==="ar"?"/ar":lang==="fr"?"/fr":"")+"/#festive-gift-boxes";
     if(label.textContent!==value){announcementBusy=true;label.textContent=value;announcementBusy=false}
-    action.textContent=t.announcementLink;
-    action.href="/"+(PREVIEW?"?harvestPreview=1":"")+"#harvest-picks";
-    label.closest(".announcement")?.classList.add("gh-announcement");
+    if(action.textContent!==link)action.textContent=link;
+    if(action.getAttribute("href")!==href)action.setAttribute("href",href);
+    label.closest(".announcement")?.classList.remove("gh-announcement");
   }
   function init(){
     if(document.body.dataset.page!=="home"&&document.body.dataset.page!=="shop")return;
     document.body.classList.add("zwm-harvest-active");
-    if(page==="home"){renderPicks();setupCart();if(PROMO_ACTIVE)setupPopup()}
+    if(page==="home"){renderPicks();setupCart(); /* Video remains in the inline olive-oil section. No automatic popup. */}
     else renderShop();
     if(PROMO_ACTIVE)announcement();
     var oldLang=language();

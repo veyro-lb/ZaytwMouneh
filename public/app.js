@@ -1748,7 +1748,7 @@ function fallbackQuickView(id,error){
   setTimeout(()=>{location.href=quickViewProductUrl(id)},0);
 }
 function openProduct(id,trigger=null){
-  if(quickViewOpening)return;
+  if(quickViewOpening||window.ZWM_OVERLAYS?.prepare("product")===false)return;
   const p=productById(id);
   if(!p)return;
   if(document.body.classList.contains("modal-open")&&currentModalProduct?.id===id)return;
@@ -2298,7 +2298,7 @@ async function order(){
   location.href="/checkout.html";
 }
 function openCart(){
-  if(document.body.classList.contains("cart-open"))return;
+  if(document.body.classList.contains("cart-open")||window.ZWM_OVERLAYS?.prepare("cart")===false)return;
   window.ZWM_CLOSE_NAV?.();
   closeProduct();
   document.body.classList.add("cart-open");
@@ -2312,6 +2312,7 @@ function closeCart(){
   $("#cartDrawer").setAttribute("aria-hidden","true");
   backdropMaybeOff();
 }
+window.ZWM_CLOSE_SHOP_OVERLAYS=()=>{if(document.body.classList.contains("cart-open"))closeCart();if(document.body.classList.contains("modal-open"))cleanupQuickView({restoreFocus:false,syncUrl:true});};
 function backdropOn(){
   const b=$("#cartBackdrop");
   if(!b)return;
@@ -2380,7 +2381,7 @@ function startScenes(){
 }
 function openLanguageWelcome(){
   const modal=$("#languageWelcome");
-  if(!modal)return;
+  if(!modal||window.ZWM_OVERLAYS?.prepare("welcome")===false)return;
   if(safeStorageGet(WELCOME_KEY)==="1"){
     modal.hidden=true;
     modal.classList.remove("is-open");

@@ -104,8 +104,7 @@ function init(){
  if(notice){
    notice.querySelector("[data-festive-dismiss]")?.addEventListener("click",closeNotice);
    notice.querySelector("[data-festive-notice-link]")?.addEventListener("click",closeNotice);
-   if(!isSeen())noticeTimer=setTimeout(maybeNotice,6500);
-   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!isSeen()&&notice.hidden)maybeNotice();});
+   notice.hidden=true; // Announcements now live in the existing top bar.
  }
  window.addEventListener("zwm:catalog-cache-updated",()=>setTimeout(refresh,0));
  window.addEventListener("zwm:cart-rendered",refresh);

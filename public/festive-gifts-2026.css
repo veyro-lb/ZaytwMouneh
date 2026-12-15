@@ -57,8 +57,11 @@
 .zwm-festive.is-festive-visible .zwm-festive-kicker>[aria-hidden]{animation:zwmFestiveGlint 2.8s ease-in-out 3}
 @media(prefers-reduced-motion:reduce){.zwm-festive *, .zwm-festive-notice{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* A connected, framed seasonal feature, not a separate full-bleed page. */
-#festive-gift-boxes{margin-block:0 clamp(18px,2.2vw,32px);margin-inline:clamp(0px,1.4vw,24px);border:2px solid #c8a15a;border-radius:clamp(12px,1.5vw,24px);box-shadow:0 5px 18px #76562615;padding-block:clamp(26px,3.5vw,56px)}
-#festive-gift-boxes::before{content:"";position:absolute;inset:6px;border:1px solid #c8a15a88;border-radius:inherit;pointer-events:none;z-index:0}
+/* Preserve the original 2:1 artwork at both edges, rather than cropping it to a changing content height. */
+.zwm-festive{background:radial-gradient(ellipse at center,#faf4e8 0%,#f4e7d1 100%);border:2px solid #c8a15a;border-radius:clamp(12px,1.5vw,24px);outline:1px solid #c8a15a99;outline-offset:-7px;box-shadow:0 5px 18px #76562615}
+.zwm-festive::before,.zwm-festive::after{content:"";position:absolute;left:0;right:0;height:min(48%,clamp(105px,25vw,360px));z-index:0;pointer-events:none;background-image:url('/assets/festive-2026/festive-background.webp');background-repeat:no-repeat;background-size:100% auto}
+.zwm-festive::before{top:0;background-position:center top;mask-image:linear-gradient(to bottom,#000 0%,#000 50%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 50%,transparent 100%)}
+.zwm-festive::after{bottom:0;background-position:center bottom;mask-image:linear-gradient(to top,#000 0%,#000 50%,transparent 100%);-webkit-mask-image:linear-gradient(to top,#000 0%,#000 50%,transparent 100%)}
+#festive-gift-boxes{margin-block:0 clamp(18px,2.2vw,32px);margin-inline:clamp(0px,1.4vw,24px);padding-block:clamp(26px,3.5vw,56px)}
 .zwm-festive-heading p{max-width:690px;text-wrap:pretty}
-@media(max-width:760px){#festive-gift-boxes{margin-inline:8px;border-radius:16px;padding:26px 14px 30px}#festive-gift-boxes::before{inset:4px}}
+@media(max-width:760px){#festive-gift-boxes{margin-inline:8px;border-radius:16px;padding:26px 14px 30px}.zwm-festive{outline-offset:-5px}.zwm-festive::before,.zwm-festive::after{height:min(46%,clamp(100px,28vw,210px))}}

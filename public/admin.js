@@ -2272,13 +2272,13 @@
       out_for_delivery:`Hello ${name || "there"} 👋 Your Zayt w Mouneh order ${code} is out for delivery and on the way.`,
       delivered:`Hello ${name || "there"} 👋 Your Zayt w Mouneh order ${code} has been delivered. Thank you! 🌿`
     };
-    const ar={
+    const arMessages={
       confirmed:`مرحباً ${name || ""} 👋 تم تأكيد طلبك من زيت ومونة رقم ${code}. سنبقيك على اطلاع على المراحل التالية.`,
       preparing:`مرحباً ${name || ""} 👋 طلبك من زيت ومونة رقم ${code} قيد التحضير الآن.`,
       out_for_delivery:`مرحباً ${name || ""} 👋 طلبك من زيت ومونة رقم ${code} خرج للتوصيل وهو في الطريق.`,
       delivered:`مرحباً ${name || ""} 👋 تم توصيل طلبك من زيت ومونة رقم ${code}. شكراً لك 🌿`
     };
-    return (order.language==="ar"?ar:en)[status]||en[status]||"";
+    return (order.language==="ar"?arMessages:en)[status]||en[status]||"";
   }
 
   async function sendOrderMessage(status){

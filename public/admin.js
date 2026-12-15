@@ -2259,7 +2259,7 @@
       if(order.delivery_fee!=null)summary.push(labels[1]+": "+fmt(order.delivery_fee));
       if(Number(order.discount_total)>0)summary.push(labels[2]+": −"+fmt(order.discount_total));
       summary.push("*"+labels[3]+": "+fmt(order.total)+"*");
-      return [ar?`مرحباً ${name} 👋 تم تأكيد طلبك من زيت ومونة رقم ${code}.`:fr?`Bonjour ${name} 👋 Votre commande Zayt w Mouneh ${code} est confirmée.`:`Hello ${name||"there"} 👋 Your Zayt w Mouneh order ${code} is confirmed.`,"",...summary,"",labels[4],labels[5]].join("\n");
+      return [ar?`مرحباً ${name} 👋 تم تأكيد طلبك من زيت ومونة رقم ${code}.`:fr?`Bonjour ${name} 👋 Votre commande Zayt w Mouneh ${code} est confirmée.`:`Hello ${name||"there"} 👋 Your Zayt w Mouneh order ${code} is confirmed.`,"",...summary,"",labels[4],"",ar?"لتسهيل التوصيل، يرجى إرسال موقعك على خرائط Google، واسم الشارع والمبنى، والطابق والشقة، وأقرب معلم إن وجد.":fr?"Pour faciliter la livraison, merci de partager votre position Google Maps, le nom de la rue et de l’immeuble, l’étage et l’appartement, ainsi qu’un point de repère si disponible.":"To ensure a smooth delivery, kindly share your Google Maps location pin, street and building name, floor and apartment, and a nearby landmark if available.","",labels[5]].join("\n");
     }
     const en={
       confirmed:`Hello ${name || "there"} 👋 Your Zayt w Mouneh order ${code} is confirmed. We’ll keep you updated as it moves forward.`,

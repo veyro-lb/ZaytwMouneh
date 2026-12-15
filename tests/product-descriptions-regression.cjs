@@ -11,13 +11,25 @@ const sourceMatch = base.match(/const PRODUCTS_DATA\s*=\s*(\[[\s\S]*?\]);/);
 const overlayMatch = overlay.match(/var COPY=(\{[\s\S]*?\});\s+var HOLD=new Set\((\[[\s\S]*?\])\)/);
 assert(sourceMatch, 'Could not locate source JSON');
 assert(overlayMatch, 'Could not locate overlay data and safety holds');
-const products = JSON.parse(sourceMatch[1]);
+const allProducts = JSON.parse(sourceMatch[1]);
+const festive = new Map([['festive-gift-box-10',8],['festive-gift-box-12',10],['festive-gift-box-25',19]]);
+assert.equal(allProducts.length,335,'Unexpected source catalogue count');
+assert.equal(new Set(allProducts.map(p=>p.id)).size,335,'Duplicate source IDs');
+for(const [id,price] of festive){
+  const p=allProducts.find(x=>x.id===id);
+  assert(p,'Missing festive product: '+id);
+  assert.equal(p.variants.length,1);
+  assert.equal(p.variants[0].id,id+'-pieces');
+  assert.equal(p.variants[0].price,price);
+  for(const field of ['descriptionEn','descriptionAr','descriptionFr'])assert(p[field]?.length>=40,'Missing owner-supplied description: '+id+' '+field);
+}
+const products=allProducts.filter(p=>!festive.has(p.id));
 const drafts = JSON.parse(overlayMatch[1]);
 const hold = new Set(JSON.parse(overlayMatch[2]));
 const aliases = new Set(['barly-flour','bezer-el-kettan','sekar-nabet']);
 assert.equal(products.length,332,'Unexpected source catalogue count');
 assert.equal(new Set(products.map(p=>p.id)).size,332,'Duplicate source IDs');
-assert.equal(Object.keys(drafts).length,332,'Descriptions should cover every source record');
+assert.equal(Object.keys(drafts).length,332,'Editorial drafts should cover the original source records');
 assert.equal(hold.size,49,'Review the identity-hold inventory before changing this baseline');
 for(const p of products){
   const d=drafts[p.id];
@@ -66,4 +78,4 @@ for (const name of fs.readdirSync('public').filter(file => file.endsWith('.html'
     assert(fs.existsSync('public'+href), name + ': referenced favicon file missing '+href);
   }
 }
-console.log('Product-description regression: PASS (332 drafts, 329 runtime records, 49 holds, 280 eligible)');
+console.log('Product-description regression: PASS (332 legacy drafts + 3 owner-described festive products; legacy holds preserved)');

@@ -12,7 +12,7 @@ const copy={
 };
 const ids=[10,12,25];
 const api=()=>window.ZWM_INSTANT_SHOP;
-const locale=()=>{const value=api()?.locale?.()||document.documentElement.lang||"en";return value==="ar"||value==="fr"?value:"en"};
+const locale=()=>{let value=document.documentElement.lang||"en";try{value=api()?.locale?.()||value}catch{}return value==="ar"||value==="fr"?value:"en"};
 const tr=()=>copy[locale()];
 const productId=n=>"festive-gift-box-"+n;
 const variantId=n=>productId(n)+"-pieces";
@@ -20,9 +20,9 @@ const priceText=n=>"$"+Number(n).toFixed(2);
 const localePrefix=()=>locale()==="ar"?"/ar":locale()==="fr"?"/fr":"";
 let offers=new Map(),seen=false,noticeAttempts=0,noticeTimer=null;
 function readOffers(){
- const rows=api()?.products?.()||[];
+ let rows=[];try{const current=api()?.products?.();if(Array.isArray(current))rows=current}catch{}
  const result=new Map();
- for(const n of ids){const p=rows.find(row=>row.id===productId(n));const v=p?.variants?.find(row=>row.id===variantId(n));if(v&&Number.isFinite(Number(v.price))&&Number(v.price)>=0)result.set(n,{p,v});}
+ for(const n of ids){const p=rows.find(row=>row?.id===productId(n));const v=Array.isArray(p?.variants)?p.variants.find(row=>row?.id===variantId(n)):null;if(v&&v.price!=null&&Number.isFinite(Number(v.price))&&Number(v.price)>=0)result.set(n,{p,v});}
  return result;
 }
 function setText(el,value){if(el&&typeof value==="string"&&el.textContent!==value)el.textContent=value}
@@ -74,7 +74,7 @@ function init(){
  refresh();
  sections.forEach(root=>{
    root.addEventListener("click",e=>{
-     const link=e.target.closest("[data-festive-product-link]");
+     const link=e.target.closest?.("[data-festive-product-link]");
      if(link&&root.contains(link)){
        // Keep real product URLs for sharing, keyboard navigation and no-JS fallback.
        // Ordinary activation opens the same quick-view dialog as the shop.
@@ -86,7 +86,7 @@ function init(){
        }
        return;
      }
-     const btn=e.target.closest("[data-festive-add]");
+     const btn=e.target.closest?.("[data-festive-add]");
      if(!btn||!root.contains(btn)||btn.disabled||btn.dataset.pending==="1")return;
      const n=Number(btn.dataset.festiveAdd),offer=readOffers().get(n);if(!offer){refresh();return;}
      btn.dataset.pending="1";

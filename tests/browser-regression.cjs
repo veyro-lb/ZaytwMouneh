@@ -30,6 +30,19 @@ async function audit(page,url,label){const errors=[];page.removeAllListeners("pa
  const floatingReturn=page.locator(".zwm-returns-fallback-tab");
  if(await floatingReturn.count())assert(!(await floatingReturn.isVisible()),label+" floating returns tab overlaps checkout fields");
 }const s=await page.evaluate(()=>{const main=document.querySelector("main")||document.querySelector('[role="main"]')||document.body,r=main.getBoundingClientRect();const offenders=[...document.querySelectorAll("body *")].map(el=>{const b=el.getBoundingClientRect();return{tag:el.tagName,id:el.id||"",cls:String(el.className||"").slice(0,100),left:Math.round(b.left),right:Math.round(b.right),width:Math.round(b.width)}}).filter(x=>x.width>0&&(x.left<-1||x.right>window.innerWidth+1)).sort((a,b)=>Math.max(Math.abs(b.left),b.right-window.innerWidth)-Math.max(Math.abs(a.left),a.right-window.innerWidth)).slice(0,8);return{overflow:document.documentElement.scrollWidth-window.innerWidth,visible:r.width>0&&r.height>0,offenders}});if(s.overflow>1){fs.mkdirSync("browser-artifacts",{recursive:true});await page.screenshot({path:"browser-artifacts/"+label.replace(/[^a-zA-Z0-9]+/g,"-")+".png",fullPage:true})}assert(s.visible,label+" main content hidden");assert(s.overflow<=1,label+" horizontal overflow "+s.overflow+"px offenders="+JSON.stringify(s.offenders));assert.deepEqual(errors,[],label+" browser errors:\n"+errors.join("\n"));
+if(["/index.html","/gift.html"].includes(new URL(url).pathname)){
+ const festive=await page.locator("[data-festive-section]").first().evaluate(el=>{
+  const r=el.getBoundingClientRect(),grid=el.querySelector("[data-festive-grid]"),g=grid.getBoundingClientRect();
+  const cards=[...grid.querySelectorAll("[data-festive-card]")].map(card=>{const b=card.getBoundingClientRect(),img=card.querySelector("img"),button=card.querySelector("[data-festive-add]");return {width:b.width,height:b.height,loaded:img.complete&&img.naturalWidth>0,fit:getComputedStyle(img).objectFit,buttonHeight:button.getBoundingClientRect().height,overflow:card.scrollWidth-card.clientWidth};});
+  const previous=el.previousElementSibling;
+  return {left:r.left,right:r.right,viewport:innerWidth,gridLeft:g.left,gridRight:g.right,cards,previous:previous?.id,gap:previous?r.top-previous.getBoundingClientRect().bottom:0};
+ });
+ assert(festive.left>=-1&&festive.right<=festive.viewport+1,label+" festive frame clipped");
+ assert(festive.gridLeft>=festive.left-1&&festive.gridRight<=festive.right+1,label+" festive grid outside frame");
+ assert.equal(festive.cards.length,3,label+" festive cards missing");
+ for(const c of festive.cards){assert(c.width>0&&c.height>0&&c.fit==="contain"&&c.buttonHeight>=43.9&&c.overflow<=1,label+" festive card geometry "+JSON.stringify(c));}
+ if(new URL(url).pathname==="/index.html"){assert.equal(festive.previous,"ghPicksStage",label+" incorrect festive section placement");assert(Math.abs(festive.gap)<=2,label+" white gap before festive section: "+festive.gap);}
+}
 if(/ (390x844|desktop) /.test(label)&&["/index.html","/shop.html","/checkout.html","/account.html"].includes(new URL(url).pathname)){
  fs.mkdirSync("browser-artifacts",{recursive:true});
  await page.screenshot({path:"browser-artifacts/"+label.replace(/[^a-zA-Z0-9]+/g,"-")+".png",fullPage:new URL(url).pathname==="/checkout.html"});

@@ -25,7 +25,7 @@ concurrency:
 jobs:
   browser:
     name: Chromium and WebKit responsive gate (${{ matrix.viewport }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -51,7 +51,7 @@ jobs:
       - name: Check the affected layouts first
         run: npm run test:browser
         env:
-          ZWM_ROUTES: "/product.html?product=baking-powder,/wholesale.html,/gift.html"
+          ZWM_ROUTES: "/index.html,/product.html?product=baking-powder,/wholesale.html,/gift.html"
       - name: Run responsive browser regression
         run: npm run test:browser
 

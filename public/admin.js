@@ -1033,6 +1033,7 @@
     contentDirty:false,
     session:null, sessionRefreshTimer:null,
     orderChannel:null, orderSyncTimer:null, orderSyncBusy:false,
+    orderSyncQueued:false, orderSyncDebounce:null, orderReconnectTimer:null, orderConnection:"connecting", orderSyncAt:0, orderReadSeq:0, orderAppliedSeq:0, orderSyncEpoch:0,
     tokenRefreshPromise:null, workspaceSyncTimer:null, workspaceSyncBusy:false, workspaceSyncAt:0,
     lang:readAdminLanguage()
   };
@@ -1177,7 +1178,14 @@
     }
     if(state.orderSyncTimer){clearInterval(state.orderSyncTimer);state.orderSyncTimer=null;}
     if(state.workspaceSyncTimer){clearInterval(state.workspaceSyncTimer);state.workspaceSyncTimer=null;}
-    if(state.orderChannel&&state.client){try{state.client.removeChannel(state.orderChannel)}catch{} state.orderChannel=null;}
+    state.orderSyncEpoch++;
+    if(state.orderSyncDebounce)clearTimeout(state.orderSyncDebounce);
+    if(state.orderReconnectTimer)clearTimeout(state.orderReconnectTimer);
+    state.orderSyncDebounce=null;state.orderReconnectTimer=null;state.orderSyncQueued=false;
+    const previousOrderChannel=state.orderChannel;
+    state.orderChannel=null;
+    if(previousOrderChannel&&state.client){try{state.client.removeChannel(previousOrderChannel)}catch{}}
+    state.orderConnection="connecting";state.orderSyncAt=0;
     state.session=null;
     state.user=null;
     window.dispatchEvent(new Event("zwm:owner-signed-out"));
@@ -1350,42 +1358,144 @@
     if(!restored)showOnly("loginScreen");
   }
 
+  function showSyncStatus(){
+    const label=$("lastUpdated");
+    const refresh=$("refreshButton");
+    const ar=state.lang==="ar";
+    const offline=navigator.onLine===false;
+    const stale=!!state.loadErrors?.orders;
+    const live=state.orderConnection==="live";
+    const prefix=offline?(ar?"غير متصل":"Offline"):stale?(ar?"إعادة المحاولة":"Reconnecting"):state.orderSyncBusy?(ar?"جارٍ التحديث":"Syncing"):live?(ar?"مباشر":"Live"):state.orderSyncAt?(ar?"تحديث تلقائي":"Auto-refresh"):(ar?"جارٍ الاتصال":"Connecting");
+    const time=state.orderSyncAt?new Date(state.orderSyncAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}):"";
+    const message=prefix+(time?" · "+(ar?"آخر مزامنة ":"Last synced ")+time:"");
+    if(label){label.dataset.noI18n="";if(label.textContent!==message)label.textContent=message;label.title=message;}
+    if(refresh){refresh.dataset.noI18n="";refresh.title=message+" · "+(ar?"تحديث البيانات":"Refresh data");refresh.setAttribute("aria-label",refresh.title);}
+  }
+
+  function applyOrderSnapshot(result){
+    if(result.epoch!==state.orderSyncEpoch||result.seq<state.orderAppliedSeq)return null;
+    state.orderAppliedSeq=result.seq;
+    if(result.error){state.loadErrors.orders=result.error;showSyncStatus();return null;}
+    const previous=state.orders;
+    const next=result.data||[];
+    const changed=JSON.stringify(previous)!==JSON.stringify(next);
+    if(changed)state.orders=next;
+    state.loadErrors.orders=null;
+    state.orderSyncAt=Date.now();
+    showSyncStatus();
+    return changed?previous:null;
+  }
+
+  function requestOrderSync(){
+    if(!state.user||document.hidden||navigator.onLine===false)return;
+    if(state.orderSyncBusy){state.orderSyncQueued=true;return;}
+    if(state.orderSyncDebounce)return;
+    state.orderSyncDebounce=setTimeout(()=>{
+      state.orderSyncDebounce=null;
+      refreshOrdersLive();
+    },250);
+  }
+
   async function refreshOrdersLive(){
-    if(state.orderSyncBusy||!state.client||!state.user||document.hidden)return;
+    if(!state.client||!state.user||document.hidden||navigator.onLine===false)return;
+    if(state.orderSyncBusy){state.orderSyncQueued=true;return;}
     state.orderSyncBusy=true;
-    const selected=state.selectedOrderReference;
+    const epoch=state.orderSyncEpoch;
+    showSyncStatus();
     try{
-      if(!await ensureOwnerFresh())return;
+      if(!await ensureOwnerFresh()||epoch!==state.orderSyncEpoch)return;
       const ordersRes=await loadAllOrders();
+      if(epoch!==state.orderSyncEpoch)return;
+      if(ordersRes.seq<state.orderAppliedSeq)return;
+      const previous=applyOrderSnapshot(ordersRes);
       if(ordersRes.error)throw ordersRes.error;
-      state.orders=ordersRes.data||[];
-      state.loadErrors.orders=null;
-      renderOrders();renderCustomers();renderOverview();renderAnalytics();renderSettings();
-      if(selected&&$("orderModal")&&!$("orderModal").hidden)openOrderDetails(selected);
-      localizeDom($("adminApp"));
+      if(!previous)renderSettings();
+      if(previous){
+        const selected=state.selectedOrderReference;
+        renderOrders();renderCustomers();renderOverview();renderAnalytics();renderSettings();
+        if(selected&&$("orderModal")&&!$("orderModal").hidden){
+          const old=previous.find(o=>o.reference===selected);
+          const current=state.orders.find(o=>o.reference===selected);
+          const oldNote=old?.private_notes||state.notes?.get?.(`order:${selected}`)?.note||"";
+          const draft=$("orderPrivateNote");
+          const noteDirty=draft&&draft.value!==oldNote;
+          if(!current){closeOrderDetails();}
+          else if(JSON.stringify(old)!==JSON.stringify(current)){
+            const draftValue=noteDirty?draft.value:null;
+            openOrderDetails(selected,true);
+            if(draftValue!==null&&$("orderPrivateNote"))$("orderPrivateNote").value=draftValue;
+          }
+        }
+        localizeDom($("adminApp"));
+      }
     }catch(err){
+      if(epoch!==state.orderSyncEpoch)return;
       state.loadErrors.orders=err||new Error("Order refresh failed");
       renderSettings();
-      console.warn("Live order refresh failed:",err);
-      toast("Could not refresh incoming orders. Retrying automatically.","error");
-    }finally{state.orderSyncBusy=false;}
+      console.warn("Live order refresh will retry:",err);
+    }finally{
+      state.orderSyncBusy=false;
+      showSyncStatus();
+      if(state.orderSyncQueued){state.orderSyncQueued=false;requestOrderSync();}
+    }
   }
-  function startOrderLiveSync(){
-    if(state.orderChannel){try{state.client.removeChannel(state.orderChannel)}catch{} state.orderChannel=null;}
-    if(state.orderSyncTimer){clearInterval(state.orderSyncTimer);state.orderSyncTimer=null;}
+
+  function connectOrderChannel(){
+    if(!state.user||!state.client||navigator.onLine===false)return;
+    if(state.orderReconnectTimer){clearTimeout(state.orderReconnectTimer);state.orderReconnectTimer=null;}
+    const old=state.orderChannel;
+    state.orderChannel=null;
+    if(old){try{state.client.removeChannel(old)}catch{}}
+    state.orderConnection="connecting";
+    showSyncStatus();
+    const retry=()=>{
+      if(state.orderReconnectTimer||!state.user)return;
+      state.orderReconnectTimer=setTimeout(()=>{
+        state.orderReconnectTimer=null;
+        if(!document.hidden&&navigator.onLine!==false)connectOrderChannel();
+      },15000);
+    };
     try{
-      state.orderChannel=state.client.channel("zwm-owner-orders")
-        .on("postgres_changes",{event:"*",schema:"public",table:cfg.tables.orders||"orders"},()=>refreshOrdersLive())
-        .subscribe(status=>{if(status==="SUBSCRIBED")refreshOrdersLive().catch(()=>{});});
-    }catch(err){console.warn("Order realtime unavailable:",err);}
-    state.orderSyncTimer=setInterval(()=>refreshOrdersLive(),30000);
+      const channel=state.client.channel("zwm-owner-orders");
+      state.orderChannel=channel;
+      channel.on("postgres_changes",{event:"*",schema:"public",table:cfg.tables.orders||"orders"},requestOrderSync)
+        .subscribe(status=>{
+          if(state.orderChannel!==channel||!state.user)return;
+          if(status==="SUBSCRIBED"){
+            state.orderConnection="live";
+            if(state.orderReconnectTimer){clearTimeout(state.orderReconnectTimer);state.orderReconnectTimer=null;}
+            requestOrderSync();
+          }else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){
+            state.orderConnection="fallback";
+            retry();
+          }
+          showSyncStatus();
+        });
+    }catch(err){state.orderConnection="fallback";showSyncStatus();retry();console.warn("Order realtime unavailable:",err);}
+  }
+
+  function startOrderLiveSync(){
+    if(state.orderSyncTimer)clearInterval(state.orderSyncTimer);
+    connectOrderChannel();
+    state.orderSyncTimer=setInterval(()=>{
+      if(document.hidden||navigator.onLine===false||!state.user)return;
+      if(state.orderConnection!=="live"&&!state.orderReconnectTimer)connectOrderChannel();
+      if(!state.orderSyncBusy&&(state.orderConnection!=="live"||Date.now()-state.orderSyncAt>=30000))refreshOrdersLive();
+    },15000);
+  }
+
+  function syncOrdersOnResume(){
+    if(!state.user||document.hidden||navigator.onLine===false)return;
+    if(state.orderConnection!=="live"&&!state.orderReconnectTimer)connectOrderChannel();
+    if(Date.now()-state.orderSyncAt>=3000)requestOrderSync();
+    showSyncStatus();
   }
 
   // Reconcile data from the other owner's device without a page reload.
   // Leave in-progress edits and modals alone.
   async function syncDashboardOnResume(force=false){
     if(!state.user||document.hidden||state.contentDirty||navigator.onLine===false)return;
-    if(["productModal","manualOrderModal","contentPreviewModal"].some(id=>$(id)?.hidden===false))return;
+    if(["productModal","manualOrderModal","contentPreviewModal","orderModal"].some(id=>$(id)?.hidden===false))return;
     if(!force&&Date.now()-state.workspaceSyncAt<60000)return;
     if(state.workspaceSyncBusy)return;
     state.workspaceSyncBusy=true;
@@ -1449,6 +1559,7 @@
   }
 
   async function loadAllOrders() {
+    const seq=++state.orderReadSeq,epoch=state.orderSyncEpoch;
     const rows=[];
     const pageSize=1000;
     let from=0;
@@ -1458,15 +1569,16 @@
         .select("*")
         .order("submitted_at",{ascending:false})
         .range(from,from+pageSize-1);
-      if(error)return {data:rows,error};
+      if(error)return {data:rows,error,seq,epoch};
       rows.push(...(data||[]));
       if(!data||data.length<pageSize)break;
       from+=pageSize;
     }
-    return {data:rows,error:null};
+    return {data:rows,error:null,seq,epoch};
   }
 
   async function refreshAll() {
+    const epoch=state.orderSyncEpoch;
     const since = new Date(Date.now() - 90*86400000).toISOString();
     const [overridesRes, settingsRes, eventsRes, activityRes, ordersRes, notesRes, backupsRes] = await Promise.all([
       state.client.from(cfg.tables.products).select("*").order("updated_at",{ascending:false}),
@@ -1478,12 +1590,14 @@
       state.client.from(cfg.tables.backups || "admin_backups").select("*").order("created_at",{ascending:false}).limit(12)
     ]);
 
+    if(epoch!==state.orderSyncEpoch)return;
+    const priorOrderError=state.loadErrors?.orders||null;
     state.loadErrors={
       products:overridesRes.error||null,
       settings:settingsRes.error||null,
       events:eventsRes.error||null,
       activity:activityRes.error||null,
-      orders:ordersRes.error||null,
+      orders:priorOrderError,
       notes:notesRes.error||null,
       backups:backupsRes.error||null
     };
@@ -1491,7 +1605,7 @@
     if (settingsRes.error) toast("Could not load website settings.", "error");
     if (eventsRes.error) toast("Could not load website analytics.", "error");
     if (activityRes.error) toast("Could not load owner activity.", "error");
-    if (ordersRes.error) toast("Could not load order history.", "error");
+    if (ordersRes.error&&ordersRes.seq>=state.orderAppliedSeq) toast("Could not load order history.", "error");
     if (notesRes.error) toast("Could not load private notes.", "error");
     if (backupsRes.error) toast("Could not load cloud backups.", "error");
 
@@ -1500,13 +1614,13 @@
     if(!eventsRes.error)state.events = eventsRes.data || [];
     state.analyticsError = eventsRes.error || null;
     if(!activityRes.error)state.activity = activityRes.data || [];
-    if(!ordersRes.error)state.orders = ordersRes.data || [];
+    applyOrderSnapshot(ordersRes);
     if(!notesRes.error)state.notes = new Map((notesRes.data || []).map(n => [`${n.subject_type}:${n.subject_id}`,n]));
     if(!backupsRes.error)state.backups = backupsRes.data || [];
     rebuildProducts();
     renderEverything();
     if(Object.values(state.loadErrors).every(error=>!error))state.workspaceSyncAt=Date.now();
-    $("lastUpdated").textContent = `Updated ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`;
+    showSyncStatus();
   }
 
   function rebuildProducts() {
@@ -2070,7 +2184,7 @@
     }).join("") || '<p class="empty-state">No order history yet.</p>';
   }
 
-  function openOrderDetails(reference) {
+  function openOrderDetails(reference,background=false) {
     const order=state.orders.find(o=>o?.reference===reference);
     if(!order){
       toast("Order details are no longer available. Refreshing orders…","error");
@@ -2219,7 +2333,7 @@
     try{window.ZWM_TDS_DELIVERY?.render(order,{client:state.client,refresh:refreshOrdersLive,toast});}
     catch(err){console.warn("TDS delivery panel failed:",err);}
 
-    requestAnimationFrame(()=>{
+    if(!background)requestAnimationFrame(()=>{
       try{modal.scrollIntoView({behavior:"smooth",block:"start"});}catch{}
     });
   }
@@ -4468,9 +4582,11 @@
     $("manualOrderArea")?.addEventListener("change",updateManualDeliveryFromArea);
     $("manualDeliveryFee")?.addEventListener("input",renderManualOrderTotal);
     setupInstallPrompt();
-    window.addEventListener("focus",()=>syncDashboardOnResume().catch(()=>{}));
-    document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncDashboardOnResume().catch(()=>{});});
-    window.addEventListener("online",()=>syncDashboardOnResume(true).catch(()=>{}));
+    window.addEventListener("focus",()=>{syncOrdersOnResume();syncDashboardOnResume().catch(()=>{});});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncOrdersOnResume();syncDashboardOnResume().catch(()=>{});}});
+    window.addEventListener("online",()=>{syncOrdersOnResume();syncDashboardOnResume(true).catch(()=>{});});
+    window.addEventListener("offline",showSyncStatus);
+    document.addEventListener("zwm:admin-language",showSyncStatus);
     document.addEventListener("keydown",e=>{
       if(e.key!=="Escape")return;
       if(!$("dataCenterModal")?.hidden){closeDataCenter();return;}

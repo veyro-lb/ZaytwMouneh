@@ -3,7 +3,7 @@
 
   const SESSION_KEY="zwm:owner-session:v3";
   const cfg=window.ZWM_CMS_CONFIG||{};
-  const state={data:null,query:"",member:null,loading:false,dirty:false,busy:false};
+  const state={data:null,query:"",member:null,loading:false,dirty:false,busy:false,lastSync:0,syncEpoch:0};
   const $=(id)=>document.getElementById(id);
   const esc=(v)=>String(v??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=(v)=>"$"+(Number(v)||0).toFixed(2);
@@ -134,21 +134,33 @@
     }
   }
 
-  async function load(){
-    if(state.loading)return;
-    if(state.dirty)return toast(tr("Save changes before refreshing.","احفظ التعديلات قبل التحديث."),true);
+  function rewardsVisible(){
+    return !document.hidden&&navigator.onLine!==false&&!!session()&&!!document.querySelector('.dashboard-view[data-view-panel="rewards"].is-active')&&!$("adminApp")?.hidden;
+  }
+
+  async function load(background=false){
+    if(state.loading||background&&(state.busy||state.member))return;
+    if(state.dirty){if(!background)toast(tr("Save changes before refreshing.","احفظ التعديلات قبل التحديث."),true);return;}
     state.loading=true;
+    const epoch=state.syncEpoch;
     const root=$("rewardsAdminBody");
-    if(root)root.classList.add("is-loading");
+    if(root&&!state.data)root.classList.add("is-loading");
     try{
-      const [data]=await Promise.all([rpc("admin_data",{}),loadAuthStatus()]);
+      const [data]=await Promise.all([rpc("admin_data",{}),background&&state.data?Promise.resolve():loadAuthStatus()]);
+      if(epoch!==state.syncEpoch||!session()||state.dirty||background&&(state.busy||state.member))return;
+      const changed=JSON.stringify(state.data)!==JSON.stringify(data);
       state.data=data;
-      render();
+      state.lastSync=Date.now();
+      if(changed||!background)render();
     }catch(err){
-      toast(tr('Could not load rewards. Use Refresh to try again.','تعذّر تحميل المكافآت. اضغط تحديث للمحاولة مجدداً.'),true);
+      if(epoch===state.syncEpoch&&!background)toast(tr('Could not load rewards. Use Refresh to try again.','تعذّر تحميل المكافآت. اضغط تحديث للمحاولة مجدداً.'),true);
     }finally{
       state.loading=false;if(root)root.classList.remove("is-loading");
     }
+  }
+
+  function syncRewardsOnResume(){
+    if(rewardsVisible()&&Date.now()-state.lastSync>=5000)load(true);
   }
 
   function metrics(){
@@ -464,7 +476,7 @@
     document.addEventListener("zwm:admin-language",refreshLanguage);
     document.addEventListener("click",(e)=>{
       const view=e.target.closest('[data-view="rewards"],[data-mobile-view="rewards"]');
-      if(view)setTimeout(()=>{setRewardsTitle();if(!state.dirty)load();},0);
+      if(view)setTimeout(()=>{setRewardsTitle();syncRewardsOnResume();},0);
       const manage=e.target.closest("[data-rewards-manage]");if(manage)openMember(manage.dataset.rewardsManage);
       if(e.target.closest("#rewardsMemberModalClose")||e.target===$("rewardsMemberModal"))closeMember();
       if(e.target.closest("#rewardsAddLevel"))toggleNew(true);
@@ -510,7 +522,13 @@
       }).observe(customers,{childList:true,subtree:true});
     }
     const panel=document.querySelector('[data-view-panel="rewards"]');
-    if(panel)new MutationObserver(()=>{if(panel.classList.contains("is-active")){setRewardsTitle();if(!state.data&&!state.loading)load();}}).observe(panel,{attributes:true,attributeFilter:["class"]});
+    if(panel)new MutationObserver(()=>{if(panel.classList.contains("is-active")){setRewardsTitle();syncRewardsOnResume();}}).observe(panel,{attributes:true,attributeFilter:["class"]});
+    setInterval(()=>{if(rewardsVisible()&&Date.now()-state.lastSync>=30000)load(true);},30000);
+    window.addEventListener("focus",syncRewardsOnResume);
+    window.addEventListener("online",syncRewardsOnResume);
+    document.addEventListener("visibilitychange",syncRewardsOnResume);
+    window.addEventListener("zwm:owner-ready",syncRewardsOnResume);
+    window.addEventListener("zwm:owner-signed-out",()=>{state.syncEpoch++;state.data=null;state.lastSync=0;state.member=null;state.dirty=false;});
     window.addEventListener("beforeunload",e=>{if(state.dirty){e.preventDefault();e.returnValue="";}});
   }
 

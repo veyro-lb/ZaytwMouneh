@@ -2330,6 +2330,7 @@
       setText("orderDetailCode",order.reference||reference||"—");
     }
 
+    try{renderOrderReplacement(order);}catch(err){console.warn("Replacement panel failed:",err);if($("orderReplacementPanel"))$("orderReplacementPanel").hidden=true;}
     try{window.ZWM_TDS_DELIVERY?.render(order,{client:state.client,refresh:refreshOrdersLive,toast});}
     catch(err){console.warn("TDS delivery panel failed:",err);}
 
@@ -2344,7 +2345,7 @@
       modal.hidden=true;
       modal.setAttribute("aria-hidden","true");
     }
-    state.selectedOrderReference=null;
+    state.selectedOrderReference=null;replacementViewKey="";
   }
 
   async function copyOrderCode() {
@@ -2356,6 +2357,142 @@
     }catch{
       toast("Could not copy the order code.","error");
     }
+  }
+
+
+  // Substitutions are quoted by the database and only saved after customer approval.
+  // No customer message is sent by opening, quoting or saving this panel.
+  let replacementViewKey="";
+  function replacementAllowed(order){
+    return order?.kind==="order"&&order.currency==="USD"&&["new","confirmed","preparing"].includes(order.status)&&order.payment_status==="pending"&&
+      !Number(order.discount_total||0)&&!Number(order.reward_discount||0)&&!Number(order.extra?.mouneh_discount||0)&&Array.isArray(order.items)&&order.items.length>0;
+  }
+  function replacementMessage(order,quote,confirmed=false){
+    const lang=String(order.language||"en").slice(0,2),ar=lang==="ar",fr=lang==="fr";
+    const name=order.customer_name||"",ref=order.reference;
+    const fmt=v=>"$"+Number(v).toFixed(2);
+    const line=i=>[i.name||i.product_id,i.size?"("+i.size+")":"", "× "+i.qty,"— "+fmt(i.subtotal)].filter(Boolean).join(" ");
+    const pending=quote.delivery_pending===true,fee=Number(quote.delivery_fee||0);
+    const total=pending?fmt(Number(quote.total)-fee)+(ar?" + رسوم التوصيل":fr?" + frais de livraison":" + delivery fee"):fmt(quote.total);
+    if(ar)return [`مرحباً ${name} 👋 بخصوص طلبك من زيت ومونة رقم ${ref}.`,"",confirmed?"تم تعديل طلبك بناءً على موافقتك.":"نعتذر، المنتج التالي غير متوفر حالياً. نقترح عليك البديل التالي:","", "• المنتج الأصلي: "+line(quote.original),"• البديل: "+line(quote.replacement),"","المجموع الفرعي: "+fmt(quote.subtotal),"رسوم التوصيل: "+(pending?"سيتم تأكيدها حسب موقعك.":fmt(fee)),"المجموع الجديد: "+total,"",confirmed?"شكراً لتفهّمك واختيارك زيت ومونة! 🌿":"هل يناسبك هذا البديل والسعر الجديد؟ لن نعدّل طلبك قبل موافقتك. شكراً لتفهّمك! 🌿"].join("\n");
+    if(fr)return [`Bonjour ${name} 👋 Concernant votre commande Zayt w Mouneh ${ref}.`,"",confirmed?"Votre commande a été modifiée avec votre accord.":"Nous sommes désolés, cet article est actuellement indisponible. Voici le remplacement proposé :","", "• Article initial : "+line(quote.original),"• Remplacement : "+line(quote.replacement),"","Sous-total : "+fmt(quote.subtotal),"Livraison : "+(pending?"À confirmer selon votre adresse.":fmt(fee)),"Nouveau total : "+total,"",confirmed?"Merci de votre compréhension ! 🌿":"Ce remplacement et ce nouveau prix vous conviennent-ils ? Nous attendrons votre accord avant de modifier la commande. Merci ! 🌿"].join("\n");
+    return [`Hello${name?" "+name:""}! 👋 Regarding your Zayt w Mouneh order ${ref}.`,"",confirmed?"We've updated your order as agreed.":"We're sorry, the following item is currently unavailable. We'd like to offer you this replacement:","", "• Original: "+line(quote.original),"• Replacement: "+line(quote.replacement),"","Subtotal: "+fmt(quote.subtotal),"Delivery fee: "+(pending?"To be confirmed based on your location.":fmt(fee)),"*New total: "+total+"*","",confirmed?"Thank you for your understanding and for choosing Zayt w Mouneh! 🌿":"Would this replacement and revised total work for you? We'll only update the order once you agree. Thank you! 🌿"].join("\n");
+  }
+  async function openReplacementMessage(order,quote,confirmed){
+    const message=replacementMessage(order,quote,confirmed);
+    const phone=safeText(order.customer_phone).replace(/\D/g,"");
+    if(phone){window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");return;}
+    try{await navigator.clipboard.writeText(message);toast("Replacement message copied.");}
+    catch{toast("Could not copy the message.","error");}
+  }
+  function renderOrderReplacement(order){
+    const panel=$("orderReplacementPanel");
+    if(!panel)return;
+    const ar=state.lang==="ar";
+    const tr=(en,arabic)=>ar?arabic:en;
+    const key=[order.reference,order.updated_at,order.status,order.payment_status,state.lang].join("|");
+    if(replacementViewKey===key&&panel.dataset.reference===order.reference)return;
+    replacementViewKey=key;panel.dataset.reference=order.reference;
+    const history=Array.isArray(order.extra?.item_replacements)?order.extra.item_replacements:[];
+    const allowed=replacementAllowed(order);
+    panel.hidden=!allowed&&!history.length;
+    if(panel.hidden){panel.replaceChildren();return;}
+    panel.innerHTML=`<div class="order-detail-section-head"><div><span>${tr("Order adjustments","تعديل الطلب")}</span><h3>${tr("Replace unavailable item","استبدال منتج غير متوفر")}</h3></div></div>
+      <div id="replacementHistory"></div>
+      ${allowed?`<details id="replacementEditor"><summary class="button-secondary">${tr("Replace an item","استبدال منتج")}</summary>
+      <p class="field-help">${tr("Choose a substitute, get an exact quote, contact the customer, then save only after they agree.","اختر البديل، احصل على السعر الدقيق، تواصل مع العميل ثم احفظ بعد موافقته فقط.")}</p>
+      <div class="replacement-grid">
+        <label>${tr("Unavailable item","المنتج غير المتوفر")}<select id="replacementOriginal">${order.items.map((i,n)=>`<option value="${n}">${esc(i.name||i.product_id)} · ${esc(i.size||"")} × ${esc(i.qty)}</option>`).join("")}</select></label>
+        <label>${tr("Search catalogue","البحث في المنتجات")}<input id="replacementSearch" type="search" placeholder="${tr("Search products…","ابحث عن منتج…")}" autocomplete="off"></label>
+        <label>${tr("Replacement product and size","البديل والحجم")}<select id="replacementProduct"></select></label>
+        <label>${tr("Replacement quantity","كمية البديل")}<input id="replacementQty" type="number" min="1" max="999" step="1" inputmode="numeric" dir="ltr"></label>
+      </div>
+      <button class="button-secondary" id="replacementQuote" type="button">${tr("Review replacement price","مراجعة سعر البديل")}</button>
+      <div id="replacementQuoteResult" class="replacement-quote" hidden aria-live="polite"></div>
+      <div id="replacementApprovalControls" hidden>
+        <button class="button-secondary" id="replacementAsk" type="button">${tr("Prepare WhatsApp approval message","تجهيز رسالة موافقة واتساب")}</button>
+        <label class="replacement-approval"><input id="replacementAccepted" type="checkbox"> <span>${tr("The customer agreed to this substitute, quantity and revised total.","وافق العميل على البديل والكمية والمجموع الجديد.")}</span></label>
+        <button class="button-primary" id="replacementSave" type="button" disabled>${tr("Save approved replacement","حفظ الاستبدال الموافق عليه")}</button>
+      </div><p id="replacementStatus" class="field-help" role="status"></p>
+      </details>`:`<p class="field-help">${tr("Replacement is locked after dispatch or payment, and for gift or discounted orders requiring separate review.","لا يمكن الاستبدال بعد الدفع أو الإرسال، أو للطلبات المخفضة والهدايا التي تتطلب مراجعة منفصلة.")}</p>`}`;
+    const hist=$("replacementHistory");
+    function addHistory(q){
+      if(!q?.original||!q?.replacement)return;
+      const row=document.createElement("div");row.className="replacement-history-row";
+      const label=i=>[i.name||i.product_id,i.size,i.qty?"× "+i.qty:""].filter(Boolean).join(" · ");
+      const p=document.createElement("p");p.textContent=label(q.original)+" → "+label(q.replacement)+" · "+money(q.total);
+      const button=document.createElement("button");button.type="button";button.className="button-secondary button-small";
+      button.textContent=tr("Prepare replacement confirmation","تجهيز تأكيد الاستبدال");
+      button.onclick=()=>openReplacementMessage(order,q,true);
+      row.append(p,button);hist.prepend(row);
+    }
+    history.forEach(addHistory);
+    if(!allowed)return;
+    const editor=$("replacementEditor"),original=$("replacementOriginal"),search=$("replacementSearch"),product=$("replacementProduct"),qty=$("replacementQty"),review=$("replacementQuote"),result=$("replacementQuoteResult"),controls=$("replacementApprovalControls"),accepted=$("replacementAccepted"),save=$("replacementSave"),ask=$("replacementAsk"),status=$("replacementStatus");
+    let quote=null,busy=false;
+    const current=()=>panel.dataset.reference===order.reference&&state.selectedOrderReference===order.reference&&editor.isConnected;
+    const invalidate=()=>{quote=null;accepted.checked=false;save.disabled=true;controls.hidden=true;result.hidden=true;status.textContent="";};
+    const refill=()=>{
+      const term=search.value.trim().toLowerCase(),previous=product.value;
+      product.replaceChildren(new Option(tr("Choose replacement…","اختر البديل…"),""));
+      for(const p of state.products){
+        if((p.availability||"in_stock")!=="in_stock"||["hidden","draft"].includes(p.__status)||p.deleted)continue;
+        for(const v of p.variants||[]){
+          if(v.quoteOnly||v.price==null||!Number.isFinite(Number(v.price))||Number(v.price)<0)continue;
+          const label=[ar?p.nameAr||p.nameEn:p.nameEn||p.id,ar?v.sizeAr||v.sizeEn:v.sizeEn||v.sizeAr,money(v.price)].filter(Boolean).join(" · ");
+          if(term&&!([label,p.id,p.nameEn,p.nameAr,v.sizeEn,v.sizeAr].join(" ").toLowerCase().includes(term)))continue;
+          product.append(new Option(label,p.id+"|"+v.id));
+        }
+      }
+      if(Array.from(product.options).some(o=>o.value===previous))product.value=previous;
+    };
+    refill();qty.value=Number(order.items[0]?.qty)||1;
+    original.onchange=()=>{qty.value=Number(order.items[Number(original.value)]?.qty)||1;invalidate();};
+    search.oninput=()=>{refill();invalidate();};
+    product.onchange=invalidate;qty.oninput=invalidate;
+    accepted.onchange=()=>{save.disabled=busy||!quote||!accepted.checked;};
+    function params(apply){
+      const [p,v]=product.value.split("|"),n=Number(qty.value);
+      if(!p||!v||!Number.isInteger(n)||n<1||n>999)throw Error(tr("Choose a product and valid quantity.","اختر منتجاً وكمية صحيحة."));
+      return {p_reference:order.reference,p_index:Number(original.value),p_product_id:p,p_variant_id:v,p_qty:n,p_expected_updated_at:order.updated_at,p_apply:apply,p_customer_approved:apply&&accepted.checked,p_expected_total:apply?Number(quote.total):null};
+    }
+    function setBusy(value){
+      busy=value;[original,search,product,qty,review,accepted,ask].forEach(el=>el.disabled=value);
+      save.disabled=value||!quote||!accepted.checked;
+    }
+    review.onclick=async ()=>{
+      if(busy||!current())return;
+      invalidate();
+      try{
+        const p=params(false);setBusy(true);status.textContent=tr("Checking price…","جارٍ مراجعة السعر…");
+        if(!await ensureOwnerFresh())throw Error("Owner session unavailable. Sign in again.");
+        const {data,error}=await state.client.rpc("zwm_admin_replace_order_item",p);
+        if(error)throw error;
+        if(!current())return;
+        if(!data?.replacement||data.saved!==false)throw Error("Invalid replacement quote.");
+        quote=data;result.hidden=false;controls.hidden=false;
+        const pending=data.delivery_pending===true;
+        result.textContent=tr("Previous total: ","المجموع السابق: ")+money(data.previous_total)+" · "+tr("New subtotal: ","المجموع الفرعي الجديد: ")+money(data.subtotal)+" · "+tr("New total: ","المجموع الجديد: ")+(pending?money(Number(data.total)-Number(data.delivery_fee||0))+tr(" + delivery fee (pending)"," + رسوم التوصيل (قيد التأكيد)"):money(data.total));
+        status.textContent=tr("Nothing has been changed. Ask for customer approval first.","لم يتم تعديل الطلب. اطلب موافقة العميل أولاً.");
+      }catch(err){if(current())status.textContent=err?.message||"Could not quote replacement.";}
+      finally{if(current())setBusy(false);}
+    };
+    ask.onclick=()=>{if(quote&&!busy&&current())openReplacementMessage(order,quote,false);};
+    save.onclick=async ()=>{
+      if(busy||!current()||!quote||!accepted.checked)return;
+      try{
+        const p=params(true);setBusy(true);status.textContent=tr("Saving approved replacement…","جارٍ حفظ الاستبدال…");
+        if(!await ensureOwnerFresh())throw Error("Owner session unavailable. Sign in again.");
+        const {data,error}=await state.client.rpc("zwm_admin_replace_order_item",p);
+        if(error)throw error;
+        if(data?.saved!==true)throw Error("Replacement was not saved.");
+        if(current()){
+          addHistory(data);editor.hidden=true;controls.hidden=true;
+        }
+        toast(tr("Replacement saved. Use the confirmation button to notify the customer.","تم حفظ الاستبدال. استخدم زر التأكيد لإبلاغ العميل."));
+        await refreshOrdersLive();
+      }catch(err){if(current()){status.textContent=err?.message||"Could not save replacement.";accepted.checked=false;setBusy(false);} }
+    };
   }
 
   function orderMessage(order,status){

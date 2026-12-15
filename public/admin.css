@@ -2229,3 +2229,22 @@ html[dir="rtl"] .auth-language-toggle{
 .website-visits-footnote{margin-top:4px;font-size:10px;color:#798779}
 @media(max-width:960px){.website-visits-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.website-visits-panel{padding:16px}.website-visits-grid{gap:8px}.website-visit-stat{padding:13px}.website-visit-stat strong{font-size:26px}}
+
+/* Admin order substitutions: inline, no additional dialog. */
+#orderReplacementPanel[hidden],#orderReplacementPanel [hidden]{display:none!important}
+#replacementEditor{display:grid;gap:12px}
+#replacementEditor>summary{cursor:pointer;list-style:none;width:fit-content;max-width:100%;min-height:44px;display:flex;align-items:center;gap:10px}
+#replacementEditor>summary::after{content:"+";font-size:1.1em}
+#replacementEditor[open]>summary::after{content:"−"}
+#replacementEditor:not([open])>*:not(summary){display:none}
+#replacementEditor[open]>summary{margin-bottom:10px}
+.replacement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.replacement-grid label{display:grid;gap:6px;min-width:0;font-size:.85rem;font-weight:650}
+.replacement-grid input,.replacement-grid select{width:100%;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box}
+.replacement-quote{margin:12px 0;padding:12px;border:1px solid #d8decf;border-radius:12px;background:#f2f5ed;line-height:1.6;overflow-wrap:anywhere}
+#replacementApprovalControls{display:grid;gap:12px;margin-top:12px}
+.replacement-approval{display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.replacement-approval input{flex:none;width:19px;height:19px;margin-top:2px}
+.replacement-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #e3e6dc}
+.replacement-history-row p{flex:1 1 180px;margin:0;overflow-wrap:anywhere}
+@media(max-width:620px){.replacement-grid{grid-template-columns:minmax(0,1fr)}#replacementApprovalControls button,#replacementQuote{width:100%}}

@@ -56,3 +56,9 @@
 .zwm-festive.is-festive-visible .zwm-festive-card{animation:zwmFestiveRise .5s ease both;animation-delay:calc(var(--festive-index,0)*85ms)}
 .zwm-festive.is-festive-visible .zwm-festive-kicker>[aria-hidden]{animation:zwmFestiveGlint 2.8s ease-in-out 3}
 @media(prefers-reduced-motion:reduce){.zwm-festive *, .zwm-festive-notice{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* A connected, framed seasonal feature, not a separate full-bleed page. */
+#festive-gift-boxes{margin-block:0 clamp(18px,2.2vw,32px);margin-inline:clamp(0px,1.4vw,24px);border:2px solid #c8a15a;border-radius:clamp(12px,1.5vw,24px);box-shadow:0 5px 18px #76562615;padding-block:clamp(26px,3.5vw,56px)}
+#festive-gift-boxes::before{content:"";position:absolute;inset:6px;border:1px solid #c8a15a88;border-radius:inherit;pointer-events:none;z-index:0}
+.zwm-festive-heading p{max-width:690px;text-wrap:pretty}
+@media(max-width:760px){#festive-gift-boxes{margin-inline:8px;border-radius:16px;padding:26px 14px 30px}#festive-gift-boxes::before{inset:4px}}

@@ -77,7 +77,7 @@ function setup(width,locale,page){
    }
    w.ZWM_PANTRY_TOOLS.resetTaste();w.renderProducts?.();
    api.view(p.id,v.id,null);const link=d.querySelector('#modalProductAsk'),url=new URL(link.href),message=url.searchParams.get('text');
-   assert.equal(url.pathname,'/96170381412');assert(message.includes(p.name)&&message.includes(v.label));
+   assert.equal(url.pathname,'/96181581230');assert(message.includes(p.name)&&message.includes(v.label));
    const oil=items.find(x=>x.id==='extra-virgin-olive-oil');w.closeProduct();api.view(oil.id,oil.variants[0].id,null);
    const first=d.querySelector('#modalProductAsk').href;
    d.querySelectorAll('[data-modal-variant]')[1].click();assert.notEqual(d.querySelector('#modalProductAsk').href,first,'question follows selected size');

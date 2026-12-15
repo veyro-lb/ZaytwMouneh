@@ -49,10 +49,10 @@ async function contactNumber(){
  try{
   if(window.ZWM_CMS_CONFIG&&window.ZWM_CMS_CONFIG.supabaseUrl){
    var c=window.ZWM_CMS_CONFIG,r=await fetch(String(c.supabaseUrl).replace(/\/$/,"")+"/rest/v1/site_settings?select=value&key=eq.contact",{headers:{"apikey":c.supabasePublishableKey}});
-   if(r.ok){var rows=await r.json(),n=rows&&rows[0]&&rows[0].value&&rows[0].value.whatsapp;if(n)return String(n).replace(/\D/g,"")}
+   if(r.ok){var rows=await r.json(),n=rows&&rows[0]&&rows[0].value&&rows[0].value.whatsapp;if(n){var contact=String(n).replace(/\D/g,"");return contact==="96170381412"?"96181581230":contact}}
   }
  }catch(e){}
- return "96170381412";
+ return "96181581230";
 }
 async function openCorporate(){
  var name=(q("#c6CorporateName")||{}).value||"",count=(q("#c6CorporateCount")||{}).value||"",budget=(q("#c6CorporateBudget")||{}).value||"",date=(q("#c6CorporateDate")||{}).value||"",note=(q("#c6CorporateNote")||{}).value||"",status=q("#c6CorporateStatus");

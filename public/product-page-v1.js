@@ -354,8 +354,8 @@ async function submitAlert(e){
 }
 function updateProductAsk(){
  var link=qs("#c6ProductAsk"),p=state.product,v=state.selectedVariant;if(!link||!p||!v)return;
- var code=state.locale,phone=String(state.settings?.contact?.whatsapp||"96170381412").replace(/\D/g,"");
- if(!phone||phone==="96181581230")phone="96170381412";
+ var code=state.locale,phone=String(state.settings?.contact?.whatsapp||"96181581230").replace(/\D/g,"");
+ if(!phone||phone==="96170381412")phone="96181581230";
  var label=code==="ar"?"اسأل عن هالمنتج عالواتساب ↗":code==="fr"?"Une question sur ce produit ? WhatsApp ↗":"Ask about this product on WhatsApp ↗";
  var intro=code==="ar"?"مرحبا، عندي سؤال عن هالمنتج:":code==="fr"?"Bonjour, j’ai une question sur ce produit :":"Hello, I have a question about this product:";
  var size=code==="ar"?(v.sizeAr||v.sizeEn):code==="fr"?(v.sizeFr||v.sizeEn):v.sizeEn;

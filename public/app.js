@@ -84,7 +84,7 @@ window.addEventListener("zwm-product-photos-ready",()=>{
   renderGiftPickerResults();
   if(currentModalProduct)renderModal(currentModalProduct.id,currentModalVariant?.id);
 });
-const WA="96170381412";
+const WA="96181581230";
 function liveCmsSettings(){
   try{
     const connected=window.ZWM_CMS?.getSettings?.();
@@ -94,7 +94,7 @@ function liveCmsSettings(){
 }
 function currentWhatsAppNumber(){
   const value=String(liveCmsSettings()?.contact?.whatsapp||"").replace(/\D/g,"");
-  return !value||value==="96181581230"?WA:value;
+  return !value||value==="96170381412"?WA:value;
 }
 function deliveryQuoteFor(subtotal,area=""){
   if(window.ZWM_CMS?.deliveryQuote)return window.ZWM_CMS.deliveryQuote(subtotal,area);
@@ -969,7 +969,7 @@ function viewVariants(p){
 function viewVariantById(p,id){return viewVariants(p).find(v=>v.id===id)||defaultVariant(p)}
 function harvestQuotePrice(){return lang==="ar"?"السعر عند الاستفسار":lang==="fr"?"Prix sur demande":"Price on request"}
 function harvestQuoteAction(){return lang==="ar"?"اسأل عن سعر ٤ لتر":lang==="fr"?"Demander le prix du 4 L":"Ask for 4 L price"}
-function harvestQuoteUrl(){return "https://wa.me/96170381412?text="+encodeURIComponent("Hello, I would like the price and availability of the 2026 harvest extra virgin olive oil 4 L tin.")}
+function harvestQuoteUrl(){return "https://wa.me/96181581230?text="+encodeURIComponent("Hello, I would like the price and availability of the 2026 harvest extra virgin olive oil 4 L tin.")}
 function viewPrice(v){return v?.quoteOnly?harvestQuotePrice():money(v?.price)}
 function cardVariantFor(p){
   const chosen=cardVariant[p.id];

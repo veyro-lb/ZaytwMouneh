@@ -133,7 +133,7 @@
 
           <div class="metric-grid">
             <article class="metric-card"><span class="metric-icon">↗</span><div><small>Visits · last 24 hours</small><strong id="metricViews">—</strong><em id="metricViewsHint">Rolling 24-hour window</em></div></article>
-            <article class="metric-card"><span class="metric-icon">⌁</span><div><small>Unique visitors · 7 days</small><strong id="metricSessions">—</strong><em id="metricSessionsHint">Loading</em></div></article>
+            <article class="metric-card"><span class="metric-icon">⌁</span><div><small>Recorded browsers · 7 days</small><strong id="metricSessions">—</strong><em id="metricSessionsHint">Loading</em></div></article>
             <article class="metric-card"><span class="metric-icon">↗</span><div><small>WhatsApp clicks · 7 days</small><strong id="metricWhatsApp">—</strong><em>High-intent customer action</em></div></article>
             <article class="metric-card"><span class="metric-icon">▦</span><div><small>Live catalogue</small><strong id="metricProducts">—</strong><em id="metricProductsHint">Products visible</em></div></article>
           </div>
@@ -514,7 +514,7 @@
 
         <section class="dashboard-view" data-view-panel="analytics">
           <div class="analytics-head">
-            <div><p>Website analytics</p><h2>Live traffic and customer activity from one synchronized event stream.</h2><span class="analytics-freshness" id="analyticsFreshness">Loading analytics…</span></div>
+            <div><p>Website analytics</p><h2>Recorded traffic and customer activity from the live website event stream.</h2><span class="analytics-freshness" id="analyticsFreshness">Loading analytics…</span></div>
             <select id="analyticsRange" aria-label="Analytics period"><option value="1" selected>Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
           </div>
           <section class="panel website-visits-panel" aria-labelledby="websiteVisitsHeading">
@@ -523,17 +523,17 @@
               <span class="website-visits-mark" aria-hidden="true">↗</span>
             </div>
             <div class="website-visits-grid">
-              <article class="website-visit-stat"><small>Unique visitors</small><strong id="websiteUniqueVisitors">—</strong></article>
-              <article class="website-visit-stat"><small>Total visits</small><strong id="websiteTotalVisits">—</strong></article>
+              <article class="website-visit-stat"><small>Recorded browsers</small><strong id="websiteUniqueVisitors">—</strong></article>
+              <article class="website-visit-stat"><small>Recorded visits</small><strong id="websiteTotalVisits">—</strong></article>
               <article class="website-visit-stat"><small>Average visits / visitor</small><strong id="websiteAverageVisits">—</strong></article>
               <article class="website-visit-stat"><small>Repeat visits</small><strong id="websiteRepeatVisits">—</strong></article>
             </div>
             <p class="website-visits-caption">One visit is a browsing session; a new visit begins after 30 minutes of inactivity.</p>
-            <p class="website-visits-footnote">Unique visitors are counted once per browser/device during the selected period. Counts start with the new tracking; older page views are excluded from these figures.</p>
+            <p class="website-visits-footnote">Browser IDs are not unique people. Older rows without a browser ID are excluded from these visit figures. Automated traffic can still affect historical counts.</p>
           </section>
           <div class="metric-grid analytics-metrics">
-            <article class="metric-card"><div><small>Page views</small><strong id="analyticsViews">—</strong><em id="analyticsViewsSub">Selected period</em></div></article>
-            <article class="metric-card"><div><small>Unique sessions</small><strong id="analyticsSessions">—</strong><em id="analyticsSessionsSub">Selected period</em></div></article>
+            <article class="metric-card"><div><small>Recorded page views</small><strong id="analyticsViews">—</strong><em id="analyticsViewsSub">Selected period</em></div></article>
+            <article class="metric-card"><div><small>Recorded sessions</small><strong id="analyticsSessions">—</strong><em id="analyticsSessionsSub">Selected period</em></div></article>
             <article class="metric-card"><div><small>Add to pantry</small><strong id="analyticsAdds">—</strong><em>Product intent</em></div></article>
             <article class="metric-card"><div><small>WhatsApp clicks</small><strong id="analyticsWhatsApp">—</strong><em>Order/contact intent</em></div></article>
           </div>
@@ -541,6 +541,7 @@
             <article class="panel panel-wide"><div class="panel-head"><div><p>Traffic over time</p><h3>Page views & sessions</h3></div></div><div id="analyticsChart" class="analytics-chart"></div></article>
             <article class="panel"><div class="panel-head"><div><p>Top pages</p><h3>Most viewed</h3></div></div><div id="analyticsPages" class="rank-list"></div></article>
           </div>
+          <div class="panel" style="margin-block:12px" aria-label="Traffic quality"><div class="panel-head"><div><p>Traffic quality</p><h3>Interaction-qualified page views</h3></div><strong id="analyticsEngagedViews" style="font-size:1.5rem">—</strong></div><p id="analyticsTrafficQuality" class="website-visits-footnote">Loading traffic quality…</p></div>
           <div class="metric-grid analytics-metrics order-business-metrics">
             <article class="metric-card"><div><small>Orders</small><strong id="analyticsOrders">—</strong><em>Selected period</em></div></article>
             <article class="metric-card"><div><small>Order value</small><strong id="analyticsOrderValue">—</strong><em>Delivered + active</em></div></article>
@@ -897,7 +898,7 @@
 
   <script src="admin-delivery-fee-v1.js?v=20261216-feeconfirm2"></script>
   <script src="/product-search-v1.js?v=20261021-search1"></script>
-  <script src="admin.js?v=20261216-orderworkspace2"></script>
+  <script src="admin.js?v=20261216-analytics-quality1"></script>
   <script src="admin-notifications-v1.js?v=20261009-owner-multidevice1"></script>
   <script src="admin-rewards.js?v=20261215-sync1"></script>
   <script src="admin-wholesale.js?v=20261009-wholesale-i18n2"></script>

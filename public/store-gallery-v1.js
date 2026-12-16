@@ -49,8 +49,26 @@
   function placeFilm(){if(stage&&film&&film.parentNode!==stage)stage.appendChild(film)}
   if(stage&&film){placeFilm();new MutationObserver(placeFilm).observe(stage,{childList:true})}
   if(video){
-    if('IntersectionObserver' in window)new IntersectionObserver(function(entries){if(!entries[0].isIntersecting)video.pause()},{threshold:.05}).observe(video);
-    document.addEventListener('visibilitychange',function(){if(document.hidden)video.pause()});
+    // Start muted only while visible. Keep manual pauses, native controls and reduced-data/motion preferences.
+    var filmVisible=false,resumeFilm=true;
+    function syncFilm(){
+      if(!filmVisible||document.hidden){
+        if(!video.paused){resumeFilm=true;video.pause()}
+        return;
+      }
+      if(!resumeFilm||video.ended||reduced()||(navigator.connection&&navigator.connection.saveData))return;
+      resumeFilm=false;
+      video.muted=true;
+      if(video.paused){
+        var playing=video.play();
+        if(playing&&typeof playing.catch==='function')playing.catch(function(){});
+      }
+    }
+    if('IntersectionObserver' in window)new IntersectionObserver(function(entries){
+      filmVisible=entries[0].isIntersecting&&entries[0].intersectionRatio>=.55;
+      syncFilm();
+    },{threshold:[0,.55]}).observe(video);
+    document.addEventListener('visibilitychange',syncFilm);
   }
   localize();new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();

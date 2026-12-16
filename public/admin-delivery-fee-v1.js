@@ -101,8 +101,9 @@
     const info=order.extra?.delivery_fee_confirmation||{};
     const quoted=Number(order.delivery_fee)||0;
     const isFree=order.created_source==="website"&&(quoted===0||order.extra?.delivery_quote?.free_delivery===true);
+    const paidConfirmOnly=order.payment_status==="paid"&&info.status==="pending";
     const locked=!["new","confirmed","preparing"].includes(order.status)||
-      String(order.payment_status||"pending")!=="pending";
+      (String(order.payment_status||"pending")!=="pending"&&!paidConfirmOnly);
     const c=copy();
     const labels={
       tdsPanelEyebrow:c.eyebrow,tdsPanelHeading:c.heading,tdsFeeInputLabel:c.feeLabel,
@@ -122,18 +123,18 @@
     }else{
       status.textContent=c.legacy;
     }
-    fee.value=preserve?priorFee:quoted.toFixed(2);
-    fee.disabled=locked||isFree;
+    fee.value=preserve&&!paidConfirmOnly?priorFee:quoted.toFixed(2);
+    fee.disabled=locked||isFree||paidConfirmOnly;
     accept.checked=preserve?priorConsent:false;
     accept.disabled=locked;
     send.disabled=locked;
-    help.textContent=locked?c.locked:isFree?c.free:c.help;
+    help.textContent=locked?c.locked:paidConfirmOnly?(lang()==="ar"?"تم استلام الدفعة. يمكنك تأكيد الرسوم الحالية فقط بعد موافقة العميل، دون تغيير المبلغ.":"Payment recorded. Confirm the existing fee only if the customer agreed. A different amount requires separate payment reconciliation."):isFree?c.free:c.help;
     const messageLang=customerLang(order);
     if(messageHint)messageHint.textContent=c.messageLanguage+": "+c.languages[messageLang]+". "+c.messageHint;
 
     function updateDraft(){
       const draft=Number(fee.value);
-      const valid=fee.value.trim()!==""&&Number.isFinite(draft)&&draft>=0&&draft<=200&&(!isFree||draft===0);
+      const valid=fee.value.trim()!==""&&Number.isFinite(draft)&&draft>=0&&draft<=200&&(!isFree||draft===0)&&(!paidConfirmOnly||draft===quoted);
       const total=Math.round(((Number(order.total)||0)-quoted+(valid?draft:0))*100)/100;
       const phone=phoneDigits(order.customer_phone||order.extra?.recipient_phone);
       send.textContent=phone?c.approval:c.copy;
@@ -149,10 +150,11 @@
           catch{api.toast(c.copyFailed,"error")}
         }
       };
-      save.disabled=locked||saving||!valid;
+      save.disabled=locked||saving||!valid||!accept.checked;
       if(!saving)save.textContent=c.confirm;
     }
     fee.oninput=()=>{accept.checked=false;updateDraft()};
+    accept.onchange=updateDraft;
     updateDraft();
     save.onclick=async ()=>{
       if(locked||saving)return;
@@ -161,6 +163,7 @@
         api.toast(c.invalid,"error");return;
       }
       if(isFree&&feeValue!==0){api.toast(c.freeError,"error");return}
+      if(paidConfirmOnly&&feeValue!==quoted){api.toast(c.locked,"error");return}
       if(!accept.checked){api.toast(c.consentError,"error");return}
       saving=true;save.disabled=true;save.textContent=c.saving;
       try{
@@ -169,9 +172,9 @@
         });
         if(error)throw error;
         api.toast(c.saved+": "+money(data.delivery_fee)+" · "+c.newTotal+": "+money(data.total));
-        await api.refresh();
+        saving=false;await api.refresh();
       }catch(err){api.toast(err?.message||c.saveFailed,"error")}
-      finally{saving=false;updateDraft()}
+      finally{saving=false;if(lastOrder===order)updateDraft();}
     };
   }
   document.addEventListener("zwm:admin-language",()=>{

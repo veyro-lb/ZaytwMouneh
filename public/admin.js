@@ -2249,10 +2249,11 @@
       if($("orderDetailSource"))setText("orderDetailSource",orderSourceLabel(order));
       const feePending=order.extra?.delivery_fee_confirmation?.status==="pending";
       setText("orderDetailTotal",feePending?money(Number(order.total)-Number(order.delivery_fee||0))+" + delivery":money(order.total));
-      setHtml("orderNextAction",orderQuickActionHtml(order));
+      const nextNeedsFee=feePending&&order.created_source==="website"&&order.status==="preparing";
+      setHtml("orderNextAction",nextNeedsFee?'<button type="button" data-order-review-fee>'+(state.lang==="ar"?"تأكيد رسوم التوصيل":"Confirm delivery fee")+'</button>':orderQuickActionHtml(order));
       renderOrderContactHint(order);
       const warning=$("orderFeeWarning");
-      if(warning){warning.hidden=!feePending;warning.textContent=state.lang==="ar"?"رسوم التوصيل غير مؤكدة بعد. المبلغ في السجل يتضمن رسوماً تقديرية.":"Delivery fee is still an estimate. The recorded order total includes the estimated fee.";}
+      if(warning){warning.hidden=!feePending;warning.textContent=state.lang==="ar"?"رسوم التوصيل قيد التأكيد.":"Delivery fee awaiting approval.";}
 
       if($("orderDetailBreakdown")){
         const parts=[`Products ${money(order.subtotal ?? extra.products_subtotal ?? order.total)}`];
@@ -2292,7 +2293,7 @@
       setHtml("orderDetailItems",items.map((item,i)=>`
         <div class="order-detail-item">
           <span><input type="checkbox" data-packed-index="${i}" aria-label="Packed ${esc(item?.name||"item")}" ${packedFor(order).includes(i)?"checked":""}></span>
-          <div><b>${esc(item?.name||item?.product_id||"Item")}</b><small>${esc(item?.size||"")} · Qty ${Number(item?.qty)||1}</small></div>
+          <div><b>${esc(item?.name||item?.product_id||"Item")}</b><small>${item?.size?esc(item.size)+" · ":""}Qty ${Number(item?.qty)||1}</small></div>
           <strong>${money(item?.subtotal ?? ((Number(item?.unit_price)||0)*(Number(item?.qty)||1)))}</strong>
         </div>`).join("")||'<p class="empty-state">No item details stored.</p>');
 
@@ -2368,8 +2369,24 @@
     if(progress)progress.textContent=state.lang==="ar"?checked.length+" من "+total+" منتجات جاهزة":checked.length+" of "+total+" product lines packed";
     $("orderDetailItems")?.querySelectorAll("[data-packed-index]").forEach(el=>el.closest(".order-detail-item")?.classList.toggle("is-packed",el.checked));
   }
+  function customerWhatsAppDigits(value){
+    const raw=String(value||"").trim();let digits=raw.replace(/\D/g,"");
+    const international=raw.startsWith("+")||digits.startsWith("00");
+    if(digits.startsWith("00"))digits=digits.slice(2);
+    if(!international){
+      if(digits.length===8&&digits.startsWith("0"))digits="961"+digits.slice(1);
+      else if(digits.length===7||digits.length===8)digits="961"+digits;
+    }
+    return /^[1-9][0-9]{9,14}$/.test(digits)?digits:"";
+  }
+  function openOrderFeeControls(){
+    const fold=$("orderDeliveryFold");
+    if(!fold)return;
+    fold.open=true;
+    requestAnimationFrame(()=>{fold.scrollIntoView({block:"nearest",behavior:"smooth"});fold.querySelector("summary")?.focus({preventScroll:true});});
+  }
   function renderOrderContactHint(order){
-    const ar=state.lang==="ar",phone=Boolean(order.customer_phone),guest=!order.customer_id;
+    const ar=state.lang==="ar",phone=Boolean(customerWhatsAppDigits(order.customer_phone)),guest=!order.customer_id;
     const channel=$("orderCustomerChannel"),hint=$("orderCommunicationHint");
     if(channel)channel.textContent=guest?(ar?"طلب ضيف — لا يحتاج إلى حساب":"Guest order · no account required"):(ar?"عميل مسجل":"Registered customer");
     if(hint)hint.textContent=phone?(ar?"الأزرار تفتح مسودة واتساب. اضغط إرسال بنفسك. الإرسال التلقائي يعتمد على ربط واتساب وموافقة العميل.":"Buttons open ready-to-send WhatsApp drafts. Press Send yourself. Automatic updates require a working WhatsApp Business connection and customer opt-in."):(ar?"لا يوجد رقم محفوظ. سيتم نسخ الرسالة.":"No phone is saved; messages will be copied for you.");
@@ -2408,7 +2425,7 @@
   }
   async function openReplacementMessage(order,quote,confirmed){
     const message=replacementMessage(order,quote,confirmed);
-    const phone=safeText(order.customer_phone).replace(/\D/g,"");
+    const phone=customerWhatsAppDigits(order.customer_phone);
     if(phone){window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");return;}
     try{await navigator.clipboard.writeText(message);toast("Replacement message copied.");}
     catch{toast("Could not copy the message.","error");}
@@ -2569,7 +2586,7 @@
     if(!order)return;
     const message=orderMessage(order,status);
     if(!message){toast("This payment has not been confirmed.","error");return;}
-    const phone=safeText(order.customer_phone).replace(/\D/g,"");
+    const phone=customerWhatsAppDigits(order.customer_phone);
     if(phone){
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,"_blank","noopener,noreferrer");
       return;
@@ -2665,9 +2682,7 @@
     if(!order||order.status===status)return;
     if(status==="out_for_delivery"&&order.created_source==="website"&&order.extra?.delivery_fee_confirmation?.status==="pending"){
       toast(state.lang==="ar"?"أكّد رسوم توصيل TDS النهائية مع العميل قبل إرسال هذا الطلب.":"Confirm the final TDS delivery fee with the customer before dispatching this order.","error");
-      renderOrders();
-      if(state.selectedOrderReference===reference)openOrderDetails(reference);
-      return;
+      renderOrders();openOrderDetails(reference);openOrderFeeControls();return;
     }
     if(!(ORDER_NEXT_STATUS[order.status]||[]).includes(status)){
       toast("That status change is not allowed. Move the order through the next delivery step.","error");
@@ -4542,7 +4557,7 @@
   function setupInstallPrompt(){
     window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();state.installPrompt=e;$("installAdminHint").textContent="Ready to install on this device.";});
     if("serviceWorker" in navigator){
-      navigator.serviceWorker.register("admin-sw.js?v=20261216-orderworkspace1",{updateViaCache:"none"})
+      navigator.serviceWorker.register("admin-sw.js?v=20261216-orderworkspace2",{updateViaCache:"none"})
         .then(reg=>reg.update().catch(()=>{}))
         .catch(()=>{});
       navigator.serviceWorker.addEventListener("controllerchange",()=>{
@@ -4673,7 +4688,7 @@
     $("orderDetailPaymentAction")?.addEventListener("click",paymentHandler);
     $("orderCustomerHistory")?.addEventListener("click",orderDetailsHandler);
     $("orderDetailStatus")?.addEventListener("change",orderStatusHandler);
-    $("orderNextAction")?.addEventListener("click",e=>{const b=e.target.closest("[data-order-quick-status]");if(b)updateOrderStatus(b.dataset.orderRef,b.dataset.orderQuickStatus);});
+    $("orderNextAction")?.addEventListener("click",e=>{if(e.target.closest("[data-order-review-fee]")){openOrderFeeControls();return;}const b=e.target.closest("[data-order-quick-status]");if(b)updateOrderStatus(b.dataset.orderRef,b.dataset.orderQuickStatus);});
     $("orderDetailItems")?.addEventListener("change",e=>{const el=e.target.closest("[data-packed-index]");const order=state.orders.find(o=>o.reference===state.selectedOrderReference);if(!el||!order)return;const n=Number(el.dataset.packedIndex),checked=new Set(packedFor(order));if(el.checked)checked.add(n);else checked.delete(n);try{sessionStorage.setItem(packingKey(order),JSON.stringify({fingerprint:packingFingerprint(order),checked:[...checked]}));}catch{}renderPackingProgress(order);});
     window.addEventListener("popstate",()=>{if(!state.membership)return;const ref=new URL(location.href).searchParams.get("order");if(ref&&state.orders.some(o=>o.reference===ref))openOrderDetails(ref,true);else if(state.activeView==="order-detail")closeOrderDetails();});
     $("closeOrderModal")?.addEventListener("click",closeOrderDetails);

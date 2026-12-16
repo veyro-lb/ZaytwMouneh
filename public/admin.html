@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=20261216-orderworkspace1" />
+  <link rel="stylesheet" href="admin.css?v=20261216-orderworkspace2" />
   <link rel="stylesheet" href="admin-rewards.css?v=20261005-admin-batch5-1" />
   <link rel="stylesheet" href="admin-wholesale.css?v=20261009-admin-ar1" />
   <link rel="stylesheet" href="/notifications-v1.css?v=20261009-owner-multidevice1">
@@ -277,7 +277,7 @@
               <header class="editor-head order-workspace-head">
                 <button id="closeOrderModal" class="button-secondary" type="button" aria-label="Back to orders">← <span>All orders</span></button>
                 <div><p id="orderDetailCode">—</p><h2 id="orderDetailTitle" tabindex="-1">Order details</h2><small id="orderDetailSent">—</small></div>
-                <button class="button-secondary button-small" id="copyOrderCode" type="button">Copy code</button>
+                <button class="button-secondary button-small" id="copyOrderCode" type="button" aria-label="Copy order code"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy code</span></button>
               </header>
               <div class="order-detail-content order-workspace-content">
                 <div class="order-workspace-summary">
@@ -291,7 +291,7 @@
                       <div class="order-detail-section-head"><div><span>Products</span><h3>Packing checklist</h3></div><strong id="orderDetailItemCount">0 items</strong></div>
                       <div id="orderPackingProgress" data-no-i18n class="field-help"></div>
                       <div id="orderDetailItems" class="order-detail-items"></div>
-                      <p class="field-help">Packing checks are saved for this session on this device only.</p>
+                      <p class="field-help order-packing-note">Checklist saved for this session on this device.</p>
                       <article class="order-detail-section" id="orderReplacementPanel" data-no-i18n hidden></article>
                     </article>
                     <details class="order-workspace-fold"><summary>Customer notes &amp; gift details</summary><div class="order-detail-two-col"><article class="order-detail-section"><span>Customer notes</span><p id="orderDetailNotes">No notes.</p></article><article class="order-detail-section" id="orderGiftDetails"><span>Gift details</span><div id="orderDetailGift" class="order-gift-details"></div></article></div></details>
@@ -895,9 +895,9 @@
   <script src="products-data.js?v=20261215-festive2"></script>
   <script src="product-photos.js?v=20261215-festive1"></script>
 
-  <script src="admin-delivery-fee-v1.js?v=20261011-tds-i18n2"></script>
+  <script src="admin-delivery-fee-v1.js?v=20261216-feeconfirm2"></script>
   <script src="/product-search-v1.js?v=20261021-search1"></script>
-  <script src="admin.js?v=20261216-orderworkspace1"></script>
+  <script src="admin.js?v=20261216-orderworkspace2"></script>
   <script src="admin-notifications-v1.js?v=20261009-owner-multidevice1"></script>
   <script src="admin-rewards.js?v=20261215-sync1"></script>
   <script src="admin-wholesale.js?v=20261009-wholesale-i18n2"></script>

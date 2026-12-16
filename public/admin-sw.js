@@ -1,4 +1,4 @@
-const CACHE="zwm-owner-shell-v30-orderworkspace";
+const CACHE="zwm-owner-shell-v31-orderworkspace";
 const FALLBACK="/admin.html";
 self.addEventListener("install",event=>{event.waitUntil(fetch(FALLBACK,{cache:"no-store"}).then(response=>response&&response.ok?caches.open(CACHE).then(cache=>cache.put(FALLBACK,response.clone())):undefined).catch(()=>{}));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});

@@ -2301,3 +2301,60 @@ html[dir="rtl"] .auth-language-toggle{
 @media(max-width:1050px){[data-view-panel="orders"] .order-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.order-workspace-summary{grid-template-columns:1fr 1fr;padding:13px;gap:12px}.order-workspace-summary .order-customer-summary{grid-column:1/-1}.order-workspace-main{grid-template-columns:minmax(0,1fr)}.order-workspace-actions{grid-row:1}.order-workspace .order-detail-section{padding:12px}.order-workspace .order-detail-item{gap:6px}.order-workspace #copyOrderCode{min-height:44px;white-space:normal}.order-workspace .order-workspace-head{flex-wrap:wrap}.order-workspace .order-workspace-head>div{order:3;flex-basis:100%}.order-workspace .order-detail-grid,.order-workspace .order-detail-two-col{grid-template-columns:1fr}}
 @media(max-width:360px){.order-workspace-summary{grid-template-columns:1fr}}
+
+/* Focused order workspace: override inherited modal-close sizing and pale hero labels. */
+[data-view-panel="order-detail"]{min-width:0;width:100%;max-width:100%}
+#orderModal.order-workspace,#orderModal.order-workspace .order-detail-modal{min-width:0;max-width:100%;box-sizing:border-box}
+#orderModal.order-workspace .order-workspace-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:0;padding:0 0 14px}
+#orderModal.order-workspace .order-workspace-head>div{min-width:0;display:grid;gap:3px}
+#orderModal.order-workspace .order-workspace-head h2{font-size:clamp(20px,2vw,26px);line-height:1.25;margin:0}
+#orderModal.order-workspace .order-workspace-head p{font-size:11px;line-height:1.4;margin:0;color:#315b3b}
+#orderModal.order-workspace .order-workspace-head small{font-size:12px;color:#657368;line-height:1.45}
+#orderModal.order-workspace .order-workspace-head button{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;flex:none!important;width:auto!important;height:auto!important;min-width:0!important;min-height:44px;padding:8px 12px!important;font-size:12px!important;line-height:1.2!important;font-weight:700;white-space:nowrap!important;border:1px solid #d5ded2;border-radius:9px;background:#fff;color:#173e29}
+#orderModal.order-workspace #copyOrderCode svg{flex:none;width:16px;height:16px}
+#orderModal.order-workspace .order-workspace-content{gap:12px}
+#orderModal.order-workspace .order-workspace-summary{grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,1fr);gap:16px;padding:15px 18px;border-radius:14px}
+#orderModal.order-workspace .order-workspace-summary>div{gap:6px}
+#orderModal.order-workspace .order-detail-label{color:#52685a;font-size:10px;letter-spacing:.055em;line-height:1.4}
+#orderModal.order-workspace .order-workspace-summary h3{font-size:18px;line-height:1.3}
+#orderModal.order-workspace .order-workspace-summary small{font-size:12px;color:#526359;line-height:1.45}
+#orderModal.order-workspace #orderCustomerChannel{font-size:11px}
+#orderModal.order-workspace #orderDetailTotal{font-size:clamp(17px,1.9vw,22px);line-height:1.3;overflow-wrap:anywhere}
+#orderModal.order-workspace #orderDetailStatus select{max-width:100%;width:100%;min-height:38px;font-size:12px}
+#orderModal.order-workspace #orderNextAction button{min-height:44px;font-size:13px;line-height:1.3;padding:8px 10px}
+#orderModal.order-workspace .order-workspace-main{gap:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+#orderModal.order-workspace .order-workspace-products,#orderModal.order-workspace .order-workspace-actions{gap:10px}
+#orderModal.order-workspace .order-detail-section{padding:13px 15px;border-radius:13px}
+#orderModal.order-workspace .order-detail-section-head{margin-bottom:8px;align-items:center}
+#orderModal.order-workspace .order-detail-section-head h3{font-size:16px;line-height:1.35;margin:0}
+#orderModal.order-workspace .order-detail-item{padding:10px 0;min-width:0;grid-template-columns:26px minmax(0,1fr) auto;gap:9px}
+#orderModal.order-workspace .order-detail-item>span{width:26px;height:26px}
+#orderModal.order-workspace .order-detail-item b{font-size:13px;line-height:1.4}
+#orderModal.order-workspace .order-detail-item strong{font-size:13px}
+#orderModal.order-workspace .order-packing-note{font-size:11px;color:#627064;margin:7px 0 0}
+#orderModal.order-workspace .order-workspace-fold{border-radius:10px;padding-inline:11px}
+#orderModal.order-workspace .order-workspace-fold>summary{min-height:44px;font-size:13px;line-height:1.4}
+#orderModal.order-workspace #orderFeeWarning{margin:7px 0;padding:8px 10px;line-height:1.4;font-size:12px}
+#orderModal.order-workspace #orderDetailPaymentMethod{font-size:12px;color:#526359;line-height:1.4}
+#orderModal.order-workspace #tdsDeliveryPanel{padding:4px 0 0}
+#orderModal.order-workspace .tds-fee-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+#orderModal.order-workspace #tdsConfirmFee,#orderModal.order-workspace #tdsSendFee{width:100%;min-height:44px;font-size:12px;white-space:normal}
+#orderModal.order-workspace #tdsConfirmFee:disabled,#orderModal.order-workspace #tdsSendFee:disabled{opacity:.5;cursor:not-allowed}
+#orderModal.order-workspace #orderWhatsAppTools{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#orderModal.order-workspace #orderWhatsAppTools>details{grid-column:1/-1}
+#orderModal.order-workspace #orderWhatsAppTools button{min-height:44px;line-height:1.35;padding:8px;white-space:normal;overflow-wrap:anywhere}
+#orderModal.order-workspace #orderCommunicationHint{font-size:11px;line-height:1.5;margin:8px 0 0}
+#orderModal.order-workspace .replacement-history-row{font-size:12px;gap:6px}
+#orderModal.order-workspace #orderReplacementPanel{padding:9px 0 0;margin-top:9px}
+@media(max-width:850px){
+  #orderModal.order-workspace .order-workspace-summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px;gap:12px}
+  #orderModal.order-workspace .order-customer-summary{grid-column:1/-1}
+  #orderModal.order-workspace .order-workspace-main{grid-template-columns:minmax(0,1fr)}
+  #orderModal.order-workspace .order-workspace-actions{grid-row:1}
+  #orderModal.order-workspace .order-workspace-head{grid-template-columns:minmax(0,1fr) auto}
+  #orderModal.order-workspace .order-workspace-head>div{grid-row:2;grid-column:1/-1;order:0}
+  #orderModal.order-workspace .order-workspace-head #closeOrderModal{justify-self:start}
+  #orderModal.order-workspace .order-workspace-head #copyOrderCode{grid-row:1;grid-column:2;justify-self:end}
+  #orderModal.order-workspace .order-detail-section{padding:12px}
+}
+@media(max-width:390px){#orderModal.order-workspace .order-workspace-summary{grid-template-columns:1fr}#orderModal.order-workspace #orderWhatsAppTools{grid-template-columns:1fr}}

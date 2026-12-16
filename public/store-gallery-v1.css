@@ -81,3 +81,20 @@ html[lang="ar"] body[data-page="home"] #shop-olive-oil-film h2{line-height:1.65;
  body[data-page="home"] #shop-olive-oil-film .sg-oil-copy .button{min-height:44px;max-width:100%;padding:9px 15px;font-size:.82rem}
  body[data-page="home"] #shop-olive-oil-film .sg-oil-media{aspect-ratio:16/9;max-height:240px;border-radius:12px}
 }
+
+/* Phone film locale fit: no clipped translated copy or oversized controls. */
+html[lang="ar"] body[data-page="home"] #shop-olive-oil-film{direction:rtl}
+html[lang="fr"] body[data-page="home"] #shop-olive-oil-film{direction:ltr}
+@media(max-width:760px){
+ body[data-page="home"] #shop-olive-oil-film{max-width:100%;min-width:0}
+ body[data-page="home"] #shop-olive-oil-film .sg-oil-card{min-width:0;max-width:100%;padding:clamp(12px,4vw,16px)}
+ body[data-page="home"] #shop-olive-oil-film .sg-oil-copy{width:100%;min-width:0;text-align:start}
+ body[data-page="home"] #shop-olive-oil-film .sg-oil-copy :is(h2,p,a){max-width:100%;min-width:0;white-space:normal;overflow-wrap:break-word}
+ body[data-page="home"] #shop-olive-oil-film .sg-oil-copy .button{align-self:flex-start;min-height:44px;max-width:100%;height:auto;text-wrap:balance}
+ body[data-page="home"] #shop-olive-oil-film .sg-oil-media{min-width:0;max-width:100%;justify-self:stretch}
+ html[lang="ar"] body[data-page="home"] #shop-olive-oil-film h2{font-size:clamp(1.4rem,5.8vw,1.9rem);line-height:1.65}
+ html[lang="ar"] body[data-page="home"] #shop-olive-oil-film .sg-oil-copy>p:not(.eyebrow){line-height:1.85;font-size:.86rem}
+ html[lang="ar"] body[data-page="home"] #shop-olive-oil-film .sg-oil-copy .button{line-height:1.7}
+ html[lang="fr"] body[data-page="home"] #shop-olive-oil-film h2{font-size:clamp(1.6rem,6.3vw,2.05rem);line-height:1.2;text-wrap:balance}
+ html[lang="fr"] body[data-page="home"] #shop-olive-oil-film .sg-oil-copy>p:not(.eyebrow){line-height:1.6}
+}

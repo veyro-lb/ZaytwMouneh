@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=20261215-replacement1" />
+  <link rel="stylesheet" href="admin.css?v=20261216-orderworkspace1" />
   <link rel="stylesheet" href="admin-rewards.css?v=20261005-admin-batch5-1" />
   <link rel="stylesheet" href="admin-wholesale.css?v=20261009-admin-ar1" />
   <link rel="stylesheet" href="/notifications-v1.css?v=20261009-owner-multidevice1">
@@ -214,8 +214,8 @@
 
         <section class="dashboard-view" data-view-panel="orders">
           <div class="section-intro">
-            <div><p>Orders & deliveries</p><h2>Receive and manage every website and owner-created order in one place.</h2></div>
-            <span>Website checkout orders appear automatically. Delivery status and payment status are synced separately. Points settle only after delivery + confirmed payment.</span>
+            <div><p>Orders & deliveries</p><h2>Manage orders</h2></div>
+            <span>Open an order to manage packing, payment, delivery and customer updates in one place.</span>
           </div>
 
           <div class="metric-grid order-metrics">
@@ -268,6 +268,82 @@
               </table>
             </div>
             <div id="orderCardsMobile" class="product-cards-mobile order-cards-mobile"></div>
+          </div>
+        </section>
+
+        <section class="dashboard-view" data-view-panel="order-detail" aria-label="Order details">
+          <div id="orderModal" class="order-details-inline order-workspace" hidden aria-hidden="true">
+            <section class="order-detail-modal" role="region" aria-labelledby="orderDetailTitle">
+              <header class="editor-head order-workspace-head">
+                <button id="closeOrderModal" class="button-secondary" type="button" aria-label="Back to orders">← <span>All orders</span></button>
+                <div><p id="orderDetailCode">—</p><h2 id="orderDetailTitle" tabindex="-1">Order details</h2><small id="orderDetailSent">—</small></div>
+                <button class="button-secondary button-small" id="copyOrderCode" type="button">Copy code</button>
+              </header>
+              <div class="order-detail-content order-workspace-content">
+                <div class="order-workspace-summary">
+                  <div class="order-customer-summary"><span class="order-detail-label">Customer / recipient</span><h3 id="orderDetailCustomer">—</h3><small id="orderDetailPhone">—</small><small id="orderDetailArea">—</small><small id="orderCustomerChannel" data-no-i18n></small></div>
+                  <div class="order-summary-status"><span class="order-detail-label">Delivery status</span><div id="orderDetailStatus"></div><div id="orderNextAction"></div></div>
+                  <div class="order-summary-payment"><span class="order-detail-label">Order total</span><strong id="orderDetailTotal">—</strong><div id="orderDetailPaymentStatus"></div><small id="orderDetailBreakdown">USD</small></div>
+                </div>
+                <div class="order-workspace-main">
+                  <div class="order-workspace-products">
+                    <article class="order-detail-section order-packing-card">
+                      <div class="order-detail-section-head"><div><span>Products</span><h3>Packing checklist</h3></div><strong id="orderDetailItemCount">0 items</strong></div>
+                      <div id="orderPackingProgress" data-no-i18n class="field-help"></div>
+                      <div id="orderDetailItems" class="order-detail-items"></div>
+                      <p class="field-help">Packing checks are saved for this session on this device only.</p>
+                      <article class="order-detail-section" id="orderReplacementPanel" data-no-i18n hidden></article>
+                    </article>
+                    <details class="order-workspace-fold"><summary>Customer notes &amp; gift details</summary><div class="order-detail-two-col"><article class="order-detail-section"><span>Customer notes</span><p id="orderDetailNotes">No notes.</p></article><article class="order-detail-section" id="orderGiftDetails"><span>Gift details</span><div id="orderDetailGift" class="order-gift-details"></div></article></div></details>
+                    <details class="order-workspace-fold"><summary>Private owner notes</summary><div class="order-note-actions"><textarea id="orderPrivateNote" rows="3" maxlength="1200" placeholder="Driver note, follow-up, customer preference…"></textarea><button class="button-secondary" id="saveOrderPrivateNote" type="button">Save note</button></div></details>
+                  </div>
+                  <div class="order-workspace-actions">
+                    <article class="order-detail-section order-money-card"><div class="order-detail-section-head"><div><span>Money</span><h3>Payment &amp; delivery</h3></div></div><small id="orderDetailPaymentMethod">—</small><div id="orderDetailPaymentAction"></div><p id="orderFeeWarning" class="field-help" data-no-i18n hidden></p>
+                      <details id="orderDeliveryFold" class="order-workspace-fold order-delivery-fold"><summary>Delivery fee &amp; approval</summary>        <article class="order-detail-section tds-fee-panel" id="tdsDeliveryPanel" data-no-i18n>
+          <div class="order-detail-section-head"><div><span id="tdsPanelEyebrow">TDS delivery</span><h3 id="tdsPanelHeading">Confirm final delivery fee</h3></div></div>
+          <p id="tdsFeeStatus" class="field-help" aria-live="polite">Loading delivery status…</p>
+          <p id="tdsCurrentQuote" class="field-help"></p>
+          <div class="tds-fee-grid">
+            <label for="tdsFinalFee"><span id="tdsFeeInputLabel">Confirmed TDS delivery fee (USD)</span>
+              <input id="tdsFinalFee" type="number" min="0" max="200" step="0.01" inputmode="decimal" dir="ltr">
+            </label>
+            <button type="button" class="button-secondary" id="tdsSendFee">Prepare WhatsApp approval message</button>
+          </div>
+          <p id="tdsDraftPreview" class="field-help" aria-live="polite"></p>
+          <p id="tdsMessageHint" class="field-help"></p>
+          <p id="tdsFeeHelp" class="field-help"></p>
+          <label class="tds-confirm-label"><input type="checkbox" id="tdsFeeAccepted"><span id="tdsAcceptLabel">I told the customer the final delivery fee and total, and they agreed before dispatch.</span></label>
+          <button type="button" class="button-primary" id="tdsConfirmFee">Confirm final fee</button>
+        </article>
+
+</details>
+                    </article>
+                    <article class="order-detail-section order-contact-card">
+                      <div class="order-detail-section-head"><div><span>Customer communication</span><h3>WhatsApp updates</h3></div></div>
+                      <div class="whatsapp-template-grid" id="orderWhatsAppTools">
+                        <button type="button" data-order-message="confirmed">Order summary</button>
+                        <button type="button" data-order-message="delivery_location">Request delivery location</button>
+                        <details class="order-workspace-fold"><summary>More messages</summary>
+                          <button type="button" data-order-message="payment_received">Payment received</button>
+                          <button type="button" data-order-message="preparing">Preparing</button>
+                          <button type="button" data-order-message="out_for_delivery">On the way</button>
+                          <button type="button" data-order-message="delivered">Delivered</button>
+                        </details>
+                      </div>
+                      <p class="field-help" id="orderCommunicationHint" data-no-i18n></p>
+                    </article>
+                  </div>
+                </div>
+                <details class="order-workspace-fold"><summary>History, rewards &amp; order information</summary>
+                  <div class="order-detail-grid">
+                    <article class="order-detail-card"><span>Order type</span><strong id="orderDetailKind">—</strong><small id="orderDetailLanguage">—</small><small id="orderDetailSource">—</small></article>
+                    <article class="order-detail-card order-rewards-card"><span>Mouneh Points</span><strong id="orderDetailRewardsState">—</strong><small id="orderDetailRewardsHelp">Delivery + payment are both required.</small></article>
+                  </div>
+                  <article class="order-detail-section"><div class="order-detail-section-head"><div><span>Customer history</span><h3>Previous orders</h3></div></div><div id="orderCustomerHistory" class="customer-history-mini"></div></article>
+                  <article class="order-detail-section"><div class="order-detail-section-head"><div><span>Status history</span><h3>Order timeline</h3></div></div><div id="orderDetailTimeline" class="order-status-timeline"></div></article>
+                </details>
+              </div>
+            </section>
           </div>
         </section>
 
@@ -781,89 +857,6 @@
     @media(max-width:600px){.tds-fee-grid{grid-template-columns:minmax(0,1fr)}.tds-fee-panel #tdsConfirmFee{width:100%}}
   </style>
 
-  <div class="modal-backdrop" id="orderModal" hidden>
-    <section class="order-detail-modal" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle">
-      <header class="editor-head">
-        <div><p>Order history</p><h2 id="orderDetailTitle">Order details</h2></div>
-        <button id="closeOrderModal" type="button" aria-label="Close order details">×</button>
-      </header>
-      <div class="order-detail-content">
-        <div class="order-detail-hero">
-          <div>
-            <span class="order-detail-label">Order code</span>
-            <strong id="orderDetailCode">—</strong>
-            <small id="orderDetailSent">—</small>
-          </div>
-          <button class="button-secondary button-small" id="copyOrderCode" type="button">Copy code</button>
-        </div>
-
-        <div class="order-detail-grid">
-          <article class="order-detail-card"><span>Customer / recipient</span><strong id="orderDetailCustomer">—</strong><small id="orderDetailArea">—</small><small id="orderDetailPhone">—</small></article>
-          <article class="order-detail-card"><span>Order type</span><strong id="orderDetailKind">—</strong><small id="orderDetailLanguage">—</small><small id="orderDetailSource">—</small></article>
-          <article class="order-detail-card"><span>Total</span><strong id="orderDetailTotal">—</strong><small id="orderDetailBreakdown">USD</small></article>
-          <article class="order-detail-card"><span>Current status</span><div id="orderDetailStatus"></div><small>Matches the customer tracking page.</small></article>
-          <article class="order-detail-card order-payment-card"><span>Payment</span><strong id="orderDetailPaymentStatus">—</strong><small id="orderDetailPaymentMethod">—</small><div id="orderDetailPaymentAction"></div></article>
-          <article class="order-detail-card order-rewards-card"><span>Mouneh Points</span><strong id="orderDetailRewardsState">—</strong><small id="orderDetailRewardsHelp">Delivery + payment are both required.</small></article>
-        </div>
-
-        <article class="order-detail-section">
-          <div class="order-detail-section-head"><div><span>Products</span><h3>Full order</h3></div><strong id="orderDetailItemCount">0 items</strong></div>
-          <div id="orderDetailItems" class="order-detail-items"></div>
-        </article>
-        <article class="order-detail-section" id="orderReplacementPanel" data-no-i18n hidden></article>
-
-        <div class="order-detail-two-col">
-          <article class="order-detail-section"><span>Customer notes</span><p id="orderDetailNotes">No notes.</p></article>
-          <article class="order-detail-section" id="orderGiftDetails"><span>Gift details</span><div id="orderDetailGift" class="order-gift-details"></div></article>
-        </div>
-
-        
-        <article class="order-detail-section tds-fee-panel" id="tdsDeliveryPanel" data-no-i18n>
-          <div class="order-detail-section-head"><div><span id="tdsPanelEyebrow">TDS delivery</span><h3 id="tdsPanelHeading">Confirm final delivery fee</h3></div></div>
-          <p id="tdsFeeStatus" class="field-help" aria-live="polite">Loading delivery status…</p>
-          <p id="tdsCurrentQuote" class="field-help"></p>
-          <div class="tds-fee-grid">
-            <label for="tdsFinalFee"><span id="tdsFeeInputLabel">Confirmed TDS delivery fee (USD)</span>
-              <input id="tdsFinalFee" type="number" min="0" max="200" step="0.01" inputmode="decimal" dir="ltr">
-            </label>
-            <button type="button" class="button-secondary" id="tdsSendFee">Prepare WhatsApp approval message</button>
-          </div>
-          <p id="tdsDraftPreview" class="field-help" aria-live="polite"></p>
-          <p id="tdsMessageHint" class="field-help"></p>
-          <p id="tdsFeeHelp" class="field-help"></p>
-          <label class="tds-confirm-label"><input type="checkbox" id="tdsFeeAccepted"><span id="tdsAcceptLabel">I told the customer the final delivery fee and total, and they agreed before dispatch.</span></label>
-          <button type="button" class="button-primary" id="tdsConfirmFee">Confirm final fee</button>
-        </article>
-
-        <article class="order-detail-section">
-          <div class="order-detail-section-head"><div><span>WhatsApp tools</span><h3>Customer updates</h3></div></div>
-          <div class="whatsapp-template-grid" id="orderWhatsAppTools">
-            <button type="button" data-order-message="confirmed">Order confirmed</button>
-            <button type="button" data-order-message="preparing">Preparing</button>
-            <button type="button" data-order-message="out_for_delivery">On the way</button>
-            <button type="button" data-order-message="delivered">Delivered</button>
-          </div>
-          <p class="field-help">If the customer phone is saved, this opens WhatsApp. Otherwise the message is copied.</p>
-        </article>
-
-        <article class="order-detail-section">
-          <div class="order-detail-section-head"><div><span>Private owner note</span><h3>Internal notes</h3></div><button class="text-button" id="saveOrderPrivateNote" type="button">Save note</button></div>
-          <textarea id="orderPrivateNote" rows="3" maxlength="1200" placeholder="Driver note, follow-up, customer preference…"></textarea>
-        </article>
-
-        <article class="order-detail-section">
-          <div class="order-detail-section-head"><div><span>Customer history</span><h3>Previous orders</h3></div></div>
-          <div id="orderCustomerHistory" class="customer-history-mini"></div>
-        </article>
-
-        <article class="order-detail-section">
-          <div class="order-detail-section-head"><div><span>Status history</span><h3>Order timeline</h3></div></div>
-          <div id="orderDetailTimeline" class="order-status-timeline"></div>
-        </article>
-      </div>
-    </section>
-  </div>
-
   <div class="rewards-member-modal-backdrop" id="rewardsMemberModal" hidden>
     <section class="rewards-member-modal" role="dialog" aria-modal="true" aria-labelledby="rewardsMemberModalName">
       <header><div><small>Mouneh Points member</small><strong data-no-i18n id="rewardsMemberModalName">Member</strong><span data-no-i18n id="rewardsMemberModalMeta">—</span></div><button type="button" id="rewardsMemberModalClose" aria-label="Close">×</button></header>
@@ -904,7 +897,7 @@
 
   <script src="admin-delivery-fee-v1.js?v=20261011-tds-i18n2"></script>
   <script src="/product-search-v1.js?v=20261021-search1"></script>
-  <script src="admin.js?v=20261215-replacement1"></script>
+  <script src="admin.js?v=20261216-orderworkspace1"></script>
   <script src="admin-notifications-v1.js?v=20261009-owner-multidevice1"></script>
   <script src="admin-rewards.js?v=20261215-sync1"></script>
   <script src="admin-wholesale.js?v=20261009-wholesale-i18n2"></script>

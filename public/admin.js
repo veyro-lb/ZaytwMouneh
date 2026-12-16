@@ -1186,6 +1186,8 @@
     state.orderChannel=null;
     if(previousOrderChannel&&state.client){try{state.client.removeChannel(previousOrderChannel)}catch{}}
     state.orderConnection="connecting";state.orderSyncAt=0;
+    try{for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k?.startsWith("zwm:pack:"))sessionStorage.removeItem(k);}}catch{}
+    if(state.selectedOrderReference)closeOrderDetails();
     state.session=null;
     state.user=null;
     window.dispatchEvent(new Event("zwm:owner-signed-out"));
@@ -1533,6 +1535,8 @@
     showOnly("adminApp");
     window.dispatchEvent(new Event("zwm:owner-ready"));
     await refreshAll();
+    const requested=new URL(location.href).searchParams.get("order");
+    if(requested&&state.orders.some(o=>o.reference===requested))openOrderDetails(requested);
     startOrderLiveSync();
     if(state.workspaceSyncTimer)clearInterval(state.workspaceSyncTimer);
     state.workspaceSyncTimer=setInterval(()=>syncDashboardOnResume().catch(()=>{}),120000);
@@ -1614,11 +1618,12 @@
     if(!eventsRes.error)state.events = eventsRes.data || [];
     state.analyticsError = eventsRes.error || null;
     if(!activityRes.error)state.activity = activityRes.data || [];
-    applyOrderSnapshot(ordersRes);
+    const previousOrders=applyOrderSnapshot(ordersRes);
     if(!notesRes.error)state.notes = new Map((notesRes.data || []).map(n => [`${n.subject_type}:${n.subject_id}`,n]));
     if(!backupsRes.error)state.backups = backupsRes.data || [];
     rebuildProducts();
     renderEverything();
+    if(previousOrders&&state.selectedOrderReference){const ref=state.selectedOrderReference;const before=previousOrders.find(o=>o.reference===ref),after=state.orders.find(o=>o.reference===ref);if(!after)closeOrderDetails();else if(JSON.stringify(before)!==JSON.stringify(after)){const draft=$("orderPrivateNote")?.value;const dirty=draft!==undefined&&draft!==(before?.private_notes||state.notes?.get?.(`order:${ref}`)?.note||"");openOrderDetails(ref,true);if(dirty&&$("orderPrivateNote"))$("orderPrivateNote").value=draft;}}
     if(Object.values(state.loadErrors).every(error=>!error))state.workspaceSyncAt=Date.now();
     showSyncStatus();
   }
@@ -2199,22 +2204,19 @@
       return;
     }
 
+    const switching=state.selectedOrderReference!==reference||state.activeView!=="order-detail";
     state.selectedOrderReference=reference;
-
-    // Render order details inline in the Orders view instead of as a fixed
-    // full-screen overlay. This avoids the browser/GPU lockup seen when the
-    // old modal opened while keeping all existing detail controls intact.
-    const ordersPanel=document.querySelector('[data-view-panel="orders"]');
-    const tableCard=ordersPanel?.querySelector(".table-card");
-    if(tableCard&&modal.parentElement!==ordersPanel){
-      tableCard.insertAdjacentElement("afterend",modal);
-    }else if(tableCard&&modal.previousElementSibling!==tableCard){
-      tableCard.insertAdjacentElement("afterend",modal);
+    if(switching){
+      setView("order-detail");
+      modal.querySelectorAll("details[open]").forEach(d=>d.open=false);
+      const url=new URL(location.href);
+      if(url.searchParams.get("order")!==reference){
+        url.searchParams.set("view","orders");url.searchParams.set("order",reference);
+        history.pushState({zwmOrder:reference},"",url.pathname+url.search+url.hash);
+      }
     }
-    modal.classList.add("order-details-inline");
     modal.hidden=false;
     modal.setAttribute("aria-hidden","false");
-    modal.querySelector(".order-detail-modal")?.setAttribute("aria-modal","false");
 
     const setText=(id,value)=>{
       const el=$(id);
@@ -2236,7 +2238,7 @@
         :(order.customer_name||"Customer");
       const items=Array.isArray(order.items)?order.items:[];
 
-      setText("orderDetailTitle",order.kind==="gift"?"Gift order":"Pantry order");
+      setText("orderDetailTitle",order.kind==="gift"?"Gift order":"Order details");
       setText("orderDetailCode",order.reference||"—");
       setText("orderDetailSent",`Created ${safeDate(order.submitted_at,{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}`);
       setText("orderDetailCustomer",customer);
@@ -2245,16 +2247,19 @@
       setText("orderDetailKind",order.kind==="gift"?"Gift order":"Pantry order");
       setText("orderDetailLanguage",order.language==="ar"?"Arabic order":"English order");
       if($("orderDetailSource"))setText("orderDetailSource",orderSourceLabel(order));
-      setText("orderDetailTotal",money(order.total));
+      const feePending=order.extra?.delivery_fee_confirmation?.status==="pending";
+      setText("orderDetailTotal",feePending?money(Number(order.total)-Number(order.delivery_fee||0))+" + delivery":money(order.total));
+      setHtml("orderNextAction",orderQuickActionHtml(order));
+      renderOrderContactHint(order);
+      const warning=$("orderFeeWarning");
+      if(warning){warning.hidden=!feePending;warning.textContent=state.lang==="ar"?"رسوم التوصيل غير مؤكدة بعد. المبلغ في السجل يتضمن رسوماً تقديرية.":"Delivery fee is still an estimate. The recorded order total includes the estimated fee.";}
 
       if($("orderDetailBreakdown")){
         const parts=[`Products ${money(order.subtotal ?? extra.products_subtotal ?? order.total)}`];
         if(Number(order.reward_discount||extra.mouneh_discount||0)>0){
           parts.push(`Reward -${money(order.reward_discount||extra.mouneh_discount)}`);
         }
-        parts.push(Number(order.delivery_fee||extra.delivery_fee||0)>0
-          ?`Delivery ${money(order.delivery_fee||extra.delivery_fee)}`
-          :"Delivery free");
+        parts.push(feePending?`Delivery estimate ${money(order.delivery_fee||0)} · not confirmed`:Number(order.delivery_fee||extra.delivery_fee||0)>0?`Delivery ${money(order.delivery_fee||extra.delivery_fee)}`:"Delivery free");
         setText("orderDetailBreakdown",parts.join(" · "));
       }
 
@@ -2286,11 +2291,12 @@
       setText("orderDetailItemCount",`${itemCount} item${itemCount===1?"":"s"}`);
       setHtml("orderDetailItems",items.map((item,i)=>`
         <div class="order-detail-item">
-          <span>${i+1}</span>
+          <span><input type="checkbox" data-packed-index="${i}" aria-label="Packed ${esc(item?.name||"item")}" ${packedFor(order).includes(i)?"checked":""}></span>
           <div><b>${esc(item?.name||item?.product_id||"Item")}</b><small>${esc(item?.size||"")} · Qty ${Number(item?.qty)||1}</small></div>
           <strong>${money(item?.subtotal ?? ((Number(item?.unit_price)||0)*(Number(item?.qty)||1)))}</strong>
         </div>`).join("")||'<p class="empty-state">No item details stored.</p>');
 
+      renderPackingProgress(order);
       setText("orderDetailNotes",order.notes||"No notes.");
       if($("orderPrivateNote")){
         $("orderPrivateNote").value=order.private_notes||state.notes?.get?.(`order:${order.reference}`)?.note||"";
@@ -2334,9 +2340,7 @@
     try{window.ZWM_TDS_DELIVERY?.render(order,{client:state.client,refresh:refreshOrdersLive,toast});}
     catch(err){console.warn("TDS delivery panel failed:",err);}
 
-    if(!background)requestAnimationFrame(()=>{
-      try{modal.scrollIntoView({behavior:"smooth",block:"start"});}catch{}
-    });
+    if(switching&&!background)requestAnimationFrame(()=>{$("orderDetailTitle")?.focus({preventScroll:true});window.scrollTo({top:0,behavior:"auto"});});
   }
 
   function closeOrderDetails() {
@@ -2346,6 +2350,30 @@
       modal.setAttribute("aria-hidden","true");
     }
     state.selectedOrderReference=null;replacementViewKey="";
+    const url=new URL(location.href);
+    if(url.searchParams.has("order")){url.searchParams.delete("order");url.searchParams.set("view","orders");history.replaceState(null,"",url.pathname+url.search+url.hash);}
+    if(state.activeView==="order-detail")setView("orders");
+  }
+
+  // A checklist is owner-session-only; replacements change the fingerprint and
+  // reset stale checks, without modifying delivery/payment or customer data.
+  function packingKey(order){return "zwm:pack:"+state.user?.id+":"+order.reference;}
+  function packingFingerprint(order){return JSON.stringify((order.items||[]).map(i=>[i.product_id,i.variant_id,i.qty,i.name,i.unit_price]));}
+  function packedFor(order){
+    try{const d=JSON.parse(sessionStorage.getItem(packingKey(order))||"null");return d?.fingerprint===packingFingerprint(order)&&Array.isArray(d.checked)?d.checked:[];}catch{return [];}
+  }
+  function renderPackingProgress(order){
+    const checked=packedFor(order),total=order.items?.length||0;
+    const progress=$("orderPackingProgress");
+    if(progress)progress.textContent=state.lang==="ar"?checked.length+" من "+total+" منتجات جاهزة":checked.length+" of "+total+" product lines packed";
+    $("orderDetailItems")?.querySelectorAll("[data-packed-index]").forEach(el=>el.closest(".order-detail-item")?.classList.toggle("is-packed",el.checked));
+  }
+  function renderOrderContactHint(order){
+    const ar=state.lang==="ar",phone=Boolean(order.customer_phone),guest=!order.customer_id;
+    const channel=$("orderCustomerChannel"),hint=$("orderCommunicationHint");
+    if(channel)channel.textContent=guest?(ar?"طلب ضيف — لا يحتاج إلى حساب":"Guest order · no account required"):(ar?"عميل مسجل":"Registered customer");
+    if(hint)hint.textContent=phone?(ar?"الأزرار تفتح مسودة واتساب. اضغط إرسال بنفسك. الإرسال التلقائي يعتمد على ربط واتساب وموافقة العميل.":"Buttons open ready-to-send WhatsApp drafts. Press Send yourself. Automatic updates require a working WhatsApp Business connection and customer opt-in."):(ar?"لا يوجد رقم محفوظ. سيتم نسخ الرسالة.":"No phone is saved; messages will be copied for you.");
+    const payment=$("orderWhatsAppTools")?.querySelector('[data-order-message="payment_received"]');if(payment)payment.disabled=order.payment_status!=="paid";
   }
 
   async function copyOrderCode() {
@@ -2500,6 +2528,10 @@
     const code=order.reference;
     const lang=String(order.language||"en").slice(0,2);
     const ar=lang==="ar",fr=lang==="fr";
+    if(status==="payment_received"){
+      if(order.payment_status!=="paid")return "";
+      return ar?`مرحباً ${name} 👋 تم تسجيل استلام دفعتك للطلب ${code}. شكراً لاختيارك زيت ومونة! 🌿`:fr?`Bonjour ${name} 👋 Nous avons enregistré la réception de votre paiement pour la commande ${code}. Merci ! 🌿`:`Hello${name?" "+name:""}! 👋 We have recorded receipt of your payment for Zayt w Mouneh order ${code}. Thank you! 🌿`;
+    }
     if(status==="delivery_location"){
       return ar?"يرجى إرسال تفاصيل التوصيل التالية:\n\n• موقعك على خرائط Google\n• اسم الشارع والمبنى\n• الطابق والشقة\n• أقرب معلم (إن وجد)\n\nلتأكيد رسوم التوصيل. شكراً لك! 🌿":fr?"Merci de partager les détails de livraison suivants :\n\n• Position Google Maps\n• Rue et nom de l’immeuble\n• Étage et appartement\n• Point de repère (si disponible)\n\nCela nous aidera à confirmer les frais de livraison. Merci ! 🌿":"Kindly share the following delivery details:\n\n• Google Maps location pin\n• Street and building name\n• Floor and apartment\n• Nearby landmark (if available)\n\nThis will help us confirm your delivery fee. Thank you! 🌿";
     }
@@ -2536,6 +2568,7 @@
     const order=state.orders.find(o=>o.reference===state.selectedOrderReference);
     if(!order)return;
     const message=orderMessage(order,status);
+    if(!message){toast("This payment has not been confirmed.","error");return;}
     const phone=safeText(order.customer_phone).replace(/\D/g,"");
     if(phone){
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,"_blank","noopener,noreferrer");
@@ -2605,19 +2638,20 @@
 
   async function confirmOrderPayment(reference){
     const order=state.orders.find(o=>o.reference===reference);
-    if(!order||order.payment_status==="paid")return;
+    if(!order||order.status==="cancelled"||order.payment_status==="paid")return;
     if((order.payment_status||"pending")!=="pending"){
       toast("This payment is not in a pending state.","error");
       return;
     }
     const confirmed=window.confirm(
       "Confirm payment was actually received?\n\n"+
-      reference+" · "+money(order.total)+"\n\n"+
+      reference+" · "+money(order.total)+(order.extra?.delivery_fee_confirmation?.status==="pending"?" (includes estimated delivery fee; verify amount received)":"")+"\n\n"+
       "Only confirm after the money has been received. Mouneh Points require BOTH payment received and Delivered status."
     );
     if(!confirmed)return;
-    const {error}=await state.client.from(cfg.tables.orders||"orders").update({payment_status:"paid"}).eq("reference",reference);
-    if(error){toast(error.message||"Could not confirm payment.","error");await refreshOrdersLive();return;}
+    if(!await ensureOwnerFresh()){toast("Owner session unavailable. Sign in again.","error");return;}
+    const {data,error}=await state.client.from(cfg.tables.orders||"orders").update({payment_status:"paid"}).eq("reference",reference).eq("payment_status","pending").eq("updated_at",order.updated_at).select("reference").maybeSingle();
+    if(error||!data){toast(error?.message||"Order changed. Refresh and review before confirming payment.","error");await refreshOrdersLive();return;}
     await logActivity("payment_received","order",reference,{amount:Number(order.total)||0,method:order.payment_method||"cash_on_delivery"});
     toast(reference+": payment received ✓");
     await refreshAll();
@@ -3201,11 +3235,17 @@
   }
 
   function setView(view) {
+    if(view!=="order-detail"&&state.selectedOrderReference){
+      const modal=$("orderModal");if(modal){modal.hidden=true;modal.setAttribute("aria-hidden","true");}
+      state.selectedOrderReference=null;replacementViewKey="";
+      const url=new URL(location.href);if(url.searchParams.has("order")){url.searchParams.delete("order");history.replaceState(null,"",url.pathname+url.search+url.hash);}
+    }
     state.activeView=view;
+    const navView=view==="order-detail"?"orders":view;
     $$(".dashboard-view").forEach(p=>p.classList.toggle("is-active",p.dataset.viewPanel===view));
-    $$(".admin-nav button").forEach(b=>b.classList.toggle("is-active",b.dataset.view===view));
-    $$("#mobileAdminNav [data-mobile-view]").forEach(b=>b.classList.toggle("is-active",b.dataset.mobileView===view));
-    const titles={overview:"Overview",products:"Products",orders:"Orders & history",returns:"Returns & Issues",wholesale:"Wholesale Leads",customers:"Customers",rewards:"Mouneh Points",content:"Website content",analytics:"Analytics",activity:"Activity",settings:"Settings"};
+    $$(".admin-nav button").forEach(b=>b.classList.toggle("is-active",b.dataset.view===navView));
+    $$("#mobileAdminNav [data-mobile-view]").forEach(b=>b.classList.toggle("is-active",b.dataset.mobileView===navView));
+    const titles={overview:"Overview",products:"Products",orders:"Orders & history","order-detail":"Order details",returns:"Returns & Issues",wholesale:"Wholesale Leads",customers:"Customers",rewards:"Mouneh Points",content:"Website content",analytics:"Analytics",activity:"Activity",settings:"Settings"};
     $("viewTitle").textContent=titles[view]||"Owner Console";
     localizeDom($("viewTitle"));
     closeSidebar();
@@ -4502,7 +4542,7 @@
   function setupInstallPrompt(){
     window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();state.installPrompt=e;$("installAdminHint").textContent="Ready to install on this device.";});
     if("serviceWorker" in navigator){
-      navigator.serviceWorker.register("admin-sw.js?v=20261009-owner-multidevice1",{updateViaCache:"none"})
+      navigator.serviceWorker.register("admin-sw.js?v=20261216-orderworkspace1",{updateViaCache:"none"})
         .then(reg=>reg.update().catch(()=>{}))
         .catch(()=>{});
       navigator.serviceWorker.addEventListener("controllerchange",()=>{
@@ -4633,6 +4673,9 @@
     $("orderDetailPaymentAction")?.addEventListener("click",paymentHandler);
     $("orderCustomerHistory")?.addEventListener("click",orderDetailsHandler);
     $("orderDetailStatus")?.addEventListener("change",orderStatusHandler);
+    $("orderNextAction")?.addEventListener("click",e=>{const b=e.target.closest("[data-order-quick-status]");if(b)updateOrderStatus(b.dataset.orderRef,b.dataset.orderQuickStatus);});
+    $("orderDetailItems")?.addEventListener("change",e=>{const el=e.target.closest("[data-packed-index]");const order=state.orders.find(o=>o.reference===state.selectedOrderReference);if(!el||!order)return;const n=Number(el.dataset.packedIndex),checked=new Set(packedFor(order));if(el.checked)checked.add(n);else checked.delete(n);try{sessionStorage.setItem(packingKey(order),JSON.stringify({fingerprint:packingFingerprint(order),checked:[...checked]}));}catch{}renderPackingProgress(order);});
+    window.addEventListener("popstate",()=>{if(!state.membership)return;const ref=new URL(location.href).searchParams.get("order");if(ref&&state.orders.some(o=>o.reference===ref))openOrderDetails(ref,true);else if(state.activeView==="order-detail")closeOrderDetails();});
     $("closeOrderModal")?.addEventListener("click",closeOrderDetails);
     $("orderModal")?.addEventListener("click",e=>{if(e.target===$("orderModal"))closeOrderDetails();});
     $("copyOrderCode")?.addEventListener("click",copyOrderCode);

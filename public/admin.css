@@ -2248,3 +2248,56 @@ html[dir="rtl"] .auth-language-toggle{
 .replacement-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #e3e6dc}
 .replacement-history-row p{flex:1 1 180px;margin:0;overflow-wrap:anywhere}
 @media(max-width:620px){.replacement-grid{grid-template-columns:minmax(0,1fr)}#replacementApprovalControls button,#replacementQuote{width:100%}}
+
+/* A dedicated order route, not a modal layered over the order list. */
+#orderModal.order-workspace{padding:0!important}
+#orderModal.order-workspace .order-detail-modal{border:0!important;box-shadow:none!important;background:transparent!important;overflow:visible!important}
+#orderModal.order-workspace .order-workspace-head{position:static!important;display:flex;align-items:center;gap:12px;justify-content:space-between;border:0;background:transparent;padding:0 0 16px}
+#orderModal.order-workspace .order-workspace-head h2{font-size:clamp(19px,2.2vw,27px);margin:4px 0;outline:none}
+#orderModal.order-workspace .order-workspace-head #closeOrderModal{width:auto;height:auto;min-height:44px;padding:9px 12px;white-space:nowrap;font-size:12px}
+#orderModal.order-workspace .order-workspace-head>div{flex:1;min-width:0}
+#orderModal.order-workspace .order-workspace-head p,#orderModal.order-workspace .order-workspace-head small{overflow-wrap:anywhere}
+#orderModal.order-workspace .order-workspace-content{padding:0!important;display:grid;gap:16px}
+.order-workspace-summary{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;background:#fff;border:1px solid #dce4d7;border-radius:16px;padding:18px}
+.order-workspace-summary>div{display:grid;gap:7px;align-content:start;min-width:0}
+.order-workspace-summary h3{font-size:20px;margin:0;overflow-wrap:anywhere}
+.order-workspace-summary strong#orderDetailTotal{font-size:clamp(17px,2.3vw,24px);line-height:1.4}
+.order-workspace-summary small{overflow-wrap:anywhere;font-size:12px;line-height:1.5}
+.order-workspace-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+.order-workspace-products,.order-workspace-actions{display:grid;gap:14px;min-width:0}
+.order-workspace .order-detail-section{padding:16px;min-width:0}
+.order-workspace .order-detail-section-head h3{font-size:17px}
+.order-workspace .order-detail-item{grid-template-columns:32px minmax(0,1fr) auto;padding:13px 0}
+.order-workspace .order-detail-item b{overflow-wrap:anywhere;font-size:14px}
+.order-workspace .order-detail-item>span{background:transparent;width:30px;height:30px}
+.order-workspace input[data-packed-index]{width:20px;height:20px;accent-color:#245738;cursor:pointer}
+.order-workspace .order-detail-item.is-packed b{text-decoration:line-through;color:#69786b}
+.order-workspace-fold{border:1px solid #dce4d7;background:white;border-radius:13px;min-width:0;padding:0 13px}
+.order-workspace-fold>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:750;font-size:13px;cursor:pointer;list-style:none}
+.order-workspace-fold>summary::after{content:"+";font-size:18px;color:#41664c}
+.order-workspace-fold[open]>summary::after{content:"−"}
+.order-workspace-fold[open]{padding-bottom:12px}
+.order-workspace-fold:not([open])>*:not(summary){display:none!important}
+.order-workspace-fold>.order-detail-section,.order-workspace-fold>.order-detail-grid{margin-top:10px}
+.order-note-actions{display:grid;gap:9px}.order-note-actions textarea{width:100%;box-sizing:border-box}
+.order-workspace #orderReplacementPanel{border:0;border-top:1px solid #e3e6dc;border-radius:0;padding:12px 0 0;margin-top:12px}
+.order-workspace #orderReplacementPanel>.order-detail-section-head{display:none}
+.order-workspace #orderReplacementPanel[hidden]{display:none!important}
+.order-workspace #orderDetailPaymentAction:empty{display:none}
+.order-workspace #orderDetailPaymentAction .order-payment-confirm{width:100%;min-height:46px;font-size:13px;margin:10px 0}
+.order-workspace #orderNextAction button{width:100%;min-height:42px;border:0;background:var(--green);color:white;border-radius:9px;font-weight:750;padding:9px;cursor:pointer}
+.order-workspace #orderFeeWarning{font-size:12px;background:#f8f1e2;border-radius:9px;padding:10px;margin:8px 0}
+.order-workspace #orderFeeWarning[hidden]{display:none!important}
+.order-workspace .order-delivery-fold{margin-top:12px;padding-inline:10px}
+.order-workspace #tdsDeliveryPanel{border:0;padding:0;box-shadow:none}
+.order-workspace #orderWhatsAppTools{grid-template-columns:1fr;gap:8px}
+.order-workspace #orderWhatsAppTools button{min-height:44px;width:100%;font-size:12px}
+.order-workspace #orderWhatsAppTools details button{margin-bottom:6px}
+.order-workspace #orderWhatsAppTools button:disabled{opacity:.45;cursor:not-allowed}
+[data-view-panel="orders"] .order-metrics{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+[data-view-panel="orders"] .order-metrics .metric-card{padding:12px;min-height:0}
+[data-view-panel="orders"] .order-metrics .metric-card em{display:none}
+[data-view-panel="orders"] .order-settlement-rule{display:none}
+@media(max-width:1050px){[data-view-panel="orders"] .order-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.order-workspace-summary{grid-template-columns:1fr 1fr;padding:13px;gap:12px}.order-workspace-summary .order-customer-summary{grid-column:1/-1}.order-workspace-main{grid-template-columns:minmax(0,1fr)}.order-workspace-actions{grid-row:1}.order-workspace .order-detail-section{padding:12px}.order-workspace .order-detail-item{gap:6px}.order-workspace #copyOrderCode{min-height:44px;white-space:normal}.order-workspace .order-workspace-head{flex-wrap:wrap}.order-workspace .order-workspace-head>div{order:3;flex-basis:100%}.order-workspace .order-detail-grid,.order-workspace .order-detail-two-col{grid-template-columns:1fr}}
+@media(max-width:360px){.order-workspace-summary{grid-template-columns:1fr}}

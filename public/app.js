@@ -1774,6 +1774,7 @@ function openProduct(id,trigger=null){
     refs.modal.classList.add("is-open");
     refs.modal.setAttribute("aria-hidden","false");
     document.body.classList.add("modal-open");
+    window.ZWM_CMS?.track?.("product_view",{product_id:p.id,source:"quick_view"});
     requestAnimationFrame(()=>{
       const close=$("#productModalClose");
       if(close&&document.body.classList.contains("modal-open"))close.focus({preventScroll:true});

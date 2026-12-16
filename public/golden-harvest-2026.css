@@ -298,3 +298,20 @@ body.zwm-harvest-active .gh-picks > .gh-shell{
  }
  body[data-page="home"] #harvest-picks .gh-picks-footer{margin-top:13px;gap:7px}
 }
+
+/* Mobile locale fit: logical swipe order and balanced labels in EN / AR / FR. */
+@media(max-width:680px){
+ html[lang="ar"] body[data-page="home"] #harvest-picks .gh-picks-grid{direction:rtl}
+ html[lang="fr"] body[data-page="home"] #harvest-picks .gh-picks-grid{direction:ltr}
+ body[data-page="home"] #harvest-picks .gh-pick-badge{box-sizing:border-box;min-height:34px;max-width:calc(100% - 12px);white-space:normal;overflow-wrap:break-word;text-wrap:balance}
+ body[data-page="home"] #harvest-picks .gh-pick-information{min-width:0}
+ body[data-page="home"] #harvest-picks .gh-pick-price{direction:ltr;unicode-bidi:isolate}
+ body[data-page="home"] #harvest-picks :is(.gh-pick-buy,.gh-pick-inquire){min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+ body[data-page="home"] #harvest-picks :is(.gh-pick-buy,.gh-pick-inquire)>span{min-width:0}
+ body[data-page="home"] #harvest-picks :is(.gh-pick-buy,.gh-pick-inquire)>span[aria-hidden="true"]{flex-shrink:0}
+ html[lang="ar"] body[data-page="home"] #harvest-picks .gh-pick-badge{font-size:.65rem;line-height:1.65;letter-spacing:0}
+ html[lang="ar"] body[data-page="home"] #harvest-picks :is(.gh-pick-buy,.gh-pick-inquire){font-size:.73rem;line-height:1.7}
+ html[lang="ar"] body[data-page="home"] #harvest-picks :is(.gh-pick-buy,.gh-pick-inquire,.gh-picks-footer a)>span[aria-hidden="true"]{display:inline-block;transform:scaleX(-1)}
+ html[lang="fr"] body[data-page="home"] #harvest-picks .gh-picks-intro h2{font-size:clamp(1.95rem,8vw,3rem);line-height:1.15}
+ body[data-page="home"] #harvest-picks .gh-picks-footer{max-width:100%;text-align:start;overflow-wrap:anywhere}
+}

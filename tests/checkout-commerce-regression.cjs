@@ -14,13 +14,15 @@ const commerceJs=read("commerce-v1.js");
 const migration=fs.readFileSync(path.join(root,"supabase","migrations","20261004153222_native_checkout_orders_v1.sql"),"utf8");
 
 assert(checkoutHtml.includes("Cash on Delivery"),"checkout must present Cash on Delivery");
-assert(checkoutHtml.includes("Payment is made in cash when your order is delivered."),"checkout must explain COD");
+assert(checkoutHtml.includes("Pay the final order total when your delivery arrives."),"checkout must explain COD");
+assert(checkoutHtml.includes('id="paymentWhish"')&&checkoutHtml.includes('id="paymentCod"'),"checkout must offer both supported payment methods");
+assert(checkoutHtml.includes('id="summaryPaymentMethod"'),"summary must show chosen method");
 assert(checkoutHtml.includes("checkout-pay-note"),"checkout total must explain when payment is due");
 assert(checkoutHtml.includes('id="summaryGift"'),"gift metadata summary slot missing");
 assert(checkoutHtml.includes('id="cartIssueBox"'),"cart integrity alert missing");
 assert(!checkoutHtml.includes("More payment methods can be added later"),"developer payment roadmap copy returned");
-assert(!/Visa|Mastercard|Apple Pay|Google Pay|Stripe|PayPal|Whish|OMT/.test(checkoutHtml),"unimplemented payment method shown in checkout");
-assert(!/name=["']payment["']/.test(checkoutHtml),"single COD method should not render a fake choice");
+assert(!/Visa|Mastercard|Apple Pay|Google Pay|Stripe|PayPal|OMT/.test(checkoutHtml),"unimplemented payment method shown in checkout");
+assert((checkoutHtml.match(/name="checkoutPayment"/g)||[]).length===2,"payment must have exactly two radio choices");
 
 assert(/font-size:16px/.test(commerceCss),"checkout controls must use a mobile-safe 16px font");
 for(const token of ["checkout-field-error","summary-item-photo","checkout-cart-issue","checkout-pay-note"])assert(commerceCss.includes(token),"missing commerce style: "+token);
@@ -28,7 +30,7 @@ for(const token of ["checkout-field-error","summary-item-photo","checkout-cart-i
 for(const token of [
   "AbortController","controller.abort()","20000","networkError.retryable=true",
   "cartIssues","invalid_quantity","normalizePhone","validateCheckout",
-  "checkout-field-error","summary-item-photo",'payment_method:"cash_on_delivery"',
+  "checkout-field-error","summary-item-photo",'payment_method:selectedPayment()',
   "request_id:a.request_id","sessionStorage.setItem(REQUEST_KEY",
   'location.replace("/order?ref="'
 ])assert(checkoutJs.includes(token),"checkout hardening token missing: "+token);
@@ -56,4 +58,10 @@ assert(migration.includes("if found then"),"checkout RPC must return an existing
 assert(migration.includes("payment_method"),"checkout RPC payment validation missing");
 assert(migration.includes("cash_on_delivery"),"server must enforce COD reality");
 
-console.log("Checkout commerce regression passed: COD clarity, mobile form safety, cart integrity, idempotent retry, confirmation and clean routes.");
+const whishMigration=fs.readFileSync(path.join(root,"supabase","migrations","20261216195624_enable_manual_whish_checkout_payment.sql"),"utf8");
+assert(whishMigration.includes("not in ('cash_on_delivery','whish')"),"server must allow only supported payment methods");
+assert(whishMigration.includes("payment_method=coalesce(p->>'payment_method','cash_on_delivery')"),"server must persist chosen payment method");
+assert(checkoutJs.includes('m.code==="whish"&&m.active===true'),"Whish must be enabled by server configuration");
+assert(checkoutJs.includes('selectedPayment()==="whish"?T[state.lang].whishDue'),"Whish summary must explain manual payment");
+assert(read("admin.js").includes('paymentMethodLabel(order.payment_method)'),"admin must display chosen payment method");
+console.log("Checkout commerce regression passed: supported payment methods, mobile form safety, cart integrity, idempotent retry, confirmation and clean routes.");

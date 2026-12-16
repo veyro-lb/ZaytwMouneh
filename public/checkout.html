@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/styles.css?v=20261004-mobileheader1">
   <link rel="stylesheet" href="/premium.css?v=20261004-uifix1">
   <link rel="stylesheet" href="/mouneh-rewards-v8.css?v=20261004-ordernotify1&amp;quiet=20261215-1">
-  <link rel="stylesheet" href="/commerce-v1.css?v=20261011-checkout-loading1">
+  <link rel="stylesheet" href="/commerce-v1.css?v=20261216-whish1">
   <meta name="zwm-release" content="20261007-architecture1" />
   <script src="/storefront-release.js?v=20261010-mobile-rtl-nav1" defer></script>
   <link rel="stylesheet" href="/ui-copy-polish-v1.css?v=20261022-storefrontfix1">
@@ -83,8 +83,11 @@
             <div id="checkoutRewards" class="reward-box"></div>
           </section>
           <section class="commerce-card">
-            <div class="commerce-card-head"><div><h2 data-i18n="paymentTitle">Payment</h2><p data-i18n="paymentHelp">Payment is made in cash when your order is delivered.</p></div><span class="commerce-step">4</span></div>
-            <div class="payment-choice is-static" aria-label="Cash on Delivery"><span aria-hidden="true">💵</span><span><strong data-i18n="cod">Cash on Delivery</strong><small data-i18n="codHelp">Pay the final order total when your delivery arrives.</small></span></div>
+            <div class="commerce-card-head"><div><h2 data-i18n="paymentTitle">Payment</h2><p data-i18n="paymentHelp">Choose how you would like to pay.</p></div><span class="commerce-step">4</span></div>
+            <fieldset class="checkout-payment-options" style="border:0;padding:0;margin:0;min-width:0;display:grid;gap:10px"><legend class="sr-only" data-i18n="paymentTitle">Payment</legend>
+              <label class="payment-choice"><input type="radio" id="paymentCod" name="checkoutPayment" value="cash_on_delivery" checked><span><strong data-i18n="cod">Cash on Delivery</strong><small data-i18n="codHelp">Pay the final order total when your delivery arrives.</small></span></label>
+              <label class="payment-choice" id="paymentWhishChoice" hidden><input type="radio" id="paymentWhish" name="checkoutPayment" value="whish" disabled><span><strong data-i18n="whish">Whish Money</strong><small data-i18n="whishHelp">We will share payment instructions after confirming your final total.</small></span></label>
+            </fieldset>
           </section>
           <section class="commerce-card">
             <div class="commerce-card-head"><div><h2 data-i18n="notesTitle">Order note</h2><p data-i18n="notesHelp">Optional — tell us anything useful for this delivery.</p></div><span class="commerce-step">5</span></div>
@@ -108,7 +111,7 @@
             <div class="summary-line"><span data-i18n="subtotal">Subtotal</span><strong id="summarySubtotal">$0.00</strong></div>
             <div class="summary-line" id="summaryRewardRow" hidden><span data-i18n="reward">Reward</span><strong id="summaryReward">-$0.00</strong></div>
             <div class="summary-line"><span data-i18n="delivery">Delivery</span><strong id="summaryDelivery">$0.00</strong></div>
-            <div class="summary-line summary-payment"><span data-i18n="paymentSummary">Payment</span><strong data-i18n="cod">Cash on Delivery</strong></div>
+            <div class="summary-line summary-payment"><span data-i18n="paymentSummary">Payment</span><strong id="summaryPaymentMethod">Cash on Delivery</strong></div>
             <div class="summary-line is-total"><span data-i18n="total">Total payable</span><strong id="summaryTotal" aria-live="polite">$0.00</strong></div>
           </div>
           <p class="checkout-pay-note" data-i18n="codDue">You’ll pay this total in cash when your order is delivered.</p>
@@ -138,6 +141,6 @@
   <script src="/mouneh-rewards-v8.js?v=20261007-architecture1&amp;quiet=20261215-1" data-mouneh-rewards="1"></script>
   <script src="site-runtime-v9.js?v=20261010-launchreview2" data-zwm-site-runtime="1"></script>
 
-  <script src="/checkout.js?v=20261011-checkout-loading1"></script>
+  <script src="/checkout.js?v=20261216-whish1"></script>
 </body>
 </html>

@@ -1546,19 +1546,21 @@
   async function loadAllEvents(since) {
     const rows=[];
     const pageSize=1000;
-    let from=0;
+    let beforeId=null;
+    const until=new Date().toISOString();
     while(true){
-      const {data,error}=await state.client
-        .from(cfg.tables.events)
-        .select("*")
-        .gte("created_at",since)
-        .order("created_at",{ascending:false})
-        .range(from,from+pageSize-1);
+      let query=state.client.from(cfg.tables.events)
+        .select("id,event_name,page_path,session_id,visitor_id,referrer_host,meta,created_at")
+        .gte("created_at",since).lte("created_at",until)
+        .order("id",{ascending:false}).limit(pageSize);
+      if(beforeId!==null)query=query.lt("id",beforeId);
+      const {data,error}=await query;
       if(error)return {data:rows,error};
       rows.push(...(data||[]));
       if(!data||data.length<pageSize)break;
-      from+=pageSize;
+      beforeId=data[data.length-1].id;
     }
+    rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)||Number(b.id)-Number(a.id));
     return {data:rows,error:null};
   }
 
@@ -1615,7 +1617,7 @@
 
     if(!overridesRes.error)state.overrides = new Map((overridesRes.data || []).map(r => [r.product_id,r]));
     if(!settingsRes.error) state.settings = new Map((settingsRes.data || []).map(r => [r.key,r.value]));
-    if(!eventsRes.error)state.events = eventsRes.data || [];
+    if(!eventsRes.error){state.events = eventsRes.data || [];state.analyticsSyncedAt=Date.now();}
     state.analyticsError = eventsRes.error || null;
     if(!activityRes.error)state.activity = activityRes.data || [];
     const previousOrders=applyOrderSnapshot(ordersRes);
@@ -2816,7 +2818,7 @@
     $("metricSessions").textContent=stats.websiteVisits.visitors.toLocaleString();
     $("metricWhatsApp").textContent=stats.whats.length.toLocaleString();
     $("metricProducts").textContent=visibleProducts().length.toLocaleString();
-    $("metricViewsHint").textContent="Rolling 24-hour window";
+    $("metricViewsHint").textContent=state.analyticsError?"Last saved data · sync failed":`${last24.engagedViews.length} interaction-qualified page views`;
     $("metricSessionsHint").textContent=stats.websiteVisits.visitors?`${stats.websiteVisits.average.toFixed(1)} visits / visitor`:"No identified visitors yet";
     $("metricProductsHint").textContent=`${state.products.length-visibleProducts().length} hidden or draft`;
 
@@ -2878,7 +2880,7 @@
 
   function cleanPath(path) {
     const raw=safeText(path)||"/";
-    const pathname=raw.split(/[?#]/,1)[0]||"/";
+    const pathname=(raw.split(/[?#]/,1)[0]||"/").replace(/^\/(?:ar|fr)(?=\/|$)/,"")||"/";
     const clean=pathname
       .replace(/\/index\.html$/,"/")
       .replace(/\.html$/,"")
@@ -2946,13 +2948,18 @@
   function analyticsSnapshot(days){
     const now=Date.now();
     const events=eventsWithin(days,now);
-    const views=events.filter(e=>e.event_name==="page_view");
+    const seen=new Set();
+    const views=events.filter(e=>{if(e.event_name!=="page_view")return false;const id=e.meta?.view_id;if(!id)return true;if(seen.has(id))return false;seen.add(id);return true;});
+    const engagedIds=new Set(events.filter(e=>e.event_name==="page_engaged"&&e.meta?.source==="trusted_interaction"&&e.meta?.view_id).map(e=>e.meta.view_id));
+    const engagedViews=views.filter(e=>e.meta?.view_id&&engagedIds.has(e.meta.view_id));
+    const measuredViews=views.filter(e=>e.meta?.source==="visible_page_v2"&&e.meta?.view_id);
+    const chartEvents=events.filter(e=>e.event_name!=="page_view").concat(views);
     const sessions=new Set(views.map(e=>e.session_id).filter(Boolean));
     const adds=events.filter(e=>e.event_name==="add_to_cart");
     const whats=events.filter(e=>e.event_name==="whatsapp_click");
     const productViews=events.filter(e=>e.event_name==="product_view");
     const searches=events.filter(e=>e.event_name==="search");
-    return {days,events,views,sessions,adds,whats,productViews,searches,websiteVisits:websiteVisitMetrics(views),daily:dailyTraffic(events,days,now)};
+    return {days,events,views,sessions,adds,whats,productViews,searches,engagedViews,measuredViews,websiteVisits:websiteVisitMetrics(views),daily:dailyTraffic(chartEvents,days,now)};
   }
 
   function rankBy(list,keyFn) {
@@ -3178,12 +3185,14 @@
     $("websiteRepeatVisits").textContent=stats.websiteVisits.repeatVisits.toLocaleString();
     $("analyticsAdds").textContent=stats.adds.length.toLocaleString();
     $("analyticsWhatsApp").textContent=stats.whats.length.toLocaleString();
-    $("analyticsViewsSub").textContent=days===1?"Last 24 hours":`${days} day period`;
+    $("analyticsViewsSub").textContent=`${stats.engagedViews.length.toLocaleString()} interaction-qualified · ${stats.measuredViews.length.toLocaleString()} visibility-tracked`;
     $("analyticsSessionsSub").textContent=stats.sessions.size?`${(stats.views.length/stats.sessions.size).toFixed(1)} views / session`:"No sessions yet";
     const latestEvent=state.events[0]?.created_at;
     $("analyticsFreshness").textContent=state.analyticsError
       ?"Analytics connection needs attention"
-      :latestEvent?`${stats.views.length.toLocaleString()} views · ${stats.sessions.size.toLocaleString()} sessions · Last tracked event ${when(latestEvent)}`:"No tracked website activity yet";
+      :latestEvent?`${stats.views.length.toLocaleString()} recorded views · ${stats.sessions.size.toLocaleString()} sessions · Last synced ${state.analyticsSyncedAt?when(new Date(state.analyticsSyncedAt).toISOString()):"—"} · Last event ${when(latestEvent)}`:"No tracked website activity yet";
+    if($("analyticsEngagedViews"))$("analyticsEngagedViews").textContent=stats.engagedViews.length.toLocaleString();
+    if($("analyticsTrafficQuality"))$("analyticsTrafficQuality").textContent=`${stats.measuredViews.length.toLocaleString()} views collected with visibility tracking; ${(stats.views.length-stats.measuredViews.length).toLocaleString()} older/unclassified views. Interaction-qualified views are a conservative subset, not proof of unique people.`;
     renderTrafficChart($("analyticsChart"),stats.daily,{views:stats.views.length,sessions:stats.sessions.size});
     renderRankList($("analyticsPages"),rankBy(stats.views,e=>cleanPath(e.page_path)).slice(0,8),"views");
     const productViews=stats.productViews.filter(e=>e.meta?.product_id);
@@ -3191,7 +3200,7 @@
     renderRankList($("analyticsProducts"),ranked,"product views");
 
     const start=analyticsStart(days).getTime();
-    const periodOrders=state.orders.filter(o=>new Date(o.submitted_at).getTime()>=start);
+    const periodOrders=state.orders.filter(o=>{const at=new Date(o.submitted_at).getTime();return at>=start&&at<=Date.now()});
     const valueOrders=periodOrders.filter(o=>o.status!=="cancelled");
     const orderValue=valueOrders.reduce((sum,o)=>sum+(Number(o.total)||0),0);
     $("analyticsOrders").textContent=periodOrders.length.toLocaleString();

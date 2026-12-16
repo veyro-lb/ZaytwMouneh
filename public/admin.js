@@ -1954,7 +1954,7 @@
   function paymentMethodLabel(method){
     const value=safeText(method||"cash_on_delivery");
     if(value==="cash_on_delivery")return "Cash on Delivery";
-    if(value==="whish"||value==="wish")return "Whish";
+    if(value==="whish"||value==="wish")return "Whish Money";
     if(value==="omt")return "OMT";
     return value.replace(/_/g," ").replace(/\b\w/g,ch=>ch.toUpperCase());
   }
@@ -1989,7 +1989,7 @@
 
   function orderSearchText(order) {
     return [
-      order.reference,order.customer_name,order.customer_phone,order.area,order.notes,order.kind,order.status,order.payment_status,paymentStatusLabel(order),
+      order.reference,order.customer_name,order.customer_phone,order.area,order.notes,order.kind,order.status,order.payment_status,order.payment_method,paymentMethodLabel(order.payment_method),paymentStatusLabel(order),
       ...(Array.isArray(order.items)?order.items.flatMap(i=>[i.name,i.product_id,i.size]):[])
     ].join(" ").toLowerCase();
   }
@@ -2087,7 +2087,7 @@
       <td><div class="order-code-cell"><b>${esc(order.reference)}</b><small>${kindLabel} · ${esc(orderSourceLabel(order))}</small></div></td>
       <td><div class="order-customer-cell"><b>${esc(customer)}</b><small>${esc(order.area||"Area not supplied")}</small></div></td>
       <td><div class="order-items-cell"><b>${esc(orderItemSummary(order))}</b><small>${Array.isArray(order.items)?order.items.reduce((n,i)=>n+(Number(i.qty)||0),0):0} total items</small></div></td>
-      <td><div class="order-total-payment"><b>${money(order.total)}</b>${paymentBadgeHtml(order)}${paymentActionHtml(order)}</div></td>
+      <td><div class="order-total-payment"><b>${money(order.total)}</b><small>${esc(paymentMethodLabel(order.payment_method))}</small>${paymentBadgeHtml(order)}${paymentActionHtml(order)}</div></td>
       <td><div class="order-status-stack">${orderStatusSelect(order)}<small>${esc(ORDER_STATUS_LABELS[order.status]||order.status)}</small></div></td>
       <td><div class="order-date-cell"><b>${esc(when(order.submitted_at))}</b><small>${esc(new Date(order.submitted_at).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}))}</small></div></td>
       <td><button class="row-action" type="button" data-view-order="${esc(order.reference)}">Details</button></td>
@@ -2101,7 +2101,7 @@
       <div class="order-mobile-head"><div><b>${esc(order.reference)}</b><small>${order.kind==="gift"?"Gift":"Pantry order"} · ${esc(orderSourceLabel(order))} · ${esc(when(order.submitted_at))}</small></div><strong>${money(order.total)}</strong></div>
       <p><b>${esc(customer)}</b> · ${esc(order.area||"Area not supplied")}</p>
       <p>${esc(orderItemSummary(order))}</p>
-      <div class="order-mobile-state-row"><div><small>Delivery</small>${orderStatusSelect(order)}</div><div><small>Payment</small>${paymentBadgeHtml(order)}</div></div>
+      <div class="order-mobile-state-row"><div><small>Delivery</small>${orderStatusSelect(order)}</div><div><small>${esc(paymentMethodLabel(order.payment_method))}</small>${paymentBadgeHtml(order)}</div></div>
       <div class="order-card-quick-actions">${orderQuickActionHtml(order)}${paymentActionHtml(order)}</div>
       <button class="button-secondary order-details-button" type="button" data-view-order="${esc(order.reference)}">View full order & history</button>
     </article>`;

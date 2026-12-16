@@ -295,7 +295,7 @@
   function sessionId(){
     const now=Date.now();
     let record=null;
-    const raw=localStorage.getItem(SESSION_KEY);
+    let raw=null;try{raw=localStorage.getItem(SESSION_KEY)}catch{}
     if(raw){
       try{
         const parsed=JSON.parse(raw);
@@ -334,7 +334,7 @@
   function eventMeta(meta={}){
     const out={};
     for(const [k,v] of Object.entries(meta)){
-      if(["product_id","category","query_length","source"].includes(k)&&["string","number","boolean"].includes(typeof v))out[k]=typeof v==="string"?v.slice(0,160):v;
+      if(["product_id","category","query_length","source","view_id"].includes(k)&&["string","number","boolean"].includes(typeof v))out[k]=typeof v==="string"?v.slice(0,160):v;
     }
     return out;
   }
@@ -349,15 +349,16 @@
       return localStorage.getItem(ANALYTICS_OWNER_OPT_OUT_KEY)==="1";
     }catch{return false;}
   }
+  function automatedTraffic(){return navigator.webdriver===true||/bot\b|crawler|spider|slurp|headlesschrome|lighthouse|pagespeed|prerender/i.test(navigator.userAgent||"")}
   function track(eventName,meta={}){
-    const c=config();if(PREVIEW_MODE||analyticsOptedOut()||!enabled()||c.analytics?.enabled===false)return;
-    const row={event_name:eventName,page_path:(location.pathname+location.search).slice(0,300),session_id:sessionId(),referrer_host:referrerHost(),meta:eventMeta(meta)};
+    const c=config();if(PREVIEW_MODE||automatedTraffic()||analyticsOptedOut()||!enabled()||c.analytics?.enabled===false)return;
+    const row={event_name:eventName,page_path:location.pathname.slice(0,300),session_id:sessionId(),referrer_host:referrerHost(),meta:eventMeta(meta)};
     // Associate only page views with a visitor ID; customer actions remain unlinked.
     if(eventName==="page_view"){
       const id=visitorId();
       if(id)row.visitor_id=id;
     }
-    api(encodeURIComponent(c.tables?.events||"site_events"),{method:"POST",keepalive:eventName==="add_to_cart",headers:{Prefer:"return=minimal"},body:JSON.stringify(row)}).catch(()=>{});
+    api(encodeURIComponent(c.tables?.events||"site_events"),{method:"POST",keepalive:eventName==="add_to_cart"||eventName==="page_view"||eventName==="page_engaged",headers:{Prefer:"return=minimal"},body:JSON.stringify(row)}).catch(()=>{});
   }
 
   function recordOrder(order){
@@ -398,18 +399,40 @@
   window.ZWM_CMS={recordOrder,track,getSettings:()=>previewSettings||readSettings(),deliveryQuote,renderDeliverySummary,refresh:refreshCms};
 
   function bindAnalytics(){
-    track("page_view",{source:"site"});
+    if(window.__ZWM_ANALYTICS_BOUND__)return;
+    window.__ZWM_ANALYTICS_BOUND__=true;
+    if(PREVIEW_MODE||automatedTraffic()||analyticsOptedOut())return;
+    const viewId=newSessionId();
+    let viewed=false,engaged=false;
+    function recordVisibleView(){
+      if(viewed||document.visibilityState==="hidden"||document.prerendering)return;
+      viewed=true;
+      track("page_view",{source:"visible_page_v2",view_id:viewId});
+      const match=location.pathname.match(/^\/(?:ar\/|fr\/)?product\/([^/]+)\/?$/);
+      if(match)track("product_view",{product_id:match[1],source:"product_page",view_id:viewId});
+    }
+    function recordEngagement(e){
+      if(engaged||!e.isTrusted||document.visibilityState==="hidden"||document.prerendering)return;
+      recordVisibleView();if(!viewed)return;
+      engaged=true;
+      track("page_engaged",{source:"trusted_interaction",view_id:viewId});
+    }
+    recordVisibleView();
+    document.addEventListener("visibilitychange",recordVisibleView);
+    document.addEventListener("prerenderingchange",recordVisibleView);
+    for(const name of ["pointerdown","touchstart","keydown","wheel","click"])document.addEventListener(name,recordEngagement,{passive:true});
     document.addEventListener("click",e=>{
+      if(!e.isTrusted)return;
       const a=e.target.closest("a");
       if(a&&/wa\.me|whatsapp\.com/i.test(a.href||""))track("whatsapp_click",{source:"link"});
       // Do not count Add button clicks here: only successful cart writes are
       // measured by app.js and product-page-v1.js, avoiding missing buttons,
       // rejected adds, and duplicate counts.
-      const product=e.target.closest("[data-product-id]");
-      if(product?.dataset.productId)track("product_view",{product_id:product.dataset.productId});
+      // Dedicated product pages are measured on visible load, not arbitrary card clicks.
     },{passive:true});
     let timer;
     document.addEventListener("input",e=>{
+      if(!e.isTrusted)return;
       if(e.target.matches('input[type="search"],#searchInput,#catalogSearch,#productSearch')){
         clearTimeout(timer);
         timer=setTimeout(()=>{const q=e.target.value.trim();if(q.length>=2)track("search",{query_length:q.length})},700);

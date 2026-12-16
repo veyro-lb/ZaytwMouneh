@@ -19,6 +19,9 @@ cod:"Paiement à la livraison",codHelp:"Payez le montant final lorsque votre liv
 notes:"Quelque chose à nous signaler ?",reviewTitle:"Vérifier et commander",reviewHelp:"Les prix, la disponibilité et le total final sont revérifiés avant la création de la commande.",summaryTitle:"Récapitulatif",subtotal:"Sous-total",reward:"Récompense",delivery:"Livraison",total:"Total à payer",
 placeOrder:"Passer la commande",needHelp:"Besoin d’aide ?",whatsappSupport:"Nous contacter sur WhatsApp",termsConsent:"J’accepte les Conditions d’utilisation, la Politique de confidentialité et les conditions applicables à la commande et à la livraison.",termsLink:"Ouvrir les Conditions ↗",privacyLink:"Ouvrir la Politique de confidentialité ↗"
 });
+Object.assign(T.en,{intro:"Review your items, delivery details and payment method before placing your order.",paymentHelp:"Choose how you would like to pay.",whish:"Whish Money",whishHelp:"We will share payment instructions after confirming your final total.",whishDue:"We will confirm your total and share Whish payment instructions. No money is charged now."});
+Object.assign(T.ar,{intro:"راجع المنتجات وتفاصيل التوصيل واختر طريقة الدفع قبل إرسال الطلب.",paymentHelp:"اختر طريقة الدفع المناسبة لك.",whish:"ويش موني",whishHelp:"سنرسل لك تفاصيل الدفع بعد تأكيد المجموع النهائي.",whishDue:"سنؤكد المجموع ونرسل تفاصيل الدفع عبر ويش. لن يتم خصم أي مبلغ الآن."});
+Object.assign(T.fr,{intro:"Vérifiez vos articles, la livraison et le mode de paiement avant de commander.",paymentHelp:"Choisissez votre mode de paiement.",whish:"Whish Money",whishHelp:"Nous vous communiquerons les instructions après confirmation du total final.",whishDue:"Nous confirmerons le total et vous communiquerons les instructions Whish. Aucun débit immédiat."});
 var $=function(id){return document.getElementById(id)};
 var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var ltr=function(v){return state.lang==="ar"?"\u2066"+String(v==null?"":v)+"\u2069":String(v==null?"":v)};
@@ -265,7 +268,21 @@ function renderRewards(){
 function productPhoto(p,variantId){
   try{var source=window.ZWM_PRODUCT_PHOTOS&&window.ZWM_PRODUCT_PHOTOS.sourceFor&&window.ZWM_PRODUCT_PHOTOS.sourceFor(p.id,variantId);return source&&source.url?source:null}catch{return null}
 }
+function selectedPayment(){
+  var methods=state.config&&state.config.payment_methods;
+  var enabled=Array.isArray(methods)&&methods.some(function(m){return m.code==="whish"&&m.active===true});
+  return enabled&&$("paymentWhish")?.checked?"whish":"cash_on_delivery";
+}
+function renderPayment(){
+  var methods=state.config&&state.config.payment_methods;
+  var enabled=Array.isArray(methods)&&methods.some(function(m){return m.code==="whish"&&m.active===true});
+  if($("paymentWhishChoice"))$("paymentWhishChoice").hidden=!enabled;
+  if($("paymentWhish"))$("paymentWhish").disabled=!enabled||state.busy;
+  if($("paymentCod")){$("paymentCod").disabled=state.busy;if(!enabled)$("paymentCod").checked=true}
+  if($("summaryPaymentMethod"))$("summaryPaymentMethod").textContent=T[state.lang][selectedPayment()==="whish"?"whish":"cod"];
+}
 function renderSummary(){
+  renderPayment();
   var box=$("summaryItems"),sub=subtotal(),disc=roundMoney(rewardDiscount()),q=quote(),total=roundMoney(Math.max(0,sub-disc)+q.fee),qty=state.rows.reduce(function(n,r){return n+r.qty},0),issueBox=$("cartIssueBox"),giftBox=$("summaryGift");
   $("summaryCount").textContent=t(qty+" item"+(qty===1?"":"s"),qty+" "+(qty===1?"قطعة":"قطع"),qty+" article"+(qty===1?"":"s"));
   box.innerHTML=state.rows.map(function(r){
@@ -305,7 +322,7 @@ function renderSummary(){
   if(shippingLabel)shippingLabel.textContent=quotePending?t("Estimated delivery","التوصيل التقديري","Livraison estimée"):t("Delivery","التوصيل","Livraison");
   if(totalLabel)totalLabel.textContent=quotePending?t("Estimated total","المجموع التقديري","Total estimé"):t("Total payable","المجموع المستحق","Total à payer");
   var due=document.querySelector(".checkout-pay-note[data-i18n=codDue]");
-  if(due)due.textContent=quotePending
+  if(due)due.textContent=selectedPayment()==="whish"?T[state.lang].whishDue:quotePending
     ?t("Cash on delivery after you approve the confirmed total.","الدفع نقداً عند الاستلام بعد موافقتك على المجموع النهائي.","Paiement à la livraison après validation du total final.")
     :t("Pay the confirmed total in cash on delivery.","ادفع المجموع المؤكد نقداً عند الاستلام.","Payez le total confirmé à la livraison.");
   var notice=$("checkoutDeliveryNotice");
@@ -407,7 +424,7 @@ async function submit(e){
   state.busy=true;renderSummary();var btn=$("placeOrderButton"),old=btn.textContent;btn.setAttribute("aria-busy","true");btn.textContent=t("Placing order…","جارٍ إرسال الطلب…","Envoi de la commande…");$("checkoutStatus").textContent="";
   try{
     try{await maybeSaveAddress()}catch{}
-    var a=checkoutAttempt(),payload={kind:state.kind,checkout_version:1,request_id:a.request_id,claim_token:a.claim_token,customer_name:$("checkoutName").value.trim(),customer_phone:normalizePhone($("checkoutPhone").value),customer_email:$("checkoutEmail").value.trim(),area:d.area,delivery:d,notes:$("checkoutNotes").value.trim()||(state.kind==="gift"?(state.giftMeta.message||""):""),language:state.lang,payment_method:"cash_on_delivery",terms_accepted:$("checkoutTerms").checked,terms_version:state.config.terms_version||"2026-10-04-native-commerce-v1",wallet_id:state.walletId||undefined,items:state.rows.map(function(r){return {product_id:r.p.id,variant_id:r.v.id,qty:r.qty,unit_price:Number(r.v.price),subtotal:Number(r.v.price)*r.qty}}),extra:Object.assign({products_subtotal:subtotal(),whatsapp_status_opt_in:!!$("checkoutWhatsAppUpdates")?.checked},state.kind==="gift"?{source:"gift_builder",recipient:d.recipient_name,recipient_phone:d.recipient_phone,occasion:state.giftMeta.occasion||"",packing:state.giftMeta.packing||"",theme:state.giftMeta.theme||"",card_language:state.giftMeta.card_language||"",hide_prices:state.giftMeta.hide_prices!==false,gift_message:state.giftMeta.message||"",requested_delivery_date:state.giftMeta.requested_delivery_date||"",requested_delivery_note:state.giftMeta.requested_delivery_note||""}:{}),session_id:(window.ZWM_CMS&&window.ZWM_CMS.sessionId&&window.ZWM_CMS.sessionId())||""};
+    var a=checkoutAttempt(),payload={kind:state.kind,checkout_version:1,request_id:a.request_id,claim_token:a.claim_token,customer_name:$("checkoutName").value.trim(),customer_phone:normalizePhone($("checkoutPhone").value),customer_email:$("checkoutEmail").value.trim(),area:d.area,delivery:d,notes:$("checkoutNotes").value.trim()||(state.kind==="gift"?(state.giftMeta.message||""):""),language:state.lang,payment_method:selectedPayment(),terms_accepted:$("checkoutTerms").checked,terms_version:state.config.terms_version||"2026-10-04-native-commerce-v1",wallet_id:state.walletId||undefined,items:state.rows.map(function(r){return {product_id:r.p.id,variant_id:r.v.id,qty:r.qty,unit_price:Number(r.v.price),subtotal:Number(r.v.price)*r.qty}}),extra:Object.assign({products_subtotal:subtotal(),whatsapp_status_opt_in:!!$("checkoutWhatsAppUpdates")?.checked},state.kind==="gift"?{source:"gift_builder",recipient:d.recipient_name,recipient_phone:d.recipient_phone,occasion:state.giftMeta.occasion||"",packing:state.giftMeta.packing||"",theme:state.giftMeta.theme||"",card_language:state.giftMeta.card_language||"",hide_prices:state.giftMeta.hide_prices!==false,gift_message:state.giftMeta.message||"",requested_delivery_date:state.giftMeta.requested_delivery_date||"",requested_delivery_note:state.giftMeta.requested_delivery_note||""}:{}),session_id:(window.ZWM_CMS&&window.ZWM_CMS.sessionId&&window.ZWM_CMS.sessionId())||""};
     var result;try{result=await rpc("zwm_checkout",{action:"submit",p:payload})}catch(err){if(err&&err.retryable)result=await rpc("zwm_checkout",{action:"submit",p:payload});else throw err}
     if(!result||!result.reference)throw new Error(t("Could not create the order.","تعذّر إنشاء الطلب.","Impossible de créer la commande."));
     if(result.claim_token)saveClaim(result.reference,result.claim_token);
@@ -447,6 +464,7 @@ async function init(){
   }
   window.ZWM_CMS&&window.ZWM_CMS.track&&window.ZWM_CMS.track("checkout_started",{items:state.rows.length,signed_in:!!state.dashboard});
   document.querySelectorAll("[data-commerce-lang]").forEach(function(b){b.addEventListener("click",function(){setLang(b.dataset.commerceLang)})});
+  document.querySelectorAll('input[name="checkoutPayment"]').forEach(function(el){el.addEventListener("change",renderSummary)});
   $("savedAddressSelect").addEventListener("change",function(){var a=state.addresses.find(function(x){return x.id===$("savedAddressSelect").value});fillAddress(a)});
   $("clearSavedAddress").addEventListener("click",function(){$("savedAddressSelect").value="";state.areaRecord=null;rememberArea("");["checkoutArea","checkoutStreet","checkoutBuilding","checkoutFloor","checkoutLandmark","checkoutInstructions"].forEach(function(id){$(id).value=""});renderAreaMeta();renderSummary()});
   var areaInput=$("checkoutArea"),areaBox=$("areaSuggestions");

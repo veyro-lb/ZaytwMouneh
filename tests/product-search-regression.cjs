@@ -19,6 +19,24 @@ const cases=[
  ['zaatar-manakish',['زعتر','za3tar','zatar','za’atar']],
 ];
 for(const [id,queries] of cases)for(const q of queries)assert(search.score(find(id),q)>0,id+' query '+q);
+const zaatarQueries=['Zaatar','Zaatar Baladi','زعتر','Thym','thaïm','thim','zaatarr','za atar','زعاتر','z3tar بلدي','thym bladi','زعتر baladi','zaatarbaldi'];
+for(const q of zaatarQueries)assert.equal(rank(q)[0]?.p.id,'zaatar-baladi-extra',q+' should lead with Baladi Za’atar');
+for(const q of ['zaatar','thym','زَعْتَر','zaatarr']){
+ assert(rank(q).some(({p})=>p.id==='zaatar-manakish'),q+' should also find Manakish Za’atar');
+ assert(rank(q).some(({p})=>p.id==='zaatar-zahra-mathoun'),q+' should also find wild thyme flowers');
+}
+assert.equal(rank('zaatar manakeesh')[0]?.p.id,'zaatar-manakish','a product qualifier takes precedence');
+for(const q of ['stuffed eggplant','aubergines farcies','aubergnes farcies','mekdouss','مقدوس','baby eggplants in oil']){
+ const results=rank(q);
+ assert(results.some(({p})=>p.id==='makdous-el-beqaa-seda'),q+' should find Makdous');
+ assert(!results.some(({p})=>p.id==='extra-virgin-olive-oil'),q+' should not be treated as a generic oil search');
+}
+for(const q of ['chick pea','pois chiches','pois chichs','7omos','حُمُّص']){
+ assert(search.score(find('humus-baladi'),q)>0,q+' should find local chickpeas');
+}
+assert.equal(rank('khall pomme')[0]?.p.id,'khal-el-tefeh','a typo can match an alias in a mixed-language query');
+assert(search.score(find('waraq-enab'),'warak enab')>0,'Lebanese name should find grape leaves');
+assert.equal(search.score(find('zaatar-baladi-extra'),'thym chocolat'),0,'unrelated qualifiers still matter');
 assert.equal(search.score(find('extra-virgin-olive-oil'),'olive oil 999kg'),0,'unknown size must not match');
 assert.equal(rank('zzzzqxwvv').length,0,'unrelated strings do not match everything');
 assert.equal(rank('extra virgin olive oil')[0].p.id,'extra-virgin-olive-oil','exact names lead ranking');

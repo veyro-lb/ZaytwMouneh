@@ -1,102 +1,150 @@
-/* First-visit language screen. Keep these rules scoped to the welcome dialog. */
+/* First-visit language chooser: compact, calm, and scoped to the existing dialog.
+   Existing buttons, translation runtime, focus management and storage stay intact. */
 #languageWelcome{
   z-index:20000!important;
   height:100dvh!important;
   min-height:0!important;
   box-sizing:border-box!important;
-  padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))!important;
+  display:grid!important;
+  place-items:center!important;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;
   overflow:auto!important;
   overscroll-behavior:contain;
   isolation:isolate;
 }
-#languageWelcome .language-welcome-backdrop{position:fixed!important}
+#languageWelcome[hidden]{display:none!important}
+#languageWelcome .language-welcome-backdrop{
+  position:fixed!important;
+  background:rgba(14,35,24,.68)!important;
+  backdrop-filter:blur(6px)!important;
+  -webkit-backdrop-filter:blur(6px)!important;
+}
 #languageWelcome .welcome-board{
-  width:min(760px,100%)!important;
-  max-height:calc(100dvh - 40px)!important;
+  box-sizing:border-box!important;
+  width:min(440px,100%)!important;
+  max-width:100%!important;
+  max-height:calc(100dvh - 32px)!important;
   min-width:0!important;
   margin:auto!important;
   overflow:auto!important;
-  overscroll-behavior:contain;
-  border-radius:28px!important;
+  border-radius:22px!important;
   scrollbar-width:thin;
+  overscroll-behavior:contain;
+  direction:ltr!important;
 }
 #languageWelcome .welcome-board .welcome-board-inner{
-  min-height:0!important;
-  padding:28px 30px 24px!important;
-  border-radius:28px!important;
-}
-#languageWelcome .welcome-crest{margin:0 auto 12px!important}
-#languageWelcome .welcome-crest-ring{width:72px!important;height:72px!important}
-#languageWelcome .welcome-est{margin-top:6px!important;font-size:10px!important;line-height:1.4!important}
-#languageWelcome .welcome-kicker{margin:0 0 12px!important;font-size:11px!important;line-height:1.6!important;letter-spacing:.12em!important}
-#languageWelcome .welcome-board h2{
-  max-width:620px!important;
-  margin:0 auto!important;
-  font-size:clamp(34px,4.5vw,52px)!important;
-  line-height:1.08!important;
-  text-wrap:balance;
-  letter-spacing:-.025em!important;
-}
-#languageWelcome .welcome-intro,
-#languageWelcome .welcome-intro-ar{max-width:52ch!important;margin:12px auto 0!important;font-size:14px!important;line-height:1.65!important}
-#languageWelcome .welcome-intro-ar{margin-top:5px!important}
-#languageWelcome .welcome-divider-simple{margin:18px auto 14px!important;width:180px!important}
-#languageWelcome .welcome-question{margin:0 0 12px!important;font-size:12px!important;line-height:1.7!important;letter-spacing:.025em!important}
-#languageWelcome .welcome-language-options{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;direction:ltr!important}
-#languageWelcome .welcome-language-button{
   box-sizing:border-box!important;
-  width:100%!important;
-  min-width:0!important;
-  min-height:112px!important;
-  height:auto!important;
-  grid-template-columns:40px minmax(0,1fr)!important;
-  grid-template-rows:auto!important;
-  gap:8px!important;
-  padding:18px 12px!important;
-  border-radius:18px!important;
-  overflow:visible!important;
-  text-align:start!important;
-  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease!important;
+  min-height:0!important;
+  padding:30px 32px 24px!important;
+  border:1px solid #e0d8c7!important;
+  border-radius:22px!important;
+  background:#fffcf5!important;
+  box-shadow:0 18px 50px rgba(10,33,20,.18)!important;
+  text-align:center!important;
 }
-#languageWelcome .welcome-language-button::before{display:none!important}
-#languageWelcome .welcome-language-button .welcome-lang-monogram{width:40px!important;height:40px!important;min-width:40px!important;border-radius:13px!important;font-size:16px!important;line-height:1!important}
-#languageWelcome .welcome-lang-copy{min-width:0!important;gap:5px!important;align-content:center!important;justify-items:start!important}
-#languageWelcome .welcome-lang-copy strong{font-size:20px!important;line-height:1.25!important}
-#languageWelcome .welcome-lang-copy small{font-size:11px!important;line-height:1.5!important;white-space:normal!important;overflow-wrap:normal!important}
-#languageWelcome .welcome-language-button.is-ar .welcome-lang-copy{justify-items:start!important}
-#languageWelcome .welcome-language-button.is-ar .welcome-lang-copy strong{font-size:17px!important;line-height:1.6!important}
-#languageWelcome .welcome-language-button.is-ar .welcome-lang-copy small{font-size:11px!important;line-height:1.8!important}
-#languageWelcome .welcome-lang-arrow{display:none!important}
-#languageWelcome .welcome-language-button:focus-visible{outline:3px solid #b78019!important;outline-offset:3px!important}
-#languageWelcome .welcome-quality-note{max-width:60ch!important;margin:16px auto 0!important;font-size:11px!important;line-height:1.7!important;color:#746a5c!important;text-wrap:balance}
-@media(max-width:600px){
-  #languageWelcome{padding:12px!important;padding-top:max(12px,env(safe-area-inset-top))!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important}
-  #languageWelcome .welcome-board{width:min(440px,100%)!important;max-height:calc(100dvh - 24px)!important;border-radius:23px!important}
-  #languageWelcome .welcome-board .welcome-board-inner{padding:22px 18px 20px!important;border-radius:23px!important}
-  #languageWelcome .welcome-crest-ring{width:60px!important;height:60px!important}
-  #languageWelcome .welcome-est{display:none!important}
-  #languageWelcome .welcome-kicker{font-size:10px!important;margin-bottom:10px!important;letter-spacing:.08em!important}
-  #languageWelcome .welcome-board h2{font-size:clamp(30px,8.5vw,38px)!important;line-height:1.1!important}
-  #languageWelcome .welcome-intro,#languageWelcome .welcome-intro-ar{font-size:12px!important;line-height:1.6!important;margin-top:9px!important}
-  #languageWelcome .welcome-intro-ar{margin-top:4px!important}
-  #languageWelcome .welcome-divider-simple{margin:14px auto 10px!important;width:140px!important}
-  #languageWelcome .welcome-question{font-size:11px!important;margin-bottom:10px!important}
-  #languageWelcome .welcome-language-options{grid-template-columns:1fr!important;gap:9px!important}
-  #languageWelcome .welcome-language-button{min-height:70px!important;grid-template-columns:40px minmax(0,1fr) 20px!important;gap:12px!important;padding:11px 14px!important;border-radius:15px!important}
-  #languageWelcome .welcome-lang-copy{gap:2px!important}
-  #languageWelcome .welcome-lang-copy strong{font-size:19px!important}
-  #languageWelcome .welcome-lang-copy small{font-size:11px!important}
-  #languageWelcome .welcome-lang-arrow{display:block!important;font-size:21px!important}
-  #languageWelcome .welcome-quality-note{margin-top:12px!important;font-size:10px!important;line-height:1.6!important}
+#languageWelcome .welcome-board-inner::before,
+#languageWelcome .welcome-board-inner::after,
+#languageWelcome .welcome-crest::before,
+#languageWelcome .welcome-crest::after{display:none!important;content:none!important}
+#languageWelcome .welcome-crest{margin:0 auto 12px!important}
+#languageWelcome .welcome-crest-ring{
+  width:78px!important;height:78px!important;padding:4px!important;
+  border:0!important;box-shadow:none!important;background:transparent!important;
+  box-sizing:border-box!important;
 }
-@media(max-height:700px){
-  #languageWelcome .welcome-board .welcome-board-inner{padding-top:18px!important;padding-bottom:16px!important}
-  #languageWelcome .welcome-crest{margin-bottom:8px!important}
-  #languageWelcome .welcome-crest-ring{width:48px!important;height:48px!important}
-  #languageWelcome .welcome-est{display:none!important}
-  #languageWelcome .welcome-board h2{font-size:clamp(28px,5vw,38px)!important}
-  #languageWelcome .welcome-divider-simple{margin:12px auto 8px!important}
-  #languageWelcome .welcome-language-button{min-height:64px!important}
+#languageWelcome .welcome-crest .welcome-logo{
+  width:100%!important;height:100%!important;object-fit:contain!important;
+  margin:0!important;padding:0!important;box-shadow:none!important;
+  background:transparent!important;
+}
+#languageWelcome .welcome-est,
+#languageWelcome .welcome-kicker,
+#languageWelcome .welcome-divider-simple,
+#languageWelcome .welcome-intro-ar{display:none!important}
+#languageWelcome .welcome-board h2{
+  max-width:100%!important;margin:0 auto!important;
+  font-size:clamp(26px,5.5vw,34px)!important;
+  line-height:1.15!important;letter-spacing:-.025em!important;
+  color:#163d25!important;text-wrap:balance;
+}
+#languageWelcome .welcome-intro{
+  position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:-1px!important;overflow:hidden!important;
+  clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;
+}
+#languageWelcome .welcome-question{
+  display:block!important;
+  margin:12px 0 22px!important;
+  color:#625f54!important;
+  font-size:13px!important;font-weight:500!important;line-height:1.65!important;
+  letter-spacing:0!important;text-transform:none!important;
+}
+#languageWelcome .welcome-language-options{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  gap:9px!important;direction:ltr!important;width:100%!important;margin:0!important;
+}
+#languageWelcome .welcome-language-button{
+  box-sizing:border-box!important;display:grid!important;
+  width:100%!important;min-width:0!important;min-height:54px!important;height:auto!important;
+  grid-template-columns:36px minmax(0,1fr) 20px!important;
+  grid-template-rows:auto!important;align-items:center!important;gap:12px!important;
+  padding:9px 13px!important;margin:0!important;
+  border:1px solid #dedfd4!important;border-radius:12px!important;
+  background:#fffef9!important;color:#17472d!important;
+  box-shadow:none!important;transform:none!important;direction:ltr!important;
+  text-align:left!important;overflow:visible!important;cursor:pointer;
+  transition:background .15s ease,border-color .15s ease!important;
+}
+#languageWelcome .welcome-language-button::before{display:none!important;content:none!important}
+#languageWelcome .welcome-language-button:hover,
+#languageWelcome .welcome-language-button.is-selected{
+  border-color:#75937b!important;background:#edf3ea!important;box-shadow:none!important;transform:none!important;
+}
+#languageWelcome .welcome-language-button:focus-visible{
+  outline:2px solid #39704a!important;outline-offset:2px!important;
+}
+#languageWelcome .welcome-language-button .welcome-lang-monogram{
+  display:grid!important;place-items:center!important;
+  width:34px!important;height:34px!important;min-width:34px!important;
+  border-radius:8px!important;background:#eaf0e5!important;color:#275537!important;
+  font-family:inherit!important;font-size:12px!important;font-weight:700!important;line-height:1!important;
+}
+#languageWelcome .welcome-language-button .welcome-lang-copy{
+  display:block!important;min-width:0!important;direction:ltr!important;text-align:left!important;
+}
+#languageWelcome .welcome-language-button .welcome-lang-copy strong{
+  display:block!important;color:#17472d!important;
+  font-family:'DM Sans',sans-serif!important;font-size:17px!important;
+  line-height:1.4!important;font-weight:600!important;letter-spacing:0!important;
+}
+#languageWelcome .welcome-language-button.is-ar .welcome-lang-copy strong{
+  font-family:'Noto Kufi Arabic',sans-serif!important;font-size:15px!important;line-height:1.6!important;
+  direction:rtl!important;text-align:left!important;
+}
+#languageWelcome .welcome-lang-copy small{display:none!important}
+#languageWelcome .welcome-language-button .welcome-lang-arrow{
+  display:block!important;justify-self:end!important;
+  font-size:0!important;color:#56775b!important;line-height:1!important;
+}
+#languageWelcome .welcome-lang-arrow::after{content:"›";font-size:25px;font-weight:400}
+#languageWelcome .welcome-quality-note{
+  display:block!important;max-width:100%!important;
+  margin:18px auto 0!important;color:#706d62!important;
+  font-size:11px!important;line-height:1.65!important;text-align:center!important;text-wrap:balance;
+}
+@media(max-width:480px){
+  #languageWelcome .welcome-board{width:min(390px,100%)!important;border-radius:19px!important}
+  #languageWelcome .welcome-board .welcome-board-inner{padding:24px 20px 20px!important;border-radius:19px!important}
+  #languageWelcome .welcome-crest-ring{width:68px!important;height:68px!important}
+  #languageWelcome .welcome-question{margin:10px 0 18px!important}
+}
+@media(max-height:540px){
+  #languageWelcome .welcome-board .welcome-board-inner{padding:16px 20px!important}
+  #languageWelcome .welcome-crest{margin-bottom:7px!important}
+  #languageWelcome .welcome-crest-ring{width:52px!important;height:52px!important}
+  #languageWelcome .welcome-board h2{font-size:25px!important}
+  #languageWelcome .welcome-question{margin:7px 0 12px!important}
+  #languageWelcome .welcome-language-button{min-height:48px!important;padding:6px 12px!important}
   #languageWelcome .welcome-quality-note{margin-top:10px!important}
 }
 @media(prefers-reduced-motion:reduce){

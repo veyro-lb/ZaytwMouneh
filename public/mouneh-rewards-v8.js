@@ -591,7 +591,7 @@
     const title=tr("Bonus points on your first order","نقاط مكافأة على أول طلب","Points bonus sur votre première commande");
     const body=tr("Join before ordering. Get 20 extra points after your first eligible website order is paid and delivered.","انضم قبل الطلب. احصل على 20 نقطة إضافية بعد دفع وتسليم أول طلب مؤهل من الموقع.","Inscrivez-vous avant de commander. Recevez 20 points supplémentaires après le paiement et la livraison de votre première commande éligible.");
     const terms=tr("Once per customer, phone and email. Cancelled or refunded orders do not qualify.","مرة واحدة لكل عميل ورقم هاتف وبريد إلكتروني. الطلبات الملغاة أو المستردة لا تتأهل.","Une fois par client, téléphone et e-mail. Les commandes annulées ou remboursées sont exclues.");
-    return '<section class="mr-first-order-offer"><div class="mr-first-order-top"><strong dir="ltr">+20 🌿</strong><b>'+esc(title)+'</b></div><p>'+esc(body)+'</p><details><summary>'+esc(tr("Offer details","تفاصيل العرض","Détails de l’offre"))+'</summary><p>'+esc(terms)+'</p></details></section>';
+    return '<section class="mr-first-order-offer"><div class="mr-first-order-top"><strong dir="ltr">+20<small>'+esc(tr("BONUS POINTS","نقطة مكافأة","POINTS BONUS"))+'</small></strong><b>'+esc(title)+'</b></div><p>'+esc(body)+'</p><details><summary>'+esc(tr("Offer details","تفاصيل العرض","Détails de l’offre"))+'</summary><p>'+esc(terms)+'</p></details></section>';
   }
   function publicView(){
     const rows=activeRewards();
@@ -599,13 +599,13 @@
     return '<section class="mr-intro" data-no-fr>'+
       '<div class="mr-intro-heading"><h2>'+tr("Shop, earn & save.","تسوّق، اجمع نقاط ووفّر.","Achetez, cumulez et économisez.")+'</h2><p>'+tr("Turn your Mouneh Points into discounts on future orders.","حوّل نقاط المونة إلى خصومات على طلباتك القادمة.","Transformez vos points Mouneh en réductions sur vos prochaines commandes.")+'</p></div>'+
       firstOrderOffer()+
+      '<div class="mr-intro-actions"><button class="mr-primary" type="button" data-mr-auth="signup">'+tr("Join free & start saving","انضم مجاناً وابدأ بالتوفير","Inscrivez-vous gratuitement")+'</button><button type="button" data-mr-auth="signin">'+tr("Already a member? Sign in","عندك حساب؟ سجّل الدخول","Déjà membre ? Connectez-vous")+'</button></div>'+
       '<div class="mr-intro-how"><h3>'+tr("How it works","كيف بتشتغل؟","Comment ça marche ?")+'</h3><div class="mr-intro-steps">'+
       '<div><b>1</b><strong>'+tr("Join","انضم","Inscrivez-vous")+'</strong><small>'+tr("Create your free account","أنشئ حسابك مجاناً","Créez votre compte gratuit")+'</small></div>'+
       '<div><b>2</b><strong>'+tr("Earn","اجمع","Cumulez")+'</strong><small>'+tr("$1 = 1 point*","كل $1 = نقطة*","1 $ = 1 point*")+'</small></div>'+
       '<div><b>3</b><strong>'+tr("Save","وفّر","Économisez")+'</strong><small>'+tr("Redeem for discounts","استبدل النقاط بخصومات","Échangez contre des réductions")+'</small></div></div>'+
       '<p class="mr-intro-note">'+tr("*Base rate on eligible paid and delivered orders.","*المعدل الأساسي على الطلبات المؤهلة المدفوعة والمسلّمة.","*Taux de base sur les commandes éligibles, payées et livrées.")+'</p></div>'+
-      '<div class="mr-intro-discounts"><h3>'+tr("Your next discounts","خصوماتك القادمة","Vos prochaines réductions")+'</h3>'+preview+'</div>'+
-      '<div class="mr-intro-actions"><button class="mr-primary" type="button" data-mr-auth="signup">'+tr("Create free account & start earning","أنشئ حسابك وابدأ بتجميع النقاط","Créer un compte gratuit")+'</button><button type="button" data-mr-auth="signin">'+tr("Sign in to save your points","سجّل الدخول لحفظ نقاطك","Connectez-vous pour conserver vos points")+'</button></div>'+
+      '<div class="mr-intro-discounts"><h3>'+tr("Turn points into discounts","حوّل نقاطك إلى خصومات","Échangez vos points contre des réductions")+'</h3>'+preview+'</div>'+
       '<details class="mr-intro-details"><summary>'+tr("See all reward levels & benefits","كل مستويات المكافآت والمزايا","Tous les niveaux et avantages")+'</summary>'+rewardCards(true)+'<div class="mr-benefits"><span>+10 '+tr("welcome points","نقاط ترحيبية","points de bienvenue")+'</span><span>+50 '+tr("when a referred friend qualifies","عند تأهل صديق مُحال","lorsqu’un ami parrainé est éligible")+'</span></div><a data-mr-legal-link="terms" href="/terms?rev=20261004-legal7#terms-rewards">'+tr("Rewards terms","شروط المكافآت","Conditions des récompenses")+'</a></details></section>';
   }
 

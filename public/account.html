@@ -35,6 +35,35 @@
   <link rel="stylesheet" href="/notifications-v1.css?v=20261006-mobileaudit1">
   <link rel="stylesheet" href="/mobile-header-brand-v1.css?v=20261010-launchreview3">
   <link rel="stylesheet" href="/storefront-shell.css?v=20261010-mobile-rtl-nav1">
+  <style id="mobile-account-clarity-v1">
+    @media(max-width:760px){
+      body[data-page="account"] .account-main>.shell{width:calc(100% - 24px)}
+      body[data-page="account"] .account-shell,body[data-page="account"] .account-layout,body[data-page="account"] .account-content,body[data-page="account"] .account-panel{min-width:0;max-width:100%}
+      body[data-page="account"] .account-panel>.account-card{padding:14px;border-radius:16px}
+      body[data-page="account"] .account-panel[data-account-panel="overview"]>.account-grid,body[data-page="account"] .account-panel[data-account-panel="points"] .account-card:first-child .account-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      body[data-page="account"] .account-stat{min-width:0;min-height:85px;padding:11px}
+      body[data-page="account"] .account-stat small{font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}
+      body[data-page="account"] .account-stat strong{font-size:1.1rem;line-height:1.3;overflow-wrap:anywhere}
+      body[data-page="account"] .account-section-title{gap:8px}
+      body[data-page="account"] .account-section-title h2{font-size:1.25rem;line-height:1.3;overflow-wrap:anywhere}
+      body[data-page="account"] .account-section-title p{font-size:.83rem;line-height:1.5;overflow-wrap:anywhere}
+      body[data-page="account"] .account-section-title .account-primary{min-height:46px;white-space:normal;text-align:center}
+      body[data-page="account"] .account-row{min-width:0;flex-wrap:wrap;gap:8px;padding:12px}
+      body[data-page="account"] .account-row>div{min-width:0;flex:1 1 150px}
+      body[data-page="account"] .account-row strong,body[data-page="account"] .account-row small{overflow-wrap:anywhere}
+      body[data-page="account"] .account-row .account-pill{white-space:normal;max-width:100%;font-size:.76rem;text-align:start}
+      body[data-page="account"] .account-native-addresses,body[data-page="account"] .account-reward-grid{min-width:0}
+      body[data-page="account"] .account-reward{min-width:0;padding:12px;overflow-wrap:anywhere}
+      body[data-page="account"] .account-reward small{font-size:.8rem;line-height:1.45}
+      body[data-page="account"] .account-auth-form :is(input,select,textarea),body[data-page="account"] .account-form :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box;font-size:16px!important}
+      body[data-page="account"] :is(.account-primary,.account-actions button,.account-actions a,.native-order-open){min-height:44px}
+      body[data-page="account"] .account-form label{line-height:1.45}
+      body[data-page="account"] .account-content{scroll-margin-top:16px}
+    }
+    @media(max-width:350px){
+      body[data-page="account"] .account-panel[data-account-panel="overview"]>.account-grid,body[data-page="account"] .account-panel[data-account-panel="points"] .account-card:first-child .account-grid{grid-template-columns:minmax(0,1fr)}
+    }
+  </style>
 </head>
 <body data-page="account">
   <a class="skip-link" data-page-section href="/account#accountMain"><span class="only-en">Skip to account</span><span class="only-ar" lang="ar">الانتقال إلى الحساب</span></a>

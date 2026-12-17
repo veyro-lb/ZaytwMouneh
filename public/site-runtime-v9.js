@@ -1165,3 +1165,156 @@
   document.addEventListener("zwm:localechange",add);
 })();
 
+
+
+/* ZWM mobile-first navigation — uses canonical storefront controls, no extra requests. */
+(function(){
+  "use strict";
+  const mq=matchMedia("(max-width:760px)");
+  const icons={
+    home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+    shop:'<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>',
+    search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/>',
+    points:'<path d="M20 4c-9 0-15 4-15 10a5 5 0 0 0 5 5c6 0 10-6 10-15ZM4 20l11-11"/>',
+    account:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',
+    gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z"/>',
+    recipes:'<path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h5"/>',
+    contact:'<path d="M21 11a9 9 0 0 1-9 9 9 9 0 0 1-4-.9L3 21l1.8-5A9 9 0 1 1 21 11Z"/><path d="M8 11h8"/>',
+    returns:'<path d="M3 9h11a6 6 0 0 1 0 12h-4M3 9l5-5M3 9l5 5"/>',
+    wholesale:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 12h18M10 12v3h4v-3"/>',
+    about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+    saved:'<path d="M20.8 8.7c0 4.1-4.6 7.6-8.8 11-4.2-3.4-8.8-6.9-8.8-11a4.8 4.8 0 0 1 8.8-2.5 4.8 4.8 0 0 1 8.8 2.5Z"/>'
+  };
+  const svg=name=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
+  const labels={
+    en:{home:"Home",shop:"Shop",search:"Search",points:"Points",account:"Account",categories:"Shop by category",saved:"Saved products",nav:"Quick navigation",close:"Close menu",menu:"Menu",searchFull:"Search products"},
+    ar:{home:"الرئيسية",shop:"تسوّق",search:"بحث",points:"النقاط",account:"حسابي",categories:"تسوّق حسب القسم",saved:"المنتجات المحفوظة",nav:"التنقّل السريع",close:"إغلاق القائمة",menu:"القائمة",searchFull:"ابحث عن المنتجات"},
+    fr:{home:"Accueil",shop:"Boutique",search:"Recherche",points:"Points",account:"Compte",categories:"Par catégorie",saved:"Produits favoris",nav:"Navigation rapide",close:"Fermer le menu",menu:"Menu",searchFull:"Rechercher des produits"}
+  };
+  let bar=null,frame=0;
+  const page=()=>document.body.dataset.page||"";
+  const language=()=>document.documentElement.lang==="ar"?"ar":document.documentElement.lang==="fr"?"fr":"en";
+  const prefix=()=>language()==="en"?"":"/"+language();
+  const localized=path=>{
+    const url=new URL(path,location.origin);
+    if(url.origin!==location.origin)return path;
+    url.pathname=prefix()+url.pathname.replace(/^\/(ar|fr)(?=\/|$)/,"");
+    return url.pathname+url.search+url.hash;
+  };
+  const set=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value};
+  const attr=(el,k,v)=>{if(el&&el.getAttribute(k)!==v)el.setAttribute(k,v)};
+  const styles=String.raw
+"\n#zwmPhoneNav,.zwm-phone-only-menu,.zwm-menu-link-icon,.zwm-menu-close{display:none!important}\n@media(max-width:760px){\n  body.zwm-phone-nav{--zwm-phone-bar:64px;--zwm-phone-safe:env(safe-area-inset-bottom,0px);padding-bottom:calc(var(--zwm-phone-bar) + var(--zwm-phone-safe) + 8px)!important}\n  body.zwm-phone-nav:not([data-page=\"gift\"]):has(#mobileOrderBar:not([hidden])){padding-bottom:calc(var(--zwm-phone-bar) + var(--zwm-phone-safe) + 76px)!important}\n  #zwmPhoneNav{position:fixed;inset-inline:0;bottom:0;z-index:5900;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:0;padding:4px max(4px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-right));min-height:calc(64px + env(safe-area-inset-bottom,0px));background:#fffdf8;border-top:1px solid #e2dacb;box-shadow:0 -3px 16px #173d2310;font-family:\"DM Sans\",\"Noto Kufi Arabic\",system-ui,sans-serif}\n  #zwmPhoneNav>a,#zwmPhoneNav>button{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:52px;padding:4px 1px;border:0;border-radius:10px;background:transparent;color:#677269;font:600 clamp(9px,2.8vw,11px)/1.3 \"DM Sans\",\"Noto Kufi Arabic\",system-ui,sans-serif;text-decoration:none;text-align:center;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}\n  #zwmPhoneNav svg{width:22px;height:22px;flex:none;pointer-events:none}\n  #zwmPhoneNav [aria-current=\"page\"]{color:#174b2a;font-weight:800}\n  #zwmPhoneNav [aria-current=\"page\"] svg{background:#e8f0e5;border-radius:9px;box-shadow:0 0 0 5px #e8f0e5}\n  #zwmPhoneNav :focus-visible,.zwm-menu-close:focus-visible{outline:2px solid #2b7141;outline-offset:2px}\n  #zwmPhoneNav>button:active,#zwmPhoneNav>a:active{background:#f0eee5}\n  body:is(.welcome-open,.menu-open,.mobile-nav-open,.cart-open,.modal-open,.gh-popup-open,.mouneh-modal-open) #zwmPhoneNav,\n  body:has(.mouneh-rewards-drawer.is-open) #zwmPhoneNav,\n  body:has(.cart-drawer.is-open) #zwmPhoneNav,\n  body:has(input:focus,textarea:focus,select:focus) #zwmPhoneNav{display:none!important}\n  body.zwm-phone-nav #mobileOrderBar:not([hidden]){bottom:calc(var(--zwm-phone-bar) + var(--zwm-phone-safe) + 8px)!important}\n  body.zwm-phone-nav:has(input:focus,textarea:focus,select:focus) #mobileOrderBar{display:none!important}\n  body.zwm-phone-nav #toast{bottom:calc(var(--zwm-phone-bar) + var(--zwm-phone-safe) + 12px)!important}\n  body.zwm-phone-nav .zwm-festive-notice,body.zwm-phone-nav #zwmCmsPromo{bottom:calc(var(--zwm-phone-bar) + var(--zwm-phone-safe) + 12px)!important}\n  body.zwm-phone-nav:not([data-page=\"gift\"]):has(#mobileOrderBar:not([hidden])) :is(#toast,.zwm-festive-notice,#zwmCmsPromo){bottom:calc(var(--zwm-phone-bar) + var(--zwm-phone-safe) + 78px)!important}\n  body.zwm-phone-nav.menu-open{touch-action:auto!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks{\n    left:0!important;right:auto!important;top:var(--zwm-menu-top,94px)!important;bottom:auto!important;\n    width:min(365px,calc(100vw - 24px))!important;max-width:100%!important;\n    max-height:calc(100dvh - var(--zwm-menu-top,94px))!important;\n    padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px))!important;\n    gap:5px!important;border-radius:0 0 20px 0!important;background:#fffdf8!important;touch-action:pan-y!important;\n  }\n  html[dir=\"rtl\"] body.zwm-phone-nav .site-header .nav>#navLinks{left:auto!important;right:0!important;border-radius:0 0 0 20px!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks.is-open{animation:zwmPhoneMenuIn .16s ease-out both!important}\n  @keyframes zwmPhoneMenuIn{from{opacity:0;translate:-10px 0}to{opacity:1;translate:0 0}}\n  html[dir=\"rtl\"] body.zwm-phone-nav .site-header .nav>#navLinks.is-open{animation-name:zwmPhoneMenuInRTL!important}\n  @keyframes zwmPhoneMenuInRTL{from{opacity:0;translate:10px 0}to{opacity:1;translate:0 0}}\n  body.zwm-phone-nav .site-header .nav>#navLinks .menu-heading{position:relative!important;order:-10;background:transparent!important;border:0!important;box-shadow:none!important;padding:10px 46px 10px 8px!important}\n  html[dir=\"rtl\"] body.zwm-phone-nav .site-header .nav>#navLinks .menu-heading{padding:10px 8px 10px 46px!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks .menu-heading>small{display:none!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks .menu-heading>span{font-size:1rem!important;letter-spacing:0!important}\n  body.zwm-phone-nav .zwm-menu-close{display:grid!important;place-items:center;position:absolute;inset-inline-end:0;top:0;width:40px;height:40px;border:0;border-radius:10px;background:#f0eee5;color:#174b2a;font-size:24px;cursor:pointer}\n  body.zwm-phone-nav .site-header .nav>#navLinks .mobile-menu-tools{display:contents!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks [data-mobile-menu-account]{order:-9;background:#edf3ea!important;border-color:#dce7d9!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks [data-mobile-menu-search]{order:-8}\n  body.zwm-phone-nav .site-header .nav>#navLinks [data-mobile-menu-points]{order:2}\n  body.zwm-phone-nav .site-header .nav>#navLinks [data-mobile-menu-language]{order:4}\n  body.zwm-phone-nav .site-header .nav>#navLinks .menu-utility{order:5}\n  body.zwm-phone-nav .site-header .nav>#navLinks>a:not(.menu-utility-link){min-height:48px!important;border:0!important;border-bottom:1px solid #eee9df!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;padding-block:6px!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks>a:not(.menu-utility-link)>span:first-child:has(.zwm-menu-link-icon){font-size:0!important;background:#eef2e9!important;color:#285a37!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks .zwm-menu-link-icon{display:block!important;width:18px!important;height:18px!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks>a:not(.menu-utility-link)>b{background:transparent!important;font-size:0!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks>a:not(.menu-utility-link)>b:after{content:\"›\";font-size:23px;font-weight:400}\n  html[dir=\"rtl\"] body.zwm-phone-nav .site-header .nav>#navLinks>a:not(.menu-utility-link)>b:after{content:\"‹\"}\n  body.zwm-phone-nav .site-header .nav>#navLinks .zwm-phone-only-menu{display:grid!important}\n  body.zwm-phone-nav .site-header .nav>#navLinks [data-zwm-menu-shortcut=\"categories\"]{order:-1}\n  body.zwm-phone-nav .site-header .nav>#navLinks [data-zwm-menu-shortcut=\"saved\"]{order:1}\n  body.zwm-phone-nav .site-header .nav>#navLinks [data-mobile-menu-language]{grid-column:1/-1!important}\n  @media(prefers-reduced-motion:reduce){body.zwm-phone-nav .site-header .nav>#navLinks.is-open{animation:none!important}}\n}\n";
+  function ensureStyle(){
+    if(document.getElementById("zwmPhoneNavStyle"))return;
+    const st=document.createElement("style");st.id="zwmPhoneNavStyle";st.textContent=styles;document.head.appendChild(st);
+  }
+  function activateSearch(){
+    const target=document.getElementById("productSearch");
+    if(!target)return false;
+    window.ZWM_CLOSE_NAV?.();
+    target.scrollIntoView({block:"center",behavior:"auto"});
+    try{target.focus({preventScroll:true})}catch{target.focus()}
+    return true;
+  }
+  function activateSaved(){
+    const target=document.getElementById("favoritesOnly");
+    if(!target)return false;
+    window.ZWM_CLOSE_NAV?.();
+    if(target.getAttribute("aria-pressed")!=="true")target.click();
+    target.scrollIntoView({block:"center",behavior:"auto"});
+    return true;
+  }
+  function decorate(panel,t){
+    const heading=panel.querySelector(".menu-heading");
+    if(heading&&!heading.querySelector(".zwm-menu-close")){
+      const close=document.createElement("button");close.type="button";close.className="zwm-menu-close";close.textContent="×";
+      close.addEventListener("click",()=>{window.ZWM_CLOSE_NAV?.();document.getElementById("navToggle")?.focus({preventScroll:true})});
+      heading.appendChild(close);
+    }
+    attr(heading?.querySelector(".zwm-menu-close"),"aria-label",t.close);
+    const shortcut=(kind,href)=>{
+      let link=panel.querySelector('[data-zwm-menu-shortcut="'+kind+'"]');
+      if(!link){link=document.createElement("a");link.className="zwm-phone-only-menu";link.dataset.zwmMenuShortcut=kind;link.innerHTML='<span aria-hidden="true"></span><strong></strong><b aria-hidden="true">›</b>';panel.appendChild(link)}
+      attr(link,"href",localized(href));set(link.querySelector("strong"),t[kind]);return link;
+    };
+    shortcut("categories","/shop#categories");
+    shortcut("saved","/shop#favoritesOnly");
+    const map={"":"home","/":"home","/shop":"shop","/gift":"gift","/recipes":"recipes","/about":"about","/contact":"contact","/wholesale":"wholesale","/returns":"returns","/returns-policy":"returns"};
+    for(const link of panel.querySelectorAll(":scope > a[href]")){
+      const url=new URL(link.href,location.origin);
+      const key=link.dataset.zwmMenuShortcut;
+      const kind=key==="categories"?"shop":key==="saved"?"saved":map[url.pathname.replace(/^\/(ar|fr)(?=\/|$)/,"").replace(/\.html$/,"").replace(/\/index$/,"/")];
+      const span=link.querySelector(":scope > span:first-child");
+      if(!kind||!span||span.querySelector(".zwm-menu-link-icon"))continue;
+      span.insertAdjacentHTML("beforeend",svg(kind).replace("<svg ","<svg class=\"zwm-menu-link-icon\" "));
+    }
+    const search=panel.querySelector("[data-mobile-menu-search]");
+    attr(search,"href",localized("/shop#productSearch"));
+  }
+  function refresh(){
+    frame=0;
+    if(!mq.matches){document.body.classList.remove("zwm-phone-nav");return;}
+    if(["checkout","order","admin"].includes(page()))return;
+    const panel=document.getElementById("navLinks");
+    if(!panel||!document.querySelector(".site-header .nav")||!document.getElementById("navToggle"))return;
+    ensureStyle();
+    const t=labels[language()];
+    if(!bar||!bar.isConnected){
+      bar=document.createElement("nav");bar.id="zwmPhoneNav";bar.dataset.noFr="";
+      for(const key of ["home","shop","search","points","account"]){
+        const el=document.createElement(key==="points"?"button":"a");
+        if(key==="points")el.type="button";
+        el.dataset.phoneNav=key;el.innerHTML=svg(key)+"<span></span>";bar.appendChild(el);
+      }
+      document.body.appendChild(bar);
+    }
+    attr(bar,"aria-label",t.nav);
+    const account=document.getElementById("mounehAccountButton");
+    const routes={home:"/",shop:"/shop#shop",search:"/shop#productSearch",account:account?.getAttribute("href")||"/account?auth=signin#signin"};
+    for(const el of bar.children){
+      const key=el.dataset.phoneNav;
+      set(el.querySelector("span"),t[key]);
+      if(routes[key])attr(el,"href",localized(routes[key]));
+      const active=key==="home"&&page()==="home"||key==="shop"&&["shop","product"].includes(page())||key==="account"&&page()==="account";
+      if(active)attr(el,"aria-current","page");else el.removeAttribute("aria-current");
+    }
+    decorate(panel,t);
+    document.body.classList.add("zwm-phone-nav");
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(refresh)}
+  function init(){
+    refresh();
+    document.addEventListener("click",e=>{
+      if(!mq.matches||!document.body.classList.contains("zwm-phone-nav"))return;
+      const el=e.target.closest?.("[data-phone-nav],[data-zwm-menu-shortcut],[data-mobile-menu-search]");
+      if(!el||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      const key=el.dataset.phoneNav;
+      if(key==="points"){
+        e.preventDefault();
+        window.ZWM_CLOSE_NAV?.();
+        const native=document.getElementById("mounehRewardsButton");
+        if(native)native.click();else location.href=localized("/account");
+      }else if(key==="search"||el.hasAttribute("data-mobile-menu-search")){
+        if(page()==="shop"&&activateSearch())e.preventDefault();
+      }else if(el.dataset.zwmMenuShortcut==="saved"&&page()==="shop"&&activateSaved())e.preventDefault();
+      else if(key==="account"){
+        const native=document.getElementById("mounehAccountButton");
+        if(native?.getAttribute("href"))attr(el,"href",localized(native.getAttribute("href")));
+      }
+    },true);
+    if(mq.addEventListener)mq.addEventListener("change",schedule);else mq.addListener(schedule);
+    document.addEventListener("zwm:localechange",schedule);
+    document.addEventListener("zwm:cart-rendered",schedule);
+    window.addEventListener("pageshow",schedule);
+    document.addEventListener("click",e=>{if(e.target.closest?.("#navToggle"))schedule()},{passive:true});
+    if("MutationObserver" in window){
+      new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
+      const account=document.getElementById("mounehAccountButton");
+      if(account)new MutationObserver(schedule).observe(account,{attributes:true,attributeFilter:["href"]});
+    }
+    if(mq.matches&&page()==="shop"&&location.hash==="#favoritesOnly")setTimeout(activateSaved,250);
+    setTimeout(schedule,400);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();

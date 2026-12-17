@@ -234,7 +234,7 @@ html[dir="rtl"] .site-header .nav .brand-wordmark,html[lang="ar"] .site-header .
  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell{
   direction:ltr!important;display:grid!important;
   grid-template-columns:88px minmax(0,1fr) 50px!important;
-  grid-template-rows:64px!important;height:64px!important;min-height:64px!important;
+  grid-template-rows:minmax(64px,auto)!important;height:auto!important;min-height:64px!important;
   align-content:center!important;align-items:center!important;gap:0!important;
  }
  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell>.brand,
@@ -254,7 +254,7 @@ html[dir="rtl"] .site-header .nav .brand-wordmark,html[lang="ar"] .site-header .
  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell:has(#zwmCustomerNotificationBell)>.brand .brand-wordmark{
   display:block!important;flex:0 1 auto!important;min-width:0!important;max-width:calc(100% - 42px)!important;
   width:auto!important;height:auto!important;margin:0!important;padding:0!important;overflow:hidden!important;
-  text-overflow:ellipsis!important;white-space:nowrap!important;
+  text-overflow:clip!important;white-space:normal!important;overflow-wrap:break-word!important;
   font-family:"Noto Kufi Arabic","DM Sans",system-ui,sans-serif!important;
   font-size:clamp(14px,3.9vw,18px)!important;font-weight:600!important;
   line-height:1.55!important;letter-spacing:0!important;text-align:center!important;
@@ -602,4 +602,88 @@ bdi[dir="ltr"][translate="no"] {
   direction:ltr!important;
   unicode-bidi:isolate!important;
   white-space:nowrap;
+}
+
+/* Keep the Arabic header and menu inside the phone's usable viewport. */
+@media (max-width:760px){
+  html:is([lang="ar"],[dir="rtl"]),
+  html:is([lang="ar"],[dir="rtl"]) body{
+    overflow-x:clip;
+  }
+  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell{
+    --zwm-header-left:max(10px,env(safe-area-inset-left,0px));
+    --zwm-header-right:max(10px,env(safe-area-inset-right,0px));
+    box-sizing:border-box!important;
+    width:calc(100% - var(--zwm-header-left) - var(--zwm-header-right))!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin-left:var(--zwm-header-left)!important;
+    margin-right:var(--zwm-header-right)!important;
+  }
+
+  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell>#navLinks,
+  html:is([lang="ar"],[dir="rtl"]) body.zwm-phone-nav .site-header .nav.shell>#navLinks,
+  html:is([lang="ar"],[dir="rtl"]) body #navLinks.is-mobile-portal{
+    --zwm-menu-left:max(10px,env(safe-area-inset-left,0px));
+    --zwm-menu-right:max(10px,env(safe-area-inset-right,0px));
+    --zwm-ar-menu-top:calc(var(--zwm-menu-top,var(--zwm-ar-header-fallback,95px)) + 6px);
+    box-sizing:border-box!important;
+    position:fixed!important;
+    inset:var(--zwm-ar-menu-top) var(--zwm-menu-right) auto auto!important;
+    width:min(365px,calc(100% - var(--zwm-menu-left) - var(--zwm-menu-right)))!important;
+    min-width:0!important;
+    max-width:none!important;
+    max-height:calc(100dvh - var(--zwm-ar-menu-top) - max(8px,env(safe-area-inset-bottom,0px)))!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    border-radius:18px!important;
+    direction:rtl!important;
+    text-align:start!important;
+  }
+  html:is([lang="ar"],[dir="rtl"]) body.zwm-phone-nav .site-header .nav.shell>#navLinks.is-open{
+    animation:none!important;
+    translate:none!important;
+  }
+  html:is([lang="ar"],[dir="rtl"]) body #navLinks .mobile-menu-language-copy{
+    min-width:0;
+    overflow-wrap:break-word;
+  }
+  html:is([lang="ar"],[dir="rtl"]) #zwmPhoneNav{
+    left:0!important;
+    right:0!important;
+    width:auto!important;
+    min-width:0!important;
+    margin-inline:0!important;
+    direction:rtl;
+  }
+  html:is([lang="ar"],[dir="rtl"]) #zwmPhoneNav > :is(a,button){
+    font-family:"Noto Kufi Arabic",system-ui,sans-serif!important;
+    line-height:1.45;
+    white-space:normal;
+  }
+}
+
+@media (max-width:320px){
+  html:is([lang="ar"],[dir="rtl"]){
+    --zwm-ar-header-fallback:137px;
+  }
+  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:minmax(50px,auto) 46px!important;
+    min-height:106px!important;
+  }
+  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell>.brand,
+  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell:has(#zwmCustomerNotificationBell)>.brand{
+    grid-column:1/-1!important;
+  }
+  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell>.nav-toggle{
+    grid-column:2!important;
+    grid-row:2!important;
+  }
+  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell>.nav-actions,
+  html:is([lang="ar"],[dir="rtl"]) body .site-header .nav.shell>.nav-actions:has(#zwmCustomerNotificationBell){
+    grid-row:2!important;
+  }
+  html:is([lang="ar"],[dir="rtl"]) body #navLinks .mobile-menu-language{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
 }

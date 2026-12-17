@@ -30,6 +30,18 @@ async function audit(page,url,label){const errors=[];page.removeAllListeners("pa
  const floatingReturn=page.locator(".zwm-returns-fallback-tab");
  if(await floatingReturn.count())assert(!(await floatingReturn.isVisible()),label+" floating returns tab overlaps checkout fields");
 }const s=await page.evaluate(()=>{const main=document.querySelector("main")||document.querySelector('[role="main"]')||document.body,r=main.getBoundingClientRect();const offenders=[...document.querySelectorAll("body *")].map(el=>{const b=el.getBoundingClientRect();return{tag:el.tagName,id:el.id||"",cls:String(el.className||"").slice(0,100),left:Math.round(b.left),right:Math.round(b.right),width:Math.round(b.width)}}).filter(x=>x.width>0&&(x.left<-1||x.right>window.innerWidth+1)).sort((a,b)=>Math.max(Math.abs(b.left),b.right-window.innerWidth)-Math.max(Math.abs(a.left),a.right-window.innerWidth)).slice(0,8);return{overflow:document.documentElement.scrollWidth-window.innerWidth,visible:r.width>0&&r.height>0,offenders}});if(s.overflow>1){fs.mkdirSync("browser-artifacts",{recursive:true});await page.screenshot({path:"browser-artifacts/"+label.replace(/[^a-zA-Z0-9]+/g,"-")+".png",fullPage:true})}assert(s.visible,label+" main content hidden");assert(s.overflow<=1,label+" horizontal overflow "+s.overflow+"px offenders="+JSON.stringify(s.offenders));assert.deepEqual(errors,[],label+" browser errors:\n"+errors.join("\n"));
+if(label.endsWith(" ar")&&await page.evaluate(()=>innerWidth<=760)){
+ const rtl=await page.evaluate(()=>{
+  const root=document.documentElement,main=document.querySelector("main");
+  const checks=[...document.querySelectorAll("main .motion-reveal,main .reveal")].filter(el=>el.getClientRects().length&&el.getBoundingClientRect().height>0).map(el=>({visible:Number(getComputedStyle(el).opacity)>0,cls:String(el.className)}));
+  const hero=document.getElementById("villageHero"),copy=hero?.querySelector(".page-intro-copy-wrap"),board=hero?.querySelector(".shop-intro-board");
+  const fit=el=>{if(!el)return true;const b=el.getBoundingClientRect();return b.width>0&&b.left>=-1&&b.right<=innerWidth+1};
+  return {lang:root.lang,dir:root.dir,mainFits:fit(main),heroCopyFits:fit(copy),heroBoardFits:fit(board),invisible:checks.filter(c=>!c.visible)};
+ });
+ assert.equal(rtl.lang,"ar",label+" Arabic locale lost");assert.equal(rtl.dir,"rtl",label+" Arabic direction lost");
+ assert(rtl.mainFits&&rtl.heroCopyFits&&rtl.heroBoardFits,label+" Arabic content outside viewport "+JSON.stringify(rtl));
+ assert.deepEqual(rtl.invisible,[],label+" Arabic visible content stuck in reveal state");
+}
 if(["/index.html","/gift.html"].includes(new URL(url).pathname)){
  const festive=await page.locator("[data-festive-section]").first().evaluate(el=>{
   const r=el.getBoundingClientRect(),grid=el.querySelector("[data-festive-grid]"),g=grid.getBoundingClientRect();
@@ -41,7 +53,7 @@ if(["/index.html","/gift.html"].includes(new URL(url).pathname)){
  assert(festive.gridLeft>=festive.left-1&&festive.gridRight<=festive.right+1,label+" festive grid outside frame");
  assert.equal(festive.cards.length,3,label+" festive cards missing");
  for(const c of festive.cards){assert(c.width>0&&c.height>0&&c.fit==="contain"&&c.buttonHeight>=43.9&&c.overflow<=1,label+" festive card geometry "+JSON.stringify(c));}
- if(new URL(url).pathname==="/index.html"){assert.equal(festive.previous,"ghPicksStage",label+" incorrect festive section placement");assert(Math.abs(festive.gap)<=2,label+" white gap before festive section: "+festive.gap);}
+ if(new URL(url).pathname==="/index.html"){assert.equal(festive.previous,"villageHero",label+" festive section must follow the hero");assert(Math.abs(festive.gap)<=2,label+" white gap before festive section: "+festive.gap);}
 }
 if(/ (390x844|desktop) /.test(label)&&["/index.html","/shop.html","/checkout.html","/account.html"].includes(new URL(url).pathname)){
  fs.mkdirSync("browser-artifacts",{recursive:true});

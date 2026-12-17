@@ -24,6 +24,36 @@
   <link rel="stylesheet" href="/ui-copy-polish-v1.css?v=20261022-storefrontfix1">
   <link rel="stylesheet" href="/mobile-header-brand-v1.css?v=20261010-launchreview3">
   <link rel="stylesheet" href="/google-review-invite-v3.css?v=20261010-brand2">
+  <style id="mobile-order-tracking-clarity-v1">
+    @media(max-width:620px){
+      body[data-page="order"] .order-shell{width:calc(100% - 24px);max-width:480px}
+      body[data-page="order"] .commerce-page{padding-top:6px}
+      body[data-page="order"] .order-confirm-hero{padding:15px 4px 14px}
+      body[data-page="order"] .order-confirm-hero h1{font-size:clamp(1.8rem,8vw,2.3rem);line-height:1.15;overflow-wrap:anywhere}
+      body[data-page="order"] .order-confirm-hero p{font-size:.9rem;line-height:1.55}
+      body[data-page="order"] .order-confirm-mark{width:44px;height:44px;margin-bottom:8px;font-size:1.35rem}
+      body[data-page="order"] .order-number{font-size:.86rem;max-width:100%;overflow-wrap:anywhere;user-select:text}
+      body[data-page="order"] #orderContent>.commerce-card,body[data-page="order"] .order-detail-grid>.commerce-card{padding:14px;border-radius:16px;min-width:0}
+      body[data-page="order"] .order-status-banner{gap:6px;padding:12px;margin-bottom:12px}
+      body[data-page="order"] .order-status-banner strong{font-size:1.1rem;line-height:1.4;overflow-wrap:anywhere}
+      body[data-page="order"] .order-status-banner>span{justify-self:start;white-space:normal;max-width:100%;font-size:.78rem}
+      body[data-page="order"] .order-stage{min-height:40px;padding-bottom:10px}
+      body[data-page="order"] .order-stage span{font-size:.86rem;line-height:1.4;overflow-wrap:anywhere}
+      body[data-page="order"] .order-stage.is-current span{font-weight:900}
+      body[data-page="order"] .order-detail-grid{gap:10px!important;min-width:0}
+      body[data-page="order"] .commerce-card-head h2{font-size:1.12rem;line-height:1.35}
+      body[data-page="order"] .order-detail-item{min-width:0;gap:9px}
+      body[data-page="order"] .order-item-copy{min-width:0}
+      body[data-page="order"] .order-item-copy :is(strong,small){overflow-wrap:anywhere}
+      body[data-page="order"] .summary-line{font-size:.88rem;gap:8px}
+      body[data-page="order"] .summary-line strong{max-width:65%;text-align:end;overflow-wrap:anywhere}
+      body[data-page="order"] .summary-line.is-total strong{white-space:nowrap}
+      body[data-page="order"] .order-actions{grid-template-columns:minmax(0,1fr)}
+      body[data-page="order"] .order-actions :is(a,button){min-height:48px;white-space:normal;text-align:center;line-height:1.45}
+      body[data-page="order"] #orderActionStatus:empty{min-height:0;margin:0}
+      body[data-page="order"] #deliveryAddress{overflow-wrap:anywhere}
+    }
+  </style>
 </head>
 <body data-page="order">
   <header class="commerce-header">

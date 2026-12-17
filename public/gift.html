@@ -77,6 +77,40 @@
   <script src="/first-order-bonus-v1.js?v=20261011-firstbonus4&amp;quiet=20261215-1" defer></script>
   <link rel="stylesheet" href="/festive-gifts-2026.css?v=20261215-fullpack1">
   <link rel="stylesheet" href="/commerce-v1.css?v=20261217-mobilecart1">
+  <style id="mobile-gift-clarity-v1">
+    .gift-mobile-review-total{display:none}
+    @media(max-width:760px){
+      body[data-page="gift"] .gift-v4-builder-section{padding-block:24px 30px}
+      body[data-page="gift"] .gift-v4-builder-grid,body[data-page="gift"] .gift-v4-main-column,body[data-page="gift"] .gift-v4-side-column{min-width:0;gap:12px}
+      body[data-page="gift"] .gift-v4-card{min-width:0;padding:14px!important;border-radius:16px}
+      body[data-page="gift"] .gift-v4-basket-bar{gap:8px;padding:13px!important}
+      body[data-page="gift"] .gift-v4-basket-bar>div:first-child>strong,body[data-page="gift"] .gift-v4-total strong{font-size:1.35rem!important;line-height:1.3}
+      body[data-page="gift"] .gift-v4-step-head{gap:8px;margin-bottom:12px}
+      body[data-page="gift"] .gift-v4-step-head>div{min-width:0}
+      body[data-page="gift"] .gift-v4-step-head>div>strong{font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
+      body[data-page="gift"] .gift-v4-step-head small{font-size:.8rem;line-height:1.5}
+      body[data-page="gift"] .gift-v4-browse-controls{grid-template-columns:minmax(0,1fr);gap:8px}
+      body[data-page="gift"] .gift-v4-browse-controls :is(input,select),body[data-page="gift"] .gift-v4-details-card :is(input:not([type="checkbox"]),select,textarea){font-size:16px!important;min-width:0;max-width:100%;box-sizing:border-box}
+      body[data-page="gift"] .gift-product-results{max-height:min(380px,50dvh);overscroll-behavior:contain}
+      body[data-page="gift"] .gift-result{min-width:0;min-height:68px!important}
+      body[data-page="gift"] .gift-result strong{font-size:.88rem;overflow-wrap:anywhere}
+      body[data-page="gift"] .gift-result em{font-size:.77rem;line-height:1.35}
+      body[data-page="gift"] .gift-selected-row{min-width:0}
+      body[data-page="gift"] .gift-selected-name{overflow-wrap:anywhere}
+      body[data-page="gift"] .gift-v4-note{font-size:.8rem;line-height:1.55}
+      body[data-page="gift"] .gift-v4-form-grid,body[data-page="gift"] .gift-v4-presentation{gap:10px}
+      body[data-page="gift"] .gift-v4-check{min-height:44px}
+      body[data-page="gift"] .gift-v4-submit{min-height:54px;font-size:.94rem;line-height:1.4;white-space:normal}
+      body[data-page="gift"] .gift-mobile-review-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:12px;margin:12px 0 6px;border:1px solid var(--line);border-radius:12px;background:#f1f5eb;color:var(--green)}
+      body[data-page="gift"] .gift-mobile-review-total strong{font-size:1.2rem;font-variant-numeric:tabular-nums}
+      body[data-page="gift"] .gift-mobile-review-total small{flex-basis:100%;font-size:.77rem;line-height:1.4}
+      body[data-page="gift"] .gift-mobile-preview>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;font-weight:800;cursor:pointer;color:var(--green);list-style:none}
+      body[data-page="gift"] .gift-mobile-preview>summary::-webkit-details-marker{display:none}
+      body[data-page="gift"] .gift-mobile-preview>summary::after{content:"+"}
+      body[data-page="gift"] .gift-mobile-preview[open]>summary::after{content:"−"}
+    }
+    @media(min-width:761px){.gift-mobile-preview>summary{display:none}}
+  </style>
 </head>
 <body data-page="gift">
   <a class="skip-link" data-page-section href="/gift#gift" id="skipLink">Skip to gift builder</a>
@@ -415,12 +449,20 @@
                 <label class="gift-v4-full"><span id="giftMessageLabel">Gift message</span><textarea id="giftMessage" rows="3" placeholder="Write a short note for the recipient…"></textarea></label>
                 <label class="gift-v4-full"><span id="giftSenderLabel">Your name</span><input id="giftSender" type="text" placeholder="Your name" /></label>
 
+                <details class="gift-mobile-preview" open>
+                  <summary><span data-gift-mobile-label="preview">Preview gift card</span></summary>
                 <div class="gift-v4-card-preview" id="giftCardPreviewStatic" data-theme="Olive green">
                   <img src="assets/olive-sprig-line.svg" alt="" aria-hidden="true" />
                   <small class="only-en">Gift card preview</small><small class="only-ar" lang="ar">معاينة بطاقة الهدية</small>
                   <strong id="giftPreviewTo">To someone special</strong>
                   <p id="giftPreviewMessage">A little taste of Lebanon, chosen for you.</p>
                   <span id="giftPreviewSender">— With care</span>
+                </div>
+
+                </details>
+                <div class="gift-mobile-review-total">
+                  <span data-gift-mobile-label="total">Products total</span><strong data-gift-mobile-total>$0.00</strong>
+                  <small data-gift-mobile-label="note">Delivery and final total are confirmed at checkout.</small>
                 </div>
 
                 <button class="gift-v4-submit" id="giftSend" type="submit"><span class="only-en">Continue to secure checkout</span><span class="only-ar" lang="ar">المتابعة لإتمام طلب الهدية بأمان</span><b>↗</b></button>
@@ -579,5 +621,16 @@
   <script src="/conversion-v1.js?v=20261010-launchreview1"></script>
   <script src="/google-review-invite-v4.js?v=20261108-reviewlink1" defer></script>
   <script src="/festive-gifts-2026.js?v=20261215-quietstore1" defer></script>
+  <script id="mobile-gift-clarity-script-v1">
+    (function(){
+      var preview=document.querySelector(".gift-mobile-preview"),source=document.getElementById("giftBasketTotal"),target=document.querySelector("[data-gift-mobile-total]"),mq=matchMedia("(max-width:760px)");
+      if(!preview||!source||!target)return;
+      function layout(){preview.open=!mq.matches}
+      function labels(){var lang=document.documentElement.lang;var t=lang==="ar"?["معاينة بطاقة الهدية","مجموع المنتجات","يتم تأكيد التوصيل والمجموع النهائي عند إتمام الطلب."]:lang==="fr"?["Aperçu de la carte","Total des produits","La livraison et le total final sont confirmés lors du paiement."]:["Preview gift card","Products total","Delivery and final total are confirmed at checkout."];["preview","total","note"].forEach(function(k,i){document.querySelector('[data-gift-mobile-label="'+k+'"]').textContent=t[i]})}
+      function sync(){if(target.textContent!==source.textContent)target.textContent=source.textContent}
+      layout();labels();sync();new MutationObserver(sync).observe(source,{childList:true,characterData:true,subtree:true});new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+      if(mq.addEventListener)mq.addEventListener("change",layout);else if(mq.addListener)mq.addListener(layout);
+    })();
+  </script>
 </body>
 </html>

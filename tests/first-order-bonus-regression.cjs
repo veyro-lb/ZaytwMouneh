@@ -15,7 +15,8 @@ for(const lang of ['en','ar','fr']){
  const render=state=>new Function('state','tr','esc',offer+'return firstOrderOffer();')(state,tr,x=>String(x));
  const html=render({session:false,dashboard:null});
  const el=w.document.createElement('div');el.innerHTML=html;
- assert.equal(el.querySelector('.mr-first-order-top strong').textContent,'+20 🌿');
+ assert.match(el.querySelector('.mr-first-order-top strong').textContent,/^\+20/);
+ assert.equal(el.querySelector('.mr-first-order-top strong small').textContent,tr('BONUS POINTS','نقطة مكافأة','POINTS BONUS'));
  assert.ok(el.querySelector('details summary'));
  assert.match(el.textContent,lang==='en'?/paid and delivered/:lang==='ar'?/الدفع والتسليم/:/payée et livrée/);
  assert.equal(render({session:true,dashboard:{orders:[{}]}}),'');

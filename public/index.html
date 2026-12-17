@@ -534,6 +534,31 @@
   </style>
   <link rel="stylesheet" href="/festive-gifts-2026.css?v=20261215-fullpack1">
   <link rel="stylesheet" href="/commerce-v1.css?v=20261217-mobilecart1">
+  <style id="mobile-home-shopping-v1">
+    @media(max-width:760px){
+      body[data-page="home"] #instant-shop,#instant-shop{padding-block:24px 26px}
+      #instant-shop .iq-inner{width:calc(100% - 24px)}
+      #instant-shop .iq-heading{display:block;margin-bottom:12px}
+      #instant-shop h2{font-size:clamp(1.85rem,8vw,2.3rem);line-height:1.15;overflow-wrap:anywhere}
+      #instant-shop .iq-description{font-size:.85rem;line-height:1.55}
+      #instant-shop .iq-catalogue-link{display:inline-flex;align-items:center;min-height:44px;white-space:normal;margin-top:5px}
+      #instant-shop .iq-filters{gap:6px;padding-bottom:10px}
+      #instant-shop .iq-filter{min-height:44px}
+      #instant-shop .iq-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
+      #instant-shop .iq-card-body{min-width:0;padding:10px}
+      #instant-shop .iq-name{font-size:.9rem;line-height:1.35;min-height:2.7em;overflow-wrap:anywhere}
+      #instant-shop .iq-select{font-size:16px;min-height:44px;max-width:100%;padding:6px 5px}
+      #instant-shop .iq-card-purchase{display:flex;flex-direction:column;align-items:stretch;gap:7px}
+      #instant-shop .iq-price{font-size:1.12rem}
+      #instant-shop .iq-add{width:100%;min-height:46px;font-size:.82rem;white-space:normal;padding:7px 5px}
+      #instant-shop .iq-quantity{width:100%;margin:0}
+      #instant-shop .iq-quantity button{width:44px;min-height:44px}
+      #instant-shop .iq-review,#instant-shop .iq-checkout{min-width:0;white-space:normal;text-align:center}
+      #instant-shop .iq-basket-actions{gap:7px}
+      #instant-shop .iq-bonus summary{line-height:1.4}
+    }
+    @media(max-width:330px){#instant-shop .iq-grid{grid-template-columns:minmax(0,1fr)}}
+  </style>
 </head>
 <body data-page="home" data-release="pantry-icons-2" class="zwm-harvest-active">
   <a class="skip-link" href="/shop#shop" id="skipLink">Skip to catalogue</a>
@@ -918,7 +943,22 @@
         <div class="contact-brand"><img src="assets/logo.svg?v=20261002-1005" alt="Zayt w Mouneh" /></div>
       </div>
     </section>
-  </main>  <footer class="footer">
+  </main>
+  <script id="mobile-home-section-order-v1">
+  (function(){
+    var hero=document.getElementById("villageHero"),featured=document.getElementById("featured"),categories=document.getElementById("categories"),gallery=document.getElementById("inside-our-shop");
+    if(!hero||!featured||!categories||!gallery||hero.parentNode!==featured.parentNode||hero.parentNode!==categories.parentNode||hero.parentNode!==gallery.parentNode)return;
+    var parent=hero.parentNode,featureOrigin=document.createComment("featured-original-position"),categoryOrigin=document.createComment("categories-original-position");
+    parent.insertBefore(featureOrigin,featured);parent.insertBefore(categoryOrigin,categories);
+    var mq=window.matchMedia("(max-width:760px)");
+    function layout(){
+      if(mq.matches){parent.insertBefore(featured,hero.nextSibling);parent.insertBefore(categories,gallery);}
+      else{parent.insertBefore(featured,featureOrigin.nextSibling);parent.insertBefore(categories,categoryOrigin.nextSibling);}
+    }
+    layout();if(mq.addEventListener)mq.addEventListener("change",layout);else if(mq.addListener)mq.addListener(layout);
+  })();
+  </script>
+  <footer class="footer">
     <div class="zwm-mouneh-footer-art" aria-hidden="true">
       <img src="/assets/decor/mouneh-footer-olive-gold.webp?v=20261009-photo3" width="970" height="122" alt="" loading="lazy" decoding="async">
     </div>

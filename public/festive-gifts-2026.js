@@ -4,7 +4,7 @@
 const sections=[...document.querySelectorAll("[data-festive-section]")];
 if(!sections.length)return;
 const notice=document.querySelector("[data-festive-notice]");
-const key="zwm:festive-2026:notice-seen:v1";
+const key="zwm:festive-2026:notice-seen:v2";
 const copy={
  en:{kicker:"New · Holiday collection",title:"Festive Gift Boxes",intro:"A sweet gift for every festive moment.",details:"View details",new:"New",value:"Best value",name10:"Mini gift box",name12:"Classic gift box",name25:"Deluxe gift box",size10:"10 pieces",size12:"12 pieces",size25:"25 pieces",add:"Add to cart",added:"Added ✓",unavailable:"Unavailable",shop:"Shop the collection",swipe:"Swipe to explore all three boxes →",noticeTitle:"A sweet surprise for the holidays",noticeText:"Chocolate-covered dates · No added sugar · From {price}.",noticeLink:"Discover the boxes →",dismiss:"Dismiss festive announcement",grid:"Festive gift boxes",failed:"Could not add the box. Please try again."},
  ar:{kicker:"جديد · تشكيلة الأعياد",title:"علب هدايا للأعياد",intro:"هدية حلوة لكل مناسبة بالأعياد.",details:"عرض التفاصيل",new:"جديد",value:"أفضل قيمة",name10:"علبة هدايا صغيرة",name12:"علبة هدايا كلاسيكية",name25:"علبة هدايا فاخرة",size10:"١٠ قطع",size12:"١٢ قطعة",size25:"٢٥ قطعة",add:"أضف إلى السلة",added:"تمت الإضافة ✓",unavailable:"غير متوفر",shop:"تسوّق التشكيلة",swipe:"اسحب لتصفح العلب الثلاث ←",noticeTitle:"مفاجأة حلوة للأعياد",noticeText:"تمر بالشوكولا، من دون سكر مضاف، ابتداءً من {price}.",noticeLink:"اكتشف العلب ←",dismiss:"إغلاق إعلان الأعياد",grid:"علب هدايا للأعياد",failed:"تعذّر إضافة العلبة. حاول مجدداً."},
@@ -18,7 +18,7 @@ const productId=n=>"festive-gift-box-"+n;
 const variantId=n=>productId(n)+"-pieces";
 const priceText=n=>"$"+Number(n).toFixed(2);
 const localePrefix=()=>locale()==="ar"?"/ar":locale()==="fr"?"/fr":"";
-let offers=new Map(),seen=false,noticeAttempts=0,noticeTimer=null;
+let offers=new Map(),seen=false,noticeAttempts=0,noticeTimer=null,noticeDismissTimer=null;
 function readOffers(){
  let rows=[];try{const current=api()?.products?.();if(Array.isArray(current))rows=current}catch{}
  const result=new Map();
@@ -63,12 +63,17 @@ function refresh(){
 }
 function markSeen(){seen=true;try{sessionStorage.setItem(key,"1")}catch{}}
 function isSeen(){try{return seen||sessionStorage.getItem(key)==="1"}catch{return seen}}
-function closeNotice(){if(notice)notice.hidden=true;markSeen();if(noticeTimer)clearTimeout(noticeTimer);}
+function closeNotice(){if(notice)notice.hidden=true;markSeen();if(noticeTimer)clearTimeout(noticeTimer);if(noticeDismissTimer)clearTimeout(noticeDismissTimer);}
 function blocked(){return ["welcome-open","gh-popup-open","modal-open","cart-open","mobile-nav-open","mouneh-modal-open"].some(c=>document.body.classList.contains(c))||[...document.querySelectorAll('[aria-modal="true"]')].some(el=>!el.closest("[hidden]")&&el.getAttribute("aria-hidden")!=="true"&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");}
 function maybeNotice(){
- if(!notice||isSeen()||document.hidden)return;
- if(offers.size===0||blocked()){if(++noticeAttempts<18)noticeTimer=setTimeout(maybeNotice,2000);return;}
+ if(!notice||isSeen())return;
+ if(document.hidden||offers.size===0||blocked()){if(++noticeAttempts<23)noticeTimer=setTimeout(maybeNotice,2000);return;}
+ const photo=notice.querySelector("img"),n=offers.has(12)?12:[...offers.keys()][0];
+ if(photo&&n!==12)photo.src="/assets/festive-2026/gift-"+n+".webp";
  notice.hidden=false;markSeen();
+ // Give visitors time to read without taking over the page; do not dismiss during interaction.
+ const autoDismiss=()=>{if(notice.hidden)return;if(notice.matches(":hover")||notice.contains(document.activeElement)){noticeDismissTimer=setTimeout(autoDismiss,3000);return;}closeNotice();};
+ noticeDismissTimer=setTimeout(autoDismiss,18000);
 }
 function init(){
  refresh();
@@ -104,7 +109,11 @@ function init(){
  if(notice){
    notice.querySelector("[data-festive-dismiss]")?.addEventListener("click",closeNotice);
    notice.querySelector("[data-festive-notice-link]")?.addEventListener("click",closeNotice);
-   notice.hidden=true; // Announcements now live in the existing top bar.
+   notice.hidden=true;
+   noticeTimer=setTimeout(maybeNotice,4500);
+   // Never compete with navigation, cart, welcome or quick-view dialogs.
+   if("MutationObserver" in window){new MutationObserver(()=>{if(!notice.hidden&&blocked())closeNotice();}).observe(document.body,{attributes:true,attributeFilter:["class"]});}
+   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!notice.hidden)closeNotice();});
  }
  window.addEventListener("zwm:catalog-cache-updated",()=>setTimeout(refresh,0));
  window.addEventListener("zwm:cart-rendered",refresh);

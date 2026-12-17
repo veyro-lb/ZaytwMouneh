@@ -1667,3 +1667,29 @@ html body #mounehRewardsDrawer.is-open{visibility:visible;opacity:1;pointer-even
 #mounehRewardsDrawer .mr-more-rewards{padding:0 10px;border:1px solid #e0e3d9;border-radius:12px}
 #mounehRewardsDrawer .mr-auth-actions button{min-height:44px}
 @media(prefers-reduced-motion:reduce){html body #mounehRewardsDrawer{transition:none!important}}
+
+
+/* Readable mobile rewards wallet; keep the existing anchored panel and reward rules. */
+@media(max-width:760px){
+  #mounehRewardsDrawer .mr-wallet-hero{min-width:0;padding:12px!important;gap:10px}
+  #mounehRewardsDrawer .mr-wallet-title{min-width:0}
+  #mounehRewardsDrawer .mr-wallet-title h3{font-size:1rem!important;line-height:1.4;overflow-wrap:anywhere}
+  #mounehRewardsDrawer .mr-wallet-title p,#mounehRewardsDrawer .mr-wallet-kpis small{font-size:.76rem!important;line-height:1.4;overflow-wrap:anywhere}
+  #mounehRewardsDrawer .mr-wallet-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #mounehRewardsDrawer .mr-wallet-kpis>div{min-width:0;padding:10px!important}
+  #mounehRewardsDrawer .mr-wallet-kpis strong{font-size:1.05rem!important;line-height:1.4;overflow-wrap:anywhere}
+  #mounehRewardsDrawer .mr-reward-options{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  #mounehRewardsDrawer .mr-reward-options-copy small,#mounehRewardsDrawer .mr-reward-options-copy span{font-size:.76rem!important;line-height:1.45!important}
+  #mounehRewardsDrawer .mr-reward-values{max-width:none!important;justify-content:flex-start!important}
+  #mounehRewardsDrawer .mr-reward-values span{font-size:.74rem!important;min-height:30px!important}
+  #mounehRewardsDrawer .mr-reward-card{min-width:0;padding:11px!important}
+  #mounehRewardsDrawer .mr-reward-card>small,#mounehRewardsDrawer .mr-reward-step{font-size:.75rem!important;line-height:1.4!important;overflow-wrap:anywhere}
+  #mounehRewardsDrawer .mr-reward-card button{min-height:44px!important;font-size:.77rem!important;white-space:normal!important;line-height:1.35!important}
+  #mounehRewardsDrawer :is(.mr-auth,.mr-join,.mr-details) label{font-size:.82rem!important;line-height:1.45}
+  #mounehRewardsDrawer :is(.mr-auth,.mr-join,.mr-details) input:not([type="checkbox"]):not([type="radio"]),#mounehRewardsDrawer .mr-voucher-select select{font-size:16px!important;min-width:0;max-width:100%;box-sizing:border-box}
+  #mounehRewardsDrawer .mr-auth .mr-legal-toggle{font-size:.78rem!important;min-height:44px}
+  #mounehRewardsDrawer .mr-auth .mr-legal-links a{font-size:.75rem!important;min-height:44px}
+}
+@media(max-width:350px){
+  #mounehRewardsDrawer .mr-wallet-kpis,#mounehRewardsDrawer .mr-reward-grid{grid-template-columns:minmax(0,1fr)!important}
+}

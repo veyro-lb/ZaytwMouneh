@@ -1,0 +1,52 @@
+/* Arabic mobile content fit. No changes to header navigation, overlays' visibility or commerce logic. */
+@media(max-width:760px){
+  html[lang="ar"]{max-inline-size:100%;overflow-x:hidden;overscroll-behavior-x:none}
+  html[lang="ar"] body{max-inline-size:100%;overflow-x:clip;overscroll-behavior-x:none}
+  html[lang="ar"] body:not(.cart-open):not(.modal-open):not(.menu-open) main{min-inline-size:0;max-inline-size:100%;overflow-x:clip}
+  html[lang="ar"] main>section,html[lang="ar"] main>div{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+  html[lang="ar"] :is(main,footer) .shell{min-inline-size:0;max-inline-size:calc(100% - 24px);margin-inline:auto}
+  html[lang="ar"] main :is(.motion-reveal,.reveal):not([hidden]){opacity:1!important;translate:none!important;transform:none!important;transition:none!important}
+  html[lang="ar"] main :is(h1,h2,h3){letter-spacing:0;overflow-wrap:break-word;word-break:normal}
+  html[lang="ar"] main :is(p,label,small,button,a){overflow-wrap:break-word}
+  html[lang="ar"] main :is(.page-intro-copy,.section-heading,.commerce-card-head,.gift-v4-step-head,.account-section-title)>*{min-width:0}
+  html[lang="ar"] main :is(.product-grid,.category-grid,.category-quick-grid,.arrival-grid,.recipe-grid,.gift-preset-grid,.checkout-grid,.order-detail-grid,.account-layout,.account-grid){min-width:0;max-width:100%}
+  html[lang="ar"] main :is(.product-grid,.category-grid,.category-quick-grid,.arrival-grid,.recipe-grid,.gift-preset-grid,.checkout-grid,.order-detail-grid,.account-grid)>*{min-width:0;max-width:100%}
+  html[lang="ar"] main :is(input:not([type="radio"]):not([type="checkbox"]),select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+  html[lang="ar"] main :is(.money,.iq-price,.gh-pick-price,.zwm-festive-price,#giftBasketTotal,#summaryTotal,#orderTotal){direction:ltr;unicode-bidi:isolate}
+  html[lang="ar"] main :is(.iq-filters,.gh-picks-grid,.zwm-festive-grid,.sg-track,.category-strip){max-inline-size:100%;min-inline-size:0;overscroll-behavior-x:contain}
+  html[lang="ar"] main :is(.iq-filters,.gh-picks-grid,.zwm-festive-grid,.sg-track){direction:rtl;scroll-behavior:auto}
+  html[lang="ar"] main :is(.iq-filters,.gh-picks-grid,.zwm-festive-grid,.sg-track)>*{min-inline-size:0}
+  /* The photographic hero remains intact. Override legacy fixed geometry only for Arabic. */
+  html[lang="ar"] body[data-page="home"] #villageHero{inline-size:100%!important;max-inline-size:100%!important;min-height:0!important;height:auto!important;padding:0 0 18px!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .page-intro-grid{position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:20px 16px 0!important;direction:rtl!important;transform:none!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .page-intro-copy-wrap{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;align-items:stretch!important;text-align:start!important;direction:rtl!important;animation:none!important;opacity:1!important;translate:none!important}
+  html[lang="ar"] body[data-page="home"] #villageHero h1,
+  html[lang="ar"] body[data-page="home"] #villageHero h1 [data-hero-lang="ar"],
+  html[lang="ar"] body[data-page="home"] #villageHero h1 em{font-family:Amiri,"Noto Kufi Arabic",serif!important;font-size:clamp(30px,8.3vw,43px)!important;line-height:1.32!important;letter-spacing:0!important;text-align:start!important;width:auto!important;max-width:100%!important;white-space:normal!important;margin:0!important}
+  html[lang="ar"] body[data-page="home"] #villageHero h1{width:100%!important}
+  html[lang="ar"] body[data-page="home"] #villageHero h1::after{margin:5px 0 0 auto!important;height:10px!important;width:48%!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .eyebrow[data-hero-lang="ar"]{text-align:start!important;margin:0 0 8px!important;font-size:.72rem!important;line-height:1.65!important;letter-spacing:0!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .page-intro-copy[data-hero-lang="ar"]{width:100%!important;max-width:100%!important;margin:8px 0 0!important;padding:0!important;font-size:clamp(13px,3.8vw,17px)!important;line-height:1.75!important;text-align:start!important;white-space:normal!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .village-scene-space{height:clamp(94px,29vw,140px)!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .shop-intro-board{position:relative!important;inset:auto!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;animation:none!important;opacity:1!important;translate:none!important;direction:rtl!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .intro-category-chips{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .intro-category-chips a{min-width:0!important;gap:5px!important;padding:7px!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .intro-category-chips b[data-hero-lang="ar"]{font-size:clamp(12px,3.5vw,15px)!important;line-height:1.55!important;overflow-wrap:break-word!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .intro-category-chips a>span.intro-chip-icon{flex-basis:28px!important;width:28px!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .village-stat-icon{left:auto!important;right:9%!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .intro-stat-pair>div{padding:0 30px 0 0!important}
+  html[lang="ar"] body[data-page="home"] #villageHero .intro-stat-pair>div+div{border-left:0!important;border-right:1px solid #bd9322!important}
+  html[lang="ar"] #instant-shop .iq-inner{min-width:0;width:calc(100% - 24px)!important;max-width:100%;margin-inline:auto}
+  html[lang="ar"] #instant-shop .iq-heading{min-width:0;text-align:start}
+  html[lang="ar"] #instant-shop h2{font-family:Amiri,"Noto Kufi Arabic",serif;font-size:clamp(29px,8vw,38px);line-height:1.4;letter-spacing:0}
+  html[lang="ar"] #instant-shop .iq-name{line-height:1.65;min-height:3.3em}
+  html[lang="ar"] #instant-shop .iq-filter{flex:0 0 auto}
+  html[lang="ar"] #instant-shop :is(.iq-add,.iq-review,.iq-checkout){line-height:1.55;white-space:normal}
+  html[lang="ar"] body[data-page="shop"] #productGrid .product-name{line-height:1.55!important;min-height:3.1em!important;overflow-wrap:break-word}
+  html[lang="ar"] body[data-page="shop"] #productGrid .add-button{line-height:1.6!important}
+  html[lang="ar"] body[data-page="shop"] .catalog-toolbar>*{min-width:0;max-width:100%}
+  html[lang="ar"] .zwm-festive-card h3{min-width:0;max-width:100%;line-height:1.6;overflow-wrap:break-word}
+  html[lang="ar"] .zwm-festive-add{min-height:44px;white-space:normal;line-height:1.5}
+  html[lang="ar"] main :is(.commerce-card,.account-card,.gift-v4-card,.c6-product-card){min-width:0;max-width:100%;box-sizing:border-box}
+  html[lang="ar"] main :is(.checkout-fields,.gift-v4-form-grid,.account-form)>*{min-width:0;max-width:100%}
+}

@@ -588,23 +588,25 @@
   function firstOrderOffer(){
     if(state.dashboard?.orders?.length||state.bonusStatus?.first_order?.claimed===true)return "";
     if(state.session&&(!state.dashboard||!Array.isArray(state.dashboard.orders)))return "";
-    const title=tr("Your first order, our little thank-you.","أول طلب إلك… وهديّته علينا.","Votre première commande, notre petit merci.");
-    const body=tr("Earn 20 bonus points on your first eligible paid and delivered website order. Join before ordering.","خُد 20 نقطة مكافأة على أول طلب مؤهل من الموقع بعد الدفع والتسليم. انضم قبل الطلب.","Gagnez 20 points bonus sur votre première commande éligible, payée et livrée. Inscrivez-vous avant de commander.");
+    const title=tr("Bonus points on your first order","نقاط مكافأة على أول طلب","Points bonus sur votre première commande");
+    const body=tr("Join before ordering. Get 20 extra points after your first eligible website order is paid and delivered.","انضم قبل الطلب. احصل على 20 نقطة إضافية بعد دفع وتسليم أول طلب مؤهل من الموقع.","Inscrivez-vous avant de commander. Recevez 20 points supplémentaires après le paiement et la livraison de votre première commande éligible.");
     const terms=tr("Once per customer, phone and email. Cancelled or refunded orders do not qualify.","مرة واحدة لكل عميل ورقم هاتف وبريد إلكتروني. الطلبات الملغاة أو المستردة لا تتأهل.","Une fois par client, téléphone et e-mail. Les commandes annulées ou remboursées sont exclues.");
     return '<section class="mr-first-order-offer"><div class="mr-first-order-top"><strong dir="ltr">+20 🌿</strong><b>'+esc(title)+'</b></div><p>'+esc(body)+'</p><details><summary>'+esc(tr("Offer details","تفاصيل العرض","Détails de l’offre"))+'</summary><p>'+esc(terms)+'</p></details></section>';
   }
   function publicView(){
-    return '<div class="mr-hero">'+
-      '<div class="mr-hero-mark">🌿</div>'+
-      '<p>'+tr("Mouneh Rewards","مكافآت المونة")+'</p>'+
-      '<h2>'+tr("Your pantry gives back.","مونتك بتردّلك الجميل.")+'</h2>'+
-      '<span>'+tr("Earn points on paid, delivered orders, unlock rewards, referrals and member-only boosts.","اجمع نقاط على الطلبات المدفوعة والمسلّمة وافتح مكافآت وإحالات ومضاعفات خاصة بالأعضاء.")+'</span>'+
-      '<div class="mr-rule"><strong>$1 = 1 🌿</strong><small>'+tr("Base earning rate · points confirm after delivery + payment","المعدل الأساسي · تُعتمد النقاط بعد تأكيد التسليم واستلام الدفع")+'</small></div>'+
-      '<div class="mr-wallet-preview"><span>◫</span><div><strong>'+tr("Mouneh Points Wallet","محفظة نقاط المونة")+'</strong><small>'+tr("Your redeemed vouchers stay together here until you use them.","تجتمع قسائمك المستبدلة هنا حتى تستخدمها.")+'</small></div></div>'+
-    "</div>"+
-    firstOrderOffer()+
-    '<div class="mr-auth-actions"><button class="mr-primary" type="button" data-mr-auth="signup">'+tr("Join Mouneh Rewards","انضم إلى مكافآت المونة")+'</button><button type="button" data-mr-auth="signin">'+tr("I already have an account","لدي حساب")+"</button></div>"+
-    '<details class="mr-more-rewards"><summary>'+tr("Explore rewards and benefits","اكتشف المكافآت والمزايا","Découvrir les récompenses et avantages")+'</summary>'+rewardOptionsSummary()+rewardCards(true)+'<div class="mr-benefits"><span>+10 '+tr("welcome points","نقاط ترحيبية")+'</span><span>+50 '+tr("when a referred friend qualifies","عند تأهل صديق مُحال")+"</span></div></details>";
+    const rows=activeRewards();
+    const preview=rows.length?'<div class="mr-intro-rewards">'+rows.slice(0,3).map(r=>'<div class="mr-intro-reward"><strong>'+money(r.value)+' '+tr("off","خصم","de remise")+'</strong><span>'+esc(r.points)+' '+tr("points","نقطة","points")+'</span><small>'+tr("Min. order ","حد أدنى ","Commande min. ")+money(r.minimum)+'</small></div>').join("")+'</div>':'<p class="mr-intro-note">'+tr("Reward amounts will appear when the catalogue is available.","تظهر قيم المكافآت عند توفر قائمة المكافآت.","Les montants s’afficheront lorsque les récompenses seront disponibles.")+'</p>';
+    return '<section class="mr-intro" data-no-fr>'+
+      '<div class="mr-intro-heading"><h2>'+tr("Shop, earn & save.","تسوّق، اجمع نقاط ووفّر.","Achetez, cumulez et économisez.")+'</h2><p>'+tr("Turn your Mouneh Points into discounts on future orders.","حوّل نقاط المونة إلى خصومات على طلباتك القادمة.","Transformez vos points Mouneh en réductions sur vos prochaines commandes.")+'</p></div>'+
+      firstOrderOffer()+
+      '<div class="mr-intro-how"><h3>'+tr("How it works","كيف بتشتغل؟","Comment ça marche ?")+'</h3><div class="mr-intro-steps">'+
+      '<div><b>1</b><strong>'+tr("Join","انضم","Inscrivez-vous")+'</strong><small>'+tr("Create your free account","أنشئ حسابك مجاناً","Créez votre compte gratuit")+'</small></div>'+
+      '<div><b>2</b><strong>'+tr("Earn","اجمع","Cumulez")+'</strong><small>'+tr("$1 = 1 point*","كل $1 = نقطة*","1 $ = 1 point*")+'</small></div>'+
+      '<div><b>3</b><strong>'+tr("Save","وفّر","Économisez")+'</strong><small>'+tr("Redeem for discounts","استبدل النقاط بخصومات","Échangez contre des réductions")+'</small></div></div>'+
+      '<p class="mr-intro-note">'+tr("*Base rate on eligible paid and delivered orders.","*المعدل الأساسي على الطلبات المؤهلة المدفوعة والمسلّمة.","*Taux de base sur les commandes éligibles, payées et livrées.")+'</p></div>'+
+      '<div class="mr-intro-discounts"><h3>'+tr("Your next discounts","خصوماتك القادمة","Vos prochaines réductions")+'</h3>'+preview+'</div>'+
+      '<div class="mr-intro-actions"><button class="mr-primary" type="button" data-mr-auth="signup">'+tr("Create free account & start earning","أنشئ حسابك وابدأ بتجميع النقاط","Créer un compte gratuit")+'</button><button type="button" data-mr-auth="signin">'+tr("Sign in to save your points","سجّل الدخول لحفظ نقاطك","Connectez-vous pour conserver vos points")+'</button></div>'+
+      '<details class="mr-intro-details"><summary>'+tr("See all reward levels & benefits","كل مستويات المكافآت والمزايا","Tous les niveaux et avantages")+'</summary>'+rewardCards(true)+'<div class="mr-benefits"><span>+10 '+tr("welcome points","نقاط ترحيبية","points de bienvenue")+'</span><span>+50 '+tr("when a referred friend qualifies","عند تأهل صديق مُحال","lorsqu’un ami parrainé est éligible")+'</span></div><a data-mr-legal-link="terms" href="/terms?rev=20261004-legal7#terms-rewards">'+tr("Rewards terms","شروط المكافآت","Conditions des récompenses")+'</a></details></section>';
   }
 
   function googleButton(){
@@ -794,7 +796,7 @@
     if(!panel?.classList.contains("is-open"))return;
     const btn=$("mounehRewardsButton"),header=document.querySelector(".site-header");
     const b=btn?.getBoundingClientRect(),h=header?.getBoundingClientRect();
-    const width=Math.min(390,Math.max(0,window.innerWidth-24));
+    const width=Math.min(440,Math.max(0,window.innerWidth-24));
     const anchor=b&&b.width>0&&b.height>0?b:null;
     const top=Math.max(8,Math.min(Math.max(anchor?.bottom||0,h?.bottom||0)+10,window.innerHeight-100));
     const left=Math.max(12,Math.min(window.innerWidth-width-12,anchor?(ar()?anchor.left:anchor.right-width):(ar()?12:window.innerWidth-width-12)));
@@ -818,7 +820,7 @@
     if(open){
       positionPointsPanel();
       $("mounehRewardsClose")?.focus({preventScroll:true});
-      state.loading=true;render();
+      state.loading=!!(state.session||readSession())&&!state.dashboard;render();
       Promise.all([loadPublic(),loadAuthSettings(),validSession().then(async()=>{if(state.session)await getAuthUser();await loadDashboard();await ensureMemberFromAuth();})]).catch(()=>{}).finally(()=>{state.loading=false;render();renderCheckout()});
     }
   }
@@ -1169,7 +1171,8 @@
   }
   function goToCanonicalAccountAuth(mode){
     const next=mode==="signup"?"signup":"signin";
-    location.assign("/account?auth="+next+"#"+next);
+    const prefix=locale()==="ar"?"/ar":locale()==="fr"?"/fr":"";
+    location.assign(prefix+"/account?auth="+next+"#"+next);
   }
   function openSignIn(){goToCanonicalAccountAuth("signin")}
   function openSignUp(){goToCanonicalAccountAuth("signup")}

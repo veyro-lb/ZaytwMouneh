@@ -591,39 +591,20 @@
   function ensureFreshLegalPage(){
     const page=document.body?.dataset?.page;
     if(page!=="terms"&&page!=="privacy")return;
-    const legalRelease=document.body?.dataset?.legalRelease||"";
-    if(legalRelease&&legalRelease!=="20261004-legal7"){
-      location.replace(page==="terms"?"/terms-and-rewards.html?rev=20261004-legal7#terms-rewards":"/privacy-and-data.html?rev=20261004-legal7#privacy-rewards");
-      return;
-    }
     const current=new URL(location.href);
-    const rev=current.searchParams.get("rev");
-    if(page==="terms"){
-      const rewards=document.getElementById("terms-rewards");
-      const complete=!!(rewards&&rewards.querySelector(".legal-rule-grid")&&rewards.querySelector(".legal-reward-table"));
-      if(!complete){
-        if(rev!=="20261004-legal7"){
-          location.replace("/terms-and-rewards.html?rev=20261004-legal7#terms-rewards");
-          return;
-        }
-        current.searchParams.set("fresh",Date.now().toString(36));
-        location.replace(current.pathname+"?"+current.searchParams.toString()+"#terms-rewards");
-        return;
-      }
-    }
-    if(page==="privacy"){
-      const rewards=document.getElementById("privacy-rewards");
-      const complete=!!(rewards&&rewards.querySelector(".legal-data-table"));
-      if(!complete){
-        if(rev!=="20261004-legal7"){
-          location.replace("/privacy-and-data.html?rev=20261004-legal7#privacy-rewards");
-          return;
-        }
-        current.searchParams.set("fresh",Date.now().toString(36));
-        location.replace(current.pathname+"?"+current.searchParams.toString()+"#privacy-rewards");
-        return;
-      }
-    }
+    const release="20261004-legal7";
+    if(current.searchParams.get("rev")===release)return;
+    const rewards=document.getElementById(page+"-rewards");
+    const complete=page==="terms"
+      ? rewards?.querySelector(".legal-rule-grid")&&rewards.querySelector(".legal-reward-table")
+      : rewards?.querySelector(".legal-data-table");
+    const version=document.body.dataset.legalRelease;
+    if(complete&&(!version||version===release))return;
+    // Retry the canonical page once, preserving locale and incoming parameters.
+    current.pathname=(current.pathname.match(/^\/(ar|fr)(?=\/|$)/)?.[0]||"")+"/"+page;
+    current.searchParams.set("rev",release);
+    if(!current.hash)current.hash=page+"-rewards";
+    location.replace(current.href);
   }
 
   function ensureMobileMenuTools(panel){
@@ -635,7 +616,7 @@
       tools.setAttribute("data-mobile-menu-tools","");
       tools.setAttribute("aria-label","Quick account and site actions");
       tools.innerHTML=
-        '<a class="mobile-menu-tool mobile-menu-search" data-mobile-menu-search href="shop.html#shop"><span class="mobile-menu-tool-icon" aria-hidden="true">⌕</span><span class="mobile-menu-tool-copy"><strong></strong><small></small></span></a>'+
+        '<a class="mobile-menu-tool mobile-menu-search" data-mobile-menu-search href="'+(location.pathname.match(/^\/(ar|fr)(?=\/|$)/)?.[0]||"")+'/shop#shop"><span class="mobile-menu-tool-icon" aria-hidden="true">⌕</span><span class="mobile-menu-tool-copy"><strong></strong><small></small></span></a>'+
         '<a class="mobile-menu-tool mobile-menu-account" data-mobile-menu-account href="/account?auth=signin#signin"><span class="mobile-menu-tool-icon" aria-hidden="true">●</span><span class="mobile-menu-tool-copy"><strong></strong><small></small></span></a>'+
         '<button type="button" class="mobile-menu-tool mobile-menu-points" data-mobile-menu-points><span class="mobile-menu-tool-icon" aria-hidden="true">🌿</span><span class="mobile-menu-tool-copy"><strong></strong><small></small></span><b data-mobile-points-balance>—</b></button>'+
         '<div class="mobile-menu-language" data-mobile-menu-language><span class="mobile-menu-language-copy"><strong></strong><small></small></span><div class="mobile-menu-language-buttons"><button type="button" data-mobile-lang="en">EN</button><button type="button" data-mobile-lang="ar">عربي</button><button type="button" data-mobile-lang="fr">FR</button></div></div>';

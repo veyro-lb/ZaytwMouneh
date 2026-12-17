@@ -25,6 +25,52 @@
   <script src="/storefront-release.js?v=20261010-mobile-rtl-nav1" defer></script>
   <link rel="stylesheet" href="/ui-copy-polish-v1.css?v=20261022-storefrontfix1">
   <link rel="stylesheet" href="/mobile-header-brand-v1.css?v=20261010-launchreview3">
+  <style id="mobile-checkout-clarity-v1">
+    @media(max-width:620px){
+      body[data-page="checkout"] .commerce-shell{width:calc(100% - 24px);max-width:480px}
+      body[data-page="checkout"] .commerce-page{padding-top:6px}
+      body[data-page="checkout"] .commerce-intro{padding:14px 2px 15px}
+      body[data-page="checkout"] .commerce-intro h1{font-size:2.25rem;line-height:1.13}
+      body[data-page="checkout"] .commerce-intro p:not(.commerce-eyebrow){font-size:.86rem;line-height:1.55;margin:7px 0 0}
+      body[data-page="checkout"] .checkout-grid,body[data-page="checkout"] .checkout-stack{min-width:0;gap:12px}
+      body[data-page="checkout"] .commerce-card{min-width:0;padding:15px;border-radius:16px;box-shadow:0 3px 14px rgba(39,66,47,.045)}
+      body[data-page="checkout"] .commerce-card-head{margin-bottom:12px;gap:9px}
+      body[data-page="checkout"] .commerce-card-head h2{font-size:1.06rem;line-height:1.4;overflow-wrap:anywhere}
+      body[data-page="checkout"] .commerce-card-head p{font-size:.79rem;line-height:1.5}
+      body[data-page="checkout"] .checkout-fields{gap:11px}
+      body[data-page="checkout"] .checkout-fields label,body[data-page="checkout"] .commerce-field{font-size:.84rem;line-height:1.45;min-width:0}
+      body[data-page="checkout"] .checkout-fields :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){min-width:0;max-width:100%;box-sizing:border-box;font-size:16px}
+      body[data-page="checkout"] .checkout-fields textarea{min-height:64px}
+      body[data-page="checkout"] .checkout-help{font-size:.77rem;line-height:1.5}
+      body[data-page="checkout"] .checkout-identity{padding:10px;margin-bottom:12px;min-width:0;overflow-wrap:anywhere}
+      body[data-page="checkout"] .reward-guest{flex-wrap:wrap;align-items:center}
+      body[data-page="checkout"] .checkout-summary{position:static}
+      body[data-page="checkout"] .summary-items{max-height:none;overflow:visible;padding-inline-end:0}
+      body[data-page="checkout"] .summary-item{min-width:0;gap:8px}
+      body[data-page="checkout"] .summary-item strong{overflow-wrap:anywhere}
+      body[data-page="checkout"] .summary-line{font-size:.88rem;gap:8px}
+      body[data-page="checkout"] .summary-line.is-total strong{white-space:nowrap}
+      body[data-page="checkout"] .place-order{min-height:54px;font-size:1rem;margin-top:12px}
+      body[data-page="checkout"] .checkout-status:empty{min-height:0;margin:0}
+      body[data-page="checkout"] .legal-check-toggle{min-height:44px;align-items:start;font-size:.83rem}
+      body[data-page="checkout"] .legal-check-toggle input,body[data-page="checkout"] .checkout-whatsapp-optin input{width:20px;height:20px;accent-color:var(--commerce-green)}
+      body[data-page="checkout"] .commerce-header-actions a[href*="open=cart"]{display:inline-flex;min-height:44px;padding:0 10px;font-size:.79rem;white-space:normal;text-align:center}
+      body[data-page="checkout"] .commerce-header-actions .is-primary{min-height:44px;padding:0 10px;font-size:.79rem;white-space:normal;text-align:center}
+      body[data-page="checkout"] .commerce-header-actions .commerce-lang:not(:has(button:not([hidden]))){display:none}
+      body[data-page="checkout"] .checkout-optional summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px;padding:6px 0;color:var(--commerce-green);font-size:.85rem;font-weight:800;cursor:pointer;list-style:none}
+      body[data-page="checkout"] .checkout-optional summary::-webkit-details-marker{display:none}
+      body[data-page="checkout"] .checkout-optional summary::after{content:"+";font-size:1.2rem;line-height:1}
+      body[data-page="checkout"] .checkout-optional[open] summary::after{content:"−"}
+      body[data-page="checkout"] .checkout-optional[open]>.checkout-fields{padding-top:7px}
+      body[data-page="checkout"] .checkout-optional summary:focus-visible{outline:2px solid var(--commerce-green);outline-offset:3px;border-radius:5px}
+      body[data-page="checkout"] .checkout-optional .checkout-fields{min-width:0}
+      body[data-page="checkout"] .checkout-optional-note .commerce-card-head{margin-bottom:0}
+      body[data-page="checkout"] .checkout-optional-note .checkout-optional[open]{margin-top:6px}
+    }
+    @media(min-width:621px){
+      body[data-page="checkout"] .checkout-optional>summary{display:none}
+    }
+  </style>
 </head>
 <body data-page="checkout">
   <header class="commerce-header">
@@ -72,9 +118,14 @@
               </label>
               <label><span data-i18n="street">Street / Neighborhood</span><input id="checkoutStreet" maxlength="250" autocomplete="address-line1" required></label>
               <label><span data-i18n="building">Building / Residence</span><input id="checkoutBuilding" maxlength="160" autocomplete="address-line2" required></label>
+              <details class="checkout-optional full" open>
+                <summary><span class="checkout-optional-address-label">Additional address details (optional)</span></summary>
+                <div class="checkout-fields">
               <label><span data-i18n="floor">Floor / Apartment</span><input id="checkoutFloor" maxlength="120" autocomplete="address-line3"></label>
               <label><span data-i18n="landmark">Nearby landmark</span><input id="checkoutLandmark" maxlength="220"></label>
               <label class="full"><span data-i18n="instructions">Delivery instructions</span><textarea id="checkoutInstructions" rows="2" maxlength="500" placeholder="Call when downstairs, blue gate…"></textarea></label>
+                </div>
+              </details>
               <label class="full" id="saveAddressWrap" hidden><span><input id="saveAddress" type="checkbox"> <span data-i18n="saveAddress">Save this address to my account</span></span></label>
             </div>
           </section>
@@ -89,9 +140,9 @@
               <label class="payment-choice" id="paymentWhishChoice" hidden><input type="radio" id="paymentWhish" name="checkoutPayment" value="whish" disabled><span class="payment-brand payment-brand-whish" aria-hidden="true"><span class="payment-brand-fallback">Whish</span><img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/Logo_Whish_Money_%28Lebanon%29.png" width="68" height="44" alt="" referrerpolicy="no-referrer" onerror="this.hidden=true"></span><span class="payment-copy"><strong data-i18n="whish">Whish Money</strong><small data-i18n="whishHelp">We will share payment instructions after confirming your final total.</small></span></label>
             </fieldset>
           </section>
-          <section class="commerce-card">
+          <section class="commerce-card checkout-optional-note">
             <div class="commerce-card-head"><div><h2 data-i18n="notesTitle">Order note</h2><p data-i18n="notesHelp">Optional — tell us anything useful for this delivery.</p></div><span class="commerce-step">5</span></div>
-            <div class="checkout-fields"><label class="full"><span data-i18n="notes">Anything we should know?</span><textarea id="checkoutNotes" rows="3" maxlength="800"></textarea></label></div>
+            <details class="checkout-optional" open><summary><span class="checkout-optional-note-label">Add a note (optional)</span></summary><div class="checkout-fields"><label class="full"><span data-i18n="notes">Anything we should know?</span><textarea id="checkoutNotes" rows="3" maxlength="800"></textarea></label></div></details>
           </section>
           <section class="commerce-card">
             <div class="commerce-card-head"><div><h2 data-i18n="reviewTitle">Review & place order</h2><p data-i18n="reviewHelp">Prices, availability and the final total are rechecked before the order is created.</p></div><span class="commerce-step">6</span></div>
@@ -142,5 +193,16 @@
   <script src="site-runtime-v9.js?v=20261010-launchreview2&amp;analytics=20261216-quality1" data-zwm-site-runtime="1"></script>
 
   <script src="/checkout.js?v=20261216-whish1"></script>
+  <script id="mobile-checkout-optional-v1">
+  (function(){
+    var mq=window.matchMedia("(max-width:620px)");
+    var fields=Array.from(document.querySelectorAll(".checkout-optional"));
+    function adapt(){fields.forEach(function(d){d.open=!mq.matches||Array.from(d.querySelectorAll("input,textarea")).some(function(el){return el.value.trim()});});}
+    function labels(){var l=document.documentElement.lang;var labels=l==="ar"?["تفاصيل إضافية للعنوان (اختياري)","أضف ملاحظة (اختياري)"]:l==="fr"?["Précisions sur l’adresse (facultatif)","Ajouter une note (facultatif)"]:["Additional address details (optional)","Add a note (optional)"];document.querySelector(".checkout-optional-address-label").textContent=labels[0];document.querySelector(".checkout-optional-note-label").textContent=labels[1];}
+    adapt();labels();
+    if(mq.addEventListener)mq.addEventListener("change",adapt);else if(mq.addListener)mq.addListener(adapt);
+    new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+  })();
+  </script>
 </body>
 </html>

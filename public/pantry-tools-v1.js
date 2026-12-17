@@ -42,7 +42,14 @@
  function renderTaste(){
   if(!mount)return;
   const c=t(),area=mount.querySelector('[data-pt-tastes]');
+  updateHomeFilterLabel();
   area.innerHTML=['all','spicy','sweet','tangy','crunchy'].map(key=>'<button type="button" data-pt-taste="'+key+'" aria-pressed="'+(taste===key)+'">'+esc(c[key])+'</button>').join('');
+ }
+ function updateHomeFilterLabel(){
+  const label=mount?.querySelector('[data-pt-home-label]');
+  if(!label)return;
+  const l=lang(),c=t(),title=l==='ar'?'الميزانية والنكهة':l==='fr'?'Budget et saveurs':'Budget & taste';
+  label.textContent=title+(taste==='all'?'':' · '+c[taste]);
  }
  function renderPreview(){
   if(!mount)return;
@@ -59,6 +66,7 @@
  function render(){
   if(!mount)return;
   const c=t();lastLocale=lang();mount.dir=lang()==='ar'?'rtl':'ltr';
+  if(mount.querySelector('[data-pt-home-label]'))mount.setAttribute('aria-label',lang()==='ar'?'فلاتر الميزانية والنكهة':lang()==='fr'?'Filtres de budget et de saveurs':'Budget and taste filters');
   mount.querySelector('[data-pt-title]').textContent=c.title;
   mount.querySelector('[data-pt-intro]').textContent=c.intro;
   mount.querySelector('[data-pt-budget-label]').textContent=c.budget;
@@ -78,13 +86,19 @@
   const host=document.createElement('section');host.className='pantry-tools';host.setAttribute('aria-labelledby','pantryToolsTitle');
   host.innerHTML='<details class="pt-budget"><summary><span data-pt-budget-label></span><span aria-hidden="true">$15 / $25 / $50 ＋</span></summary><div class="pt-budget-body"><h3 id="pantryToolsTitle" data-pt-title></h3><p data-pt-intro></p><div class="pt-options" role="group" data-pt-budgets><button type="button" data-pt-budget="15">$15</button><button type="button" data-pt-budget="25">$25</button><button type="button" data-pt-budget="50">$50</button></div><h4 data-pt-preview-label></h4><ul class="pt-items" data-pt-items></ul><div class="pt-totals"><strong data-pt-total></strong><span data-pt-left></span></div><p class="pt-note" data-pt-delivery></p><div class="pt-actions"><button type="button" data-pt-add></button><button type="button" data-pt-another></button><button type="button" data-pt-review></button></div><p class="pt-status" role="status" data-pt-status></p></div></details><div class="pt-taste"><strong data-pt-taste-label></strong><div class="pt-options" data-pt-tastes role="group"></div><p class="pt-note" data-pt-hint></p></div>';
   const extraFilters=document.getElementById('catalogExtraFilters');
-  if(home)home.before(host);
+  if(home){
+   const panel=document.createElement('details');panel.className='pt-home-disclosure';
+   const summary=document.createElement('summary');summary.innerHTML='<span data-pt-home-label>Budget &amp; taste</span><span class="pt-home-chevron" aria-hidden="true"></span>';
+   panel.append(summary);while(host.firstChild)panel.append(host.firstChild);host.append(panel);
+   host.removeAttribute('aria-labelledby');host.setAttribute('aria-label','Budget and taste filters');
+   home.after(host);
+  }
   else if(extraFilters)extraFilters.append(host);
   else shop.after(host);
   mount=host;
   host.addEventListener('click',e=>{
    const tasteBtn=e.target.closest('[data-pt-taste]');
-   if(tasteBtn){taste=tasteBtn.dataset.ptTaste;host.querySelectorAll('[data-pt-taste]').forEach(b=>b.setAttribute('aria-pressed',String(b===tasteBtn)));window.renderProducts?.();document.dispatchEvent(new Event('zwm:tastechange'));return}
+   if(tasteBtn){taste=tasteBtn.dataset.ptTaste;updateHomeFilterLabel();host.querySelectorAll('[data-pt-taste]').forEach(b=>b.setAttribute('aria-pressed',String(b===tasteBtn)));window.renderProducts?.();document.dispatchEvent(new Event('zwm:tastechange'));return}
    const budgetBtn=e.target.closest('[data-pt-budget]');
    if(budgetBtn){budget=Number(budgetBtn.dataset.ptBudget);rotation=0;suggest();render();host.querySelector('[data-pt-status]').textContent='';return}
    const remove=e.target.closest('[data-pt-remove]');

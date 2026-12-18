@@ -54,6 +54,28 @@ async function scenario(stalled){
     assert.equal(d.getElementById('checkoutName').getAttribute('aria-invalid'),'true','retry must retain working validation');
     assert.equal(submissions,0);
     assert(w.localStorage.getItem('zwm-cart-v5'),'loading failures must preserve the cart');
+    const edit=action=>d.querySelector('[data-checkout-edit="'+action+'"]');
+    const saved=()=>JSON.parse(w.localStorage.getItem('zwm-cart-v5'));
+    const originalSet=w.Storage.prototype.setItem;
+    d.getElementById('checkoutName').value='Test customer';
+    edit('plus').click();
+    assert.equal(saved().oil.qty,2);
+    assert.equal(d.getElementById('summarySubtotal').textContent,'$24.00');
+    assert.match(d.getElementById('checkoutRewards').textContent,/24/);
+    assert.equal(d.getElementById('checkoutName').value,'Test customer');
+    w.Storage.prototype.setItem=function(){throw new Error('storage blocked')};
+    edit('minus').click();edit('remove').click();
+    assert.equal(saved().oil.qty,2);
+    assert.equal(d.getElementById('summarySubtotal').textContent,'$24.00');
+    w.Storage.prototype.setItem=originalSet;
+    edit('minus').click();assert.equal(saved().oil.qty,1);
+    assert.equal(edit('minus').disabled,true);
+    edit('remove').click();
+    assert.deepEqual(saved(),{});
+    assert.equal(d.getElementById('nativeCheckoutForm').hidden,true);
+    assert.equal(d.getElementById('checkoutEmpty').hidden,false);
+    assert.equal(d.getElementById('placeOrderButton').disabled,true);
+    assert.equal(submissions,0);
   }finally{w.close()}
 }
 (async()=>{await scenario('catalogue');await scenario('auth');await scenario('areas');console.log('Checkout loading regression passed: early submit blocked, stalled requests aborted, catalogue retry recovered, area timeout settled, guest checkout and cart preserved.')})().catch(error=>{console.error(error);process.exitCode=1});

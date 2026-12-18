@@ -1583,6 +1583,48 @@
     return {data:rows,error:null,seq,epoch};
   }
 
+
+  let shippingLoadSequence=0;
+  async function loadInternationalShipping(){
+    const panel=$("internationalShippingPanel"),list=$("internationalShippingList"),status=$("internationalShippingStatus"),heading=$("internationalShippingHeading");
+    if(!panel||!list||!status||!state.client)return;
+    const ar=state.lang==="ar",seq=++shippingLoadSequence,epoch=state.orderSyncEpoch,client=state.client;
+    const tr=(en,arabic)=>ar?arabic:en;
+    heading.textContent=tr("International shipping requests","طلبات الشحن الدولي");
+    $("internationalShippingRefresh").textContent=tr("Refresh requests","تحديث الطلبات");
+    status.textContent=tr("Loading requests…","جارٍ تحميل الطلبات…");
+    list.replaceChildren();
+    try{
+      const result=await client.from("international_shipping_requests").select("*").order("created_at",{ascending:false}).limit(100);
+      if(seq!==shippingLoadSequence||epoch!==state.orderSyncEpoch||client!==state.client)return;
+      if(result.error)throw result.error;
+      const rows=result.data||[];
+      heading.textContent=tr("International shipping requests","طلبات الشحن الدولي")+" ("+rows.filter(r=>r.status==="pending").length+")";
+      status.textContent=rows.length?tr("Latest 100 requests. All prices are customer estimates; verify before confirming.","آخر ١٠٠ طلب. الأسعار تقديرية ويجب التحقق منها قبل التأكيد."):tr("No requests yet.","لا توجد طلبات بعد.");
+      const add=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=String(value??"");parent.appendChild(el);return el};
+      for(const r of rows){
+        const card=document.createElement("div");card.style.cssText="border-top:1px solid currentColor;padding:12px 0;overflow-wrap:anywhere";
+        let country=r.country;try{country=new Intl.DisplayNames([ar?"ar":"en"],{type:"region"}).of(r.country)}catch{}
+        add(card,"strong",r.customer_name+" · "+country+" · "+tr({pending:"Pending",contacted:"Contacted",closed:"Closed"}[r.status]||r.status,{pending:"قيد الانتظار",contacted:"تم التواصل",closed:"مغلق"}[r.status]||r.status));
+        add(card,"p",new Date(r.created_at).toLocaleString()+" · "+r.customer_phone+(r.customer_email?" · "+r.customer_email:""));
+        const items=Array.isArray(r.items)?r.items:[];
+        const ul=document.createElement("ul");for(const item of items)add(ul,"li",String(item?.name||item?.product_id||"")+" · "+String(item?.size||item?.variant_id||"")+" × "+String(item?.quantity||""));card.appendChild(ul);
+        add(card,"p",tr("Estimated product subtotal: ","المجموع التقديري للمنتجات: ")+"$"+Number(r.estimated_subtotal).toFixed(2));
+        if(r.notes)add(card,"p",r.notes);
+        if(/^\+[1-9][0-9]{6,14}$/.test(r.customer_phone)){
+          const link=add(card,"a",tr("Contact on WhatsApp","تواصل عبر واتساب"));link.href="https://wa.me/"+r.customer_phone.slice(1);link.target="_blank";link.rel="noopener noreferrer";
+        }
+        for(const next of ["pending","contacted","closed"]){
+          if(next===r.status)continue;
+          const btn=add(card,"button",tr({pending:"Reopen",contacted:"Mark contacted",closed:"Close request"}[next],{pending:"إعادة فتح",contacted:"تم التواصل",closed:"إغلاق الطلب"}[next]));
+          btn.type="button";btn.className="button-small";btn.style.marginInlineStart="8px";
+          btn.addEventListener("click",async()=>{btn.disabled=true;try{const res=await client.from("international_shipping_requests").update({status:next}).eq("request_id",r.request_id).select("request_id").single();if(res.error||!res.data)throw Error("Update failed");if(client===state.client&&epoch===state.orderSyncEpoch)await loadInternationalShipping()}catch{if(client===state.client&&epoch===state.orderSyncEpoch){status.textContent=tr("Could not save status. Retry.","تعذّر حفظ الحالة. حاول مجدداً.");btn.disabled=false}}});
+        }
+        list.appendChild(card);
+      }
+    }catch{if(seq===shippingLoadSequence&&epoch===state.orderSyncEpoch&&client===state.client)status.textContent=tr("Could not load requests. Retry.","تعذّر تحميل الطلبات. حاول مجدداً.")}
+  }
+
   async function refreshAll() {
     const epoch=state.orderSyncEpoch;
     const since = new Date(Date.now() - 90*86400000).toISOString();
@@ -1625,6 +1667,7 @@
     if(!backupsRes.error)state.backups = backupsRes.data || [];
     rebuildProducts();
     renderEverything();
+    loadInternationalShipping();
     if(previousOrders&&state.selectedOrderReference){const ref=state.selectedOrderReference;const before=previousOrders.find(o=>o.reference===ref),after=state.orders.find(o=>o.reference===ref);if(!after)closeOrderDetails();else if(JSON.stringify(before)!==JSON.stringify(after)){const draft=$("orderPrivateNote")?.value;const dirty=draft!==undefined&&draft!==(before?.private_notes||state.notes?.get?.(`order:${ref}`)?.note||"");openOrderDetails(ref,true);if(dirty&&$("orderPrivateNote"))$("orderPrivateNote").value=draft;}}
     if(Object.values(state.loadErrors).every(error=>!error))state.workspaceSyncAt=Date.now();
     showSyncStatus();
@@ -4612,6 +4655,8 @@
   }
 
   function bindStaticUi() {
+    $("internationalShippingRefresh")?.addEventListener("click",loadInternationalShipping);
+    $("internationalShippingPanel")?.addEventListener("toggle",()=>{if($("internationalShippingPanel").open)loadInternationalShipping()});
     bindCriticalActions();
     document.addEventListener("click",e=>{
       const btn=e.target.closest("[data-admin-lang]");

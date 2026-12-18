@@ -164,6 +164,10 @@
     @media(min-width:621px){
       body[data-page="checkout"] .checkout-optional>summary{display:none}
     }
+    #nativeCheckoutForm.is-international #shippingLocalDelivery,#nativeCheckoutForm.is-international #shippingLocalRewards,#nativeCheckoutForm.is-international #shippingLocalPayment,#nativeCheckoutForm.is-international #freeDeliveryBox,#nativeCheckoutForm.is-international #summaryRewardRow{display:none!important}
+  #shippingDestinationCard[hidden],#shippingCountryWrap[hidden]{display:none!important}
+  #shippingCountryWrap{min-width:0}
+  #shippingCountryWrap select,#shippingCountryWrap input{width:100%;max-width:100%}
   </style>
   <link rel="stylesheet" href="/arabic-mobile-fit-v1.css?v=20261217-rtlfit1">
 </head>
@@ -190,6 +194,10 @@
       </div>
       <form id="nativeCheckoutForm" class="checkout-grid" novalidate>
         <div class="checkout-stack">
+          <section class="commerce-card" id="shippingDestinationCard" hidden>
+            <div class="commerce-card-head"><div><h2 id="shippingDestinationTitle">Delivery destination</h2></div></div>
+            <div class="checkout-fields"><label class="full"><span id="shippingModeLabel">Destination</span><select id="shippingMode"><option value="local">Within Lebanon</option><option value="international">International shipping</option></select></label><div class="full" id="shippingCountryWrap" hidden><label><span id="shippingSearchLabel">Search country</span><input id="shippingCountrySearch" type="search" maxlength="80"></label><label><span id="shippingCountryLabel">Country</span><select id="shippingCountry"></select></label><p class="checkout-help" id="shippingQuoteHelp"></p></div></div>
+          </section>
           <section class="commerce-card">
             <div class="commerce-card-head"><div><h2 data-i18n="customerTitle">Customer</h2><p data-i18n="customerHelp">We only collect what is needed to fulfil your order.</p></div><span class="commerce-step">1</span></div>
             <div id="checkoutIdentity"></div>
@@ -199,7 +207,7 @@
               <label class="full"><span data-i18n="email">Email (optional for guests)</span><input id="checkoutEmail" name="email" type="email" autocomplete="email" maxlength="240"></label>
             </div>
           </section>
-          <section class="commerce-card">
+          <section class="commerce-card" id="shippingLocalDelivery">
             <div class="commerce-card-head"><div><h2 data-i18n="deliveryTitle">Delivery</h2><p data-i18n="deliveryHelp">Use the details a local driver would need in Lebanon.</p></div><span class="commerce-step">2</span></div>
             <div id="giftCheckoutFields" class="checkout-fields" hidden><label><span data-i18n="recipientName">Recipient name</span><input id="checkoutRecipientName" maxlength="120"></label><label><span data-i18n="recipientPhone">Recipient phone</span><input id="checkoutRecipientPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40"></label><p class="checkout-help full" data-i18n="giftDeliveryHelp">Use the recipient contact if the driver should call them directly.</p></div><div id="savedAddressWrap" class="saved-address-row" hidden><label class="commerce-field"><span data-i18n="savedAddress">Deliver to a saved address</span><select id="savedAddressSelect"></select></label><button type="button" id="clearSavedAddress" data-i18n="anotherAddress">Use another</button></div>
             <div class="checkout-fields">
@@ -223,11 +231,11 @@
               <label class="full" id="saveAddressWrap" hidden><span><input id="saveAddress" type="checkbox"> <span data-i18n="saveAddress">Save this address to my account</span></span></label>
             </div>
           </section>
-          <section class="commerce-card">
+          <section class="commerce-card" id="shippingLocalRewards">
             <div class="commerce-card-head"><div><h2 data-i18n="rewardsTitle">Rewards</h2><p data-i18n="rewardsHelp">Mouneh Points are finalized only after delivery and payment are confirmed.</p></div><span class="commerce-step">3</span></div>
             <div id="checkoutRewards" class="reward-box"></div>
           </section>
-          <section class="commerce-card">
+          <section class="commerce-card" id="shippingLocalPayment">
             <div class="commerce-card-head"><div><h2 data-i18n="paymentTitle">Payment</h2><p data-i18n="paymentHelp">Choose how you would like to pay.</p></div><span class="commerce-step">4</span></div>
             <fieldset class="checkout-payment-options"><legend class="sr-only" data-i18n="paymentTitle">Payment</legend>
               <label class="payment-choice"><input type="radio" id="paymentCod" name="checkoutPayment" value="cash_on_delivery" checked><span class="payment-brand" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false" aria-hidden="true"><rect x="4" y="7" width="24" height="15" rx="2"/><circle cx="16" cy="14.5" r="3.5"/><path d="M8 11h2m12 7h2M8 26h16"/></svg></span><span class="payment-copy"><strong data-i18n="cod">Cash on Delivery</strong><small data-i18n="codHelp">Pay the final order total when your delivery arrives.</small></span></label>
@@ -287,7 +295,7 @@
   <script src="/mouneh-rewards-v8.js?v=20261007-architecture1&amp;quiet=20261215-1&amp;intro=20261217-rewards2&amp;checkout=20261218-footer1" data-mouneh-rewards="1"></script>
   <script src="site-runtime-v9.js?v=20261010-launchreview2&amp;analytics=20261216-quality1&amp;compact=20261218-1" data-zwm-site-runtime="1"></script>
 
-  <script src="/checkout.js?v=20261218-cartedit2&amp;safety=1"></script>
+  <script src="/checkout.js?v=20261218-cartedit2&amp;safety=1&amp;intl=1"></script>
   <script id="mobile-checkout-optional-v1">
   (function(){
     var mq=window.matchMedia("(max-width:620px)");

@@ -203,6 +203,7 @@ function setLang(next){
   document.querySelectorAll("[data-commerce-lang]").forEach(function(b){b.classList.toggle("is-active",b.dataset.commerceLang===state.lang)});
   var t=T[state.lang];document.querySelectorAll("[data-i18n]").forEach(function(el){var k=el.dataset.i18n;if(t[k]!=null)el.textContent=t[k]});
   document.querySelectorAll("[data-i18n-html]").forEach(function(el){var k=el.dataset.i18nHtml;if(t[k]!=null)el.innerHTML=t[k]});
+  if($("shippingCountry"))populateShippingCountries();
   renderAll()
 }
 function phoneSupport(){
@@ -326,6 +327,60 @@ function editCheckoutItem(key,action){
   var focus=buttons.find(function(b){return b.dataset.rowKey===key&&b.dataset.checkoutEdit===action&&!b.disabled})||buttons.find(function(b){return b.dataset.rowKey===key&&!b.disabled})||buttons.find(function(b){return !b.disabled});
   if(focus)focus.focus({preventScroll:true});
 }
+
+var shippingCodes="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+var shippingAttempt=null,shippingDone=false;
+function international(){return state.kind==="order"&&$("shippingMode")?.value==="international"}
+function countryName(code){try{return new Intl.DisplayNames([state.lang],{type:"region"}).of(code)}catch{return code}}
+function populateShippingCountries(){
+  var sel=$("shippingCountry"),previous=sel.value,term=$("shippingCountrySearch").value.trim().toLocaleLowerCase();
+  var choices=shippingCodes.map(function(code){return {code:code,name:countryName(code)}}).sort(function(a,b){return a.name.localeCompare(b.name,state.lang)});
+  sel.replaceChildren(new Option(t("Select country","اختر الدولة","Choisir le pays"),""));
+  choices.filter(function(x){return !term||x.name.toLocaleLowerCase().includes(term)||x.code.toLowerCase()===term||x.code===previous}).forEach(function(x){sel.add(new Option(x.name,x.code))});
+  sel.value=previous;
+}
+function shippingReady(){return state.ready&&!state.busy&&state.catalogVerified&&state.rows.length>0&&!state.cartIssues.length&&!state.rows.some(function(r){return !r.available})}
+function renderShipping(){
+  var card=$("shippingDestinationCard");if(!card)return;
+  card.hidden=state.kind!=="order"||!state.ready;
+  $("shippingDestinationTitle").textContent=t("Delivery destination","وجهة التوصيل","Destination de livraison");
+  $("shippingModeLabel").textContent=t("Destination","الوجهة","Destination");
+  $("shippingMode").options[0].textContent=t("Within Lebanon","داخل لبنان","Au Liban");
+  $("shippingMode").options[1].textContent=t("International shipping","الشحن خارج لبنان","Livraison internationale");
+  $("shippingSearchLabel").textContent=t("Search country","ابحث عن دولة","Rechercher un pays");
+  $("shippingCountryLabel").textContent=t("Destination country","الدولة المقصودة","Pays de destination");
+  $("shippingQuoteHelp").textContent=t("We will contact you to confirm availability, shipping and payment. No payment is due now.","سنتواصل معك لتأكيد إمكانية الشحن وتكلفته وطريقة الدفع. لا يُطلب أي دفع الآن.","Nous vous contacterons pour confirmer la disponibilité, les frais de livraison et le paiement. Aucun paiement maintenant.");
+  var intl=international();$("nativeCheckoutForm").classList.toggle("is-international",intl);$("shippingCountryWrap").hidden=!intl;
+  ["shippingMode","shippingCountry","shippingCountrySearch"].forEach(function(id){$(id).disabled=state.busy});
+  if(!intl)return;
+  $("summaryDelivery").textContent=t("To be confirmed","يُحدّد لاحقاً","À confirmer");
+  $("summaryPaymentMethod").textContent=t("To be arranged","يُتفق عليه لاحقاً","À convenir");
+  $("summaryTotal").textContent=t("Pending quote","بانتظار عرض السعر","Devis en attente");
+  var label=$("summaryDelivery").parentElement.querySelector("span");if(label)label.textContent=t("International shipping","الشحن الدولي","Livraison internationale");
+  var note=document.querySelector('[data-i18n="codDue"]');if(note)note.textContent=$("shippingQuoteHelp").textContent;
+  $("checkoutDeliveryNotice").textContent="";
+  $("placeOrderButton").textContent=shippingDone?t("Request received","تم استلام الطلب","Demande reçue"):t("Request international shipping","اطلب الشحن الدولي","Demander un devis de livraison");
+  $("placeOrderButton").disabled=!shippingReady()||!shippingCodes.includes($("shippingCountry").value)||shippingDone;
+}
+async function submitShipping(){
+  if(!shippingReady()||shippingDone||!checkBasketBeforeSubmit())return;
+  var country=$("shippingCountry").value,name=$("checkoutName").value.trim(),phone=normalizePhone($("checkoutPhone").value),email=$("checkoutEmail").value.trim(),status=$("checkoutStatus");
+  if(!shippingCodes.includes(country)||name.length<2||!/^\+[1-9][0-9]{6,14}$/.test(phone)||($("checkoutEmail").value&&!$("checkoutEmail").validity.valid)||!$("checkoutTerms").checked){
+    status.textContent=t("Select a country, enter your name and WhatsApp number with + country code, check your email if provided, and accept the terms.","اختر الدولة وأدخل اسمك ورقم واتساب مع رمز الدولة + وتحقق من بريدك إن أدخلته ووافق على الشروط.","Choisissez le pays, indiquez votre nom et votre numéro WhatsApp avec indicatif +, vérifiez votre e-mail et acceptez les conditions.");return;
+  }
+  var p={country:country,customer_name:name,customer_phone:phone,customer_email:email,notes:$("checkoutNotes").value.trim(),language:state.lang,estimated_subtotal:subtotal(),items:state.rows.map(function(r){return {product_id:r.p.id,variant_id:r.v.id,name:r.p.nameEn||r.p.nameAr,size:r.v.sizeEn||r.v.sizeAr,quantity:r.qty,unit_price:Number(r.v.price)}})};
+  state.busy=true;renderSummary();status.textContent=t("Sending request…","جارٍ إرسال الطلب…","Envoi de la demande…");
+  try{
+    var hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(p))))).map(function(v){return v.toString(16).padStart(2,"0")}).join("");
+    var saved=shippingAttempt;try{saved=JSON.parse(sessionStorage.getItem("zwm:international-request:v1"))||saved}catch{}
+    if(!saved||saved.hash!==hash){saved={hash:hash,id:uuid()};shippingAttempt=saved;try{sessionStorage.setItem("zwm:international-request:v1",JSON.stringify(saved))}catch{}}
+    var result=await rpc("zwm_shipping_request",{request_id:saved.id,p:p});
+    if(result!==saved.id)throw new Error("Missing shipping receipt");
+    shippingDone=true;status.textContent=t("Request saved. We will contact you on WhatsApp. Your cart is kept.","تم حفظ طلبك. سنتواصل معك عبر واتساب. سلتك محفوظة.","Demande enregistrée. Nous vous contacterons sur WhatsApp. Votre panier est conservé.");
+  }catch(err){status.textContent=t("Could not confirm receipt. Your cart is safe; please retry.","تعذّر تأكيد الاستلام. سلتك محفوظة، حاول مجدداً.","Impossible de confirmer la réception. Votre panier est conservé ; réessayez.")}
+  finally{state.busy=false;renderSummary()}
+}
+
 function renderSummary(){
   renderPayment();
   var box=$("summaryItems"),sub=subtotal(),disc=roundMoney(rewardDiscount()),q=quote(),total=roundMoney(Math.max(0,sub-disc)+q.fee),qty=state.rows.reduce(function(n,r){return n+r.qty},0),issueBox=$("cartIssueBox"),giftBox=$("summaryGift");
@@ -384,7 +439,7 @@ function renderSummary(){
   else msg=t("Add ","أضف ","Ajoutez ")+money(remain)+t(" more for FREE delivery 🚚"," للتوصيل المجاني"," de plus pour la livraison GRATUITE 🚚");
   $("freeDeliveryBox").innerHTML='<strong>'+esc(msg)+'</strong><div class="free-delivery-track"><span style="width:'+pct+'%"></span></div>'+(q.minimum>0?'<small>'+esc(t("Minimum order ","الحد الأدنى للطلب ","Commande minimum ")+money(q.minimum))+'</small>':'');
   var btn=$("placeOrderButton");btn.textContent=(q.hasArea&&!q.free?t("Place order · est. ","أرسل الطلب · تقديري ","Commander · est. "):t("Place Order — ","إرسال الطلب — ","Commander — "))+money(total);
-  btn.disabled=!state.ready||state.busy||!state.catalogVerified||!q.available||!q.hasArea||!state.rows.length||!!state.cartIssues.length||state.rows.some(function(r){return !r.available})
+  btn.disabled=!state.ready||state.busy||!state.catalogVerified||!q.available||!q.hasArea||!state.rows.length||!!state.cartIssues.length||state.rows.some(function(r){return !r.available});renderShipping()
 }
 function renderGiftFields(){
   var box=$("giftCheckoutFields");if(!box)return;
@@ -464,7 +519,8 @@ async function maybeSaveAddress(){
   var d=addressPayload();await rpc("mouneh_addresses",{action:"upsert",p:{label:t("Home","المنزل","Maison"),area:d.area,street:d.street,building:d.building,floor_apartment:d.floor_apartment,landmark:d.landmark,delivery_notes:d.instructions,is_default:state.addresses.length===0}})
 }
 async function submit(e){
-  e.preventDefault();if(!state.ready||state.busy||!state.catalogVerified||state.cartIssues.length||!state.rows.length)return;await ensureAreaDirectory();if(state.busy||!state.rows.length||state.cartIssues.length||!checkBasketBeforeSubmit())return;var form=$("nativeCheckoutForm");if(!validateCheckout())return;
+  if(international()){e.preventDefault();return submitShipping()}
+  e.preventDefault();if(!state.ready||state.busy||!state.catalogVerified||state.cartIssues.length||!state.rows.length)return;await ensureAreaDirectory();if(international()||state.busy||!state.rows.length||state.cartIssues.length||!checkBasketBeforeSubmit())return;var form=$("nativeCheckoutForm");if(!validateCheckout())return;
   var d=addressPayload(),zones=activeZones();if(!d.area){$("checkoutStatus").textContent=t("Please select or enter a delivery area.","اختر أو اكتب منطقة التوصيل.","Sélectionnez ou saisissez une zone de livraison.");$("checkoutArea").focus();return}if(zones.length&&!selectedZone()){$("checkoutStatus").textContent=t("Delivery is not currently available for this area. Choose another area or contact us.","التوصيل غير متاح حالياً لهذه المنطقة. اختر منطقة أخرى أو تواصل معنا.","La livraison n’est pas disponible pour cette zone. Choisissez une autre zone ou contactez-nous.");return}
   var q=quote();if(!q.available){$("checkoutStatus").textContent=t("Delivery is temporarily paused. Contact us for help.","التوصيل متوقف مؤقتاً. تواصل معنا للمساعدة.","La livraison est temporairement suspendue. Contactez-nous si besoin.");return}if(q.minimum>0&&q.eligible<q.minimum){$("checkoutStatus").textContent=t("Minimum order is ","الحد الأدنى للطلب هو ","Commande minimum : ")+money(q.minimum)+".";return}
   if(state.rows.some(function(r){return !r.available})){$("checkoutStatus").textContent=t("One item is no longer available. Return to your cart to review it.","هناك منتج غير متوفر. عد إلى السلة لمراجعته.","Un article n’est plus disponible. Revenez au panier pour le vérifier.");return}
@@ -544,7 +600,11 @@ function showCheckoutLoadError(err){
   }
   console.error("Checkout initialization failed",err)
 }
-function start(){var form=$("nativeCheckoutForm");if(form)form.addEventListener("submit",submit);
+function start(){
+  $("shippingMode")?.addEventListener("change",function(){shippingDone=false;populateShippingCountries();renderSummary();$("checkoutStatus").textContent=""});
+  $("shippingCountrySearch")?.addEventListener("input",populateShippingCountries);
+  $("shippingCountry")?.addEventListener("change",function(){shippingDone=false;renderSummary();$("checkoutStatus").textContent=""});
+  var form=$("nativeCheckoutForm");if(form)form.addEventListener("submit",submit);
   $("summaryItems")?.addEventListener("click",function(e){var b=e.target.closest("[data-checkout-edit]");if(b&&!b.disabled)editCheckoutItem(b.dataset.rowKey,b.dataset.checkoutEdit)});
   init().catch(showCheckoutLoadError)
 }

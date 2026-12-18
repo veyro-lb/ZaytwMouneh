@@ -80,4 +80,8 @@ const rewardsJs=read("mouneh-rewards-v8.js");
 assert(rewardsJs.includes('function maintainPointsButton(){\n    if(document.body?.dataset.page==="checkout")'),"Checkout must not recreate the floating points button");
 assert(commerceCss.includes('#cartDrawer #orderForm #mounehCheckoutRewards{display:none!important}'),"Native basket must not repeat the checkout rewards card");
 assert(checkoutHtml.includes('id="checkoutRewards"')&&checkoutJs.includes('id="checkoutWallet"'),"Dedicated checkout must retain rewards and voucher selection");
+assert(checkoutHtml.includes('#summaryItems{display:grid;gap:0;max-height:none;overflow:visible;'),"Checkout items must use page scrolling rather than a nested list");
+assert(checkoutHtml.includes('grid-row:1/3;grid-column:1;'),"Checkout thumbnail should span the compact item row");
+assert(checkoutHtml.includes('.summary-item.no-photo .checkout-item-controls{grid-column:1/-1}'),"Missing product photos must not break controls");
+assert(checkoutHtml.includes('.checkout-item-controls button{min-height:44px;min-width:44px}'),"Mobile checkout edits need accessible touch targets");
 console.log("Checkout commerce regression passed: supported payment methods, mobile form safety, cart integrity, idempotent retry, confirmation and clean routes.");

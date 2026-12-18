@@ -86,6 +86,9 @@ function setup(width,locale){
     assert(!add.hidden);
     add.click();
     assert.equal(selectedRow().qty,1);
+    const basketPhoto=d.querySelector("#cartItems .cart-item-thumbnail");
+    assert(basketPhoto,"Basket must show a product thumbnail or placeholder");
+    assert.equal(basketPhoto.getAttribute("src"),w.ZWM_PRODUCT_PHOTOS.sourceFor(id,firstVariant).url,"Basket must use the selected variant image");
     assert(!add.hidden,"Add to cart stays visible after the first tap");
     assert(!card.querySelector("[data-card-q]"),"Quantity controls belong in the cart");
     await wait(330);
@@ -102,6 +105,7 @@ function setup(width,locale){
     await wait(330);
     add.click();
     assert.equal(selectedRow().qty,1);
+    assert([...d.querySelectorAll("#cartItems img.cart-item-thumbnail")].some(img=>img.getAttribute("src")===w.ZWM_PRODUCT_PHOTOS.sourceFor(id,select.value).url),"Second size must show its own thumbnail");
     select.value=firstVariant;
     select.dispatchEvent(new w.Event('change',{bubbles:true}));
     assert.equal(selectedRow().qty,2);

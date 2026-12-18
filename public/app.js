@@ -1690,10 +1690,13 @@ function renderCart(){
 
   $("#cartItems").innerHTML=rows.map(({key,p,v,qty})=>`
     <article class="cart-item">
-      <div>
-        <h3>${escapeHtml(currentName(p))}</h3>
-        <p class="cart-item-meta">${escapeHtml(categoryName(p.category))} · ${escapeHtml(currentSize(v))} · ${escapeHtml(availabilityLabel(p))}</p>
-        <p class="cart-item-price">${money(v.price)} × ${qty}</p>
+      <div class="cart-item-product">
+        <div class="cart-item-picture">${productVisualMarkup(p,"cart-item-thumbnail",v.id)}</div>
+        <div class="cart-item-copy">
+          <h3>${escapeHtml(currentName(p))}</h3>
+          <p class="cart-item-meta">${escapeHtml(categoryName(p.category))} · ${escapeHtml(currentSize(v))} · ${escapeHtml(availabilityLabel(p))}</p>
+          <p class="cart-item-price">${money(v.price)} × ${qty}</p>
+        </div>
       </div>
       <div class="qty-control">
         <button type="button" data-cart-q="-1" data-key="${escapeHtml(key)}" aria-label="${escapeHtml(lang==="ar"?"تقليل الكمية":"Decrease quantity")}">−</button>
@@ -2562,7 +2565,20 @@ function installCompactStorefrontStyles(){
     #toast .zwm-toast-cart-action{display:none!important}
     body:has(#toast.is-visible) :is(#zwmCmsPromo,.zwm-festive-notice),body:has(.zwm-festive-notice:not([hidden])) #zwmCmsPromo,body:is(.cart-open,.modal-open,.menu-open,.welcome-open,.mouneh-modal-open,.gh-popup-open) :is(#zwmCmsPromo,.zwm-festive-notice){visibility:hidden!important;pointer-events:none!important}
     body:is(.cart-open,.modal-open,.menu-open,.welcome-open,.mouneh-modal-open,.gh-popup-open) #mobileOrderBar{display:none!important}
+    #cartDrawer .cart-item-product{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;min-width:0}
+    #cartDrawer .cart-item-copy{min-width:0}
+    #cartDrawer .cart-item-picture{display:grid;place-items:center;box-sizing:border-box;width:64px;height:76px;border:1px solid #e3dacb;border-radius:10px;overflow:hidden;background:#fbfaf5}
+    #cartDrawer .cart-item-picture .cart-item-thumbnail{display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain!important;object-position:center!important;transform:none!important;box-sizing:border-box;padding:3px}
+    #cartDrawer .cart-item-picture .product-photo-placeholder{display:grid;place-items:center}
+    #cartDrawer .cart-item-picture .product-photo-placeholder svg{width:28px;height:28px}
+    #cartDrawer .cart-item-picture .product-photo-placeholder small{display:none}
+    #cartDrawer .cart-item h3{overflow-wrap:anywhere}
     @media(max-width:760px){
+      #cartDrawer .cart-item-product{grid-column:1/-1;grid-template-columns:60px minmax(0,1fr);gap:9px}
+      #cartDrawer .cart-item-picture{width:60px;height:68px}
+      #cartDrawer .cart-item{grid-template-columns:minmax(0,1fr)!important}
+      #cartDrawer .cart-item>.qty-control{justify-self:start}
+      #cartDrawer .cart-item-footer{grid-column:1/-1}
       #cartDrawer.cart-drawer.is-open{box-sizing:border-box!important;width:100%!important;max-width:100%!important;height:100dvh!important;max-height:100dvh!important;grid-template-rows:auto minmax(0,1fr) auto!important;overflow:hidden!important}
       #cartDrawer .cart-head>*{min-width:0}
       #cartDrawer .cart-head h2{overflow-wrap:anywhere}

@@ -388,3 +388,6 @@ html[lang="ar"] body[data-page="checkout"] .checkout-payment-options .payment-co
   #cartDrawer .cart-item{grid-template-columns:minmax(0,1fr)!important}
   #cartDrawer .cart-item .qty-control{justify-self:start}
 }
+
+/* Rewards are handled once, on the dedicated checkout page. Keep the cart focused. */
+#cartDrawer #orderForm #mounehCheckoutRewards{display:none!important}

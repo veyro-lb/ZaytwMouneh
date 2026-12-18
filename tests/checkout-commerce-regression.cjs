@@ -78,4 +78,6 @@ assert(checkoutHtml.includes('class="commerce-footer-brand"'),"Checkout footer m
 assert(checkoutHtml.includes('.commerce-footer{margin-top:0;'),"Checkout footer must avoid duplicate vertical spacing");
 const rewardsJs=read("mouneh-rewards-v8.js");
 assert(rewardsJs.includes('function maintainPointsButton(){\n    if(document.body?.dataset.page==="checkout")'),"Checkout must not recreate the floating points button");
+assert(commerceCss.includes('#cartDrawer #orderForm #mounehCheckoutRewards{display:none!important}'),"Native basket must not repeat the checkout rewards card");
+assert(checkoutHtml.includes('id="checkoutRewards"')&&checkoutJs.includes('id="checkoutWallet"'),"Dedicated checkout must retain rewards and voucher selection");
 console.log("Checkout commerce regression passed: supported payment methods, mobile form safety, cart integrity, idempotent retry, confirmation and clean routes.");

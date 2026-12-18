@@ -381,13 +381,14 @@
   async function completeAccountSetup(name,phone,referral=""){
     const cleanName=String(name||"").trim();
     const cleanPhone=String(phone||"").trim();
-    const cleanReferral=normalizeReferral(referral||pendingReferral());
+    const cleanReferral=normalizeReferral(referral);
+    if(!cleanReferral)clearPendingReferral();
     if(cleanName.length<2)throw new Error(tr("Please enter your full name.","يرجى إدخال الاسم الكامل."));
     if(cleanPhone.replace(/\D/g,"").length<7)throw new Error(tr("Please enter a valid phone / WhatsApp number.","يرجى إدخال رقم هاتف / واتساب صحيح."));
     const s=await validSession();
     if(!s?.access_token)throw new Error(tr("Your sign-in session expired. Please sign in again.","انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مجدداً."));
     try{
-      const user=await authRequest("user",{data:{full_name:cleanName,name:cleanName,phone:cleanPhone,referral_code:cleanReferral||undefined}},s.access_token,"PUT");
+      const user=await authRequest("user",{data:{full_name:cleanName,name:cleanName,phone:cleanPhone,referral_code:cleanReferral||null}},s.access_token,"PUT");
       if(user)state.authUser=user;
     }catch{}
     await secureJoin(cleanName,cleanPhone,cleanReferral);
@@ -438,8 +439,8 @@
     return data;
   }
 
-  async function secureJoin(name,phone,referral=""){
-    const code=normalizeReferral(referral||pendingReferral());
+  async function secureJoin(name,phone,referral=pendingReferral()){
+    const code=normalizeReferral(referral);
     const out=await rpc("join_secure",{name,phone,referral:code});
     clearPendingReferral();
     return out;

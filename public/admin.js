@@ -1956,7 +1956,7 @@
   function paymentMethodLabel(method){
     const value=safeText(method||"cash_on_delivery");
     if(value==="cash_on_delivery")return "Cash on Delivery";
-    if(value==="whish"||value==="wish")return "Whish Money";
+    if(value==="whish"||value==="wish")return "Electronic payment";
     if(value==="omt")return "OMT";
     return value.replace(/_/g," ").replace(/\b\w/g,ch=>ch.toUpperCase());
   }

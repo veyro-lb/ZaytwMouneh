@@ -330,10 +330,6 @@ body[data-page="checkout"] .checkout-payment-options .payment-brand{
  border:1px solid #e0e4d5;background:#f0f3e7;color:#285739;
 }
 body[data-page="checkout"] .checkout-payment-options .payment-brand svg{width:30px;height:30px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-body[data-page="checkout"] .checkout-payment-options .payment-brand-whish{
- background:#fff url("https://upload.wikimedia.org/wikipedia/commons/e/e1/Logo_Whish_Money_%28Lebanon%29.png") center/contain no-repeat;
- border-color:#e8e1dc;
-}
 body[data-page="checkout"] .checkout-payment-options .payment-copy{
  min-width:0;max-width:100%;text-align:start;
 }
@@ -360,10 +356,6 @@ body[data-page="checkout"] .checkout-payment-options .payment-copy small{
 html[lang="ar"] body[data-page="checkout"] .checkout-payment-options .payment-copy :is(strong,small){line-height:1.75}
 @media(prefers-reduced-motion:reduce){body[data-page="checkout"] .checkout-payment-options .payment-choice{transition:none}}
 /* Brand identification remains readable if the external logo is unavailable. */
-body[data-page="checkout"] .checkout-payment-options .payment-brand-whish{position:relative;overflow:hidden;background:#fff;direction:ltr}
-body[data-page="checkout"] .checkout-payment-options .payment-brand-whish .payment-brand-fallback{font-size:.75rem;font-weight:800;color:#c71948;line-height:1.2}
-body[data-page="checkout"] .checkout-payment-options .payment-brand-whish img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:3px}
-body[data-page="checkout"] .checkout-payment-options .payment-brand-whish img[hidden]{display:none!important}
 
 
 /* Mobile cart readability: scoped to the native cart, not navigation or checkout logic. */

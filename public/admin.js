@@ -993,6 +993,7 @@
     }
     updateLanguageButtons();
     document.dispatchEvent(new CustomEvent("zwm:admin-language"));
+    if(state.user)loadInternationalShipping();
     if($("contentPreviewModal")&&!$("contentPreviewModal").hidden)sendContentPreviewDraft();
   }
 
@@ -1129,6 +1130,7 @@
     const mobileNav=$("mobileAdminNav");
     if(mobileNav)mobileNav.hidden=!ownerVisible;
     if(!ownerVisible){
+      resetInternationalShipping();
       for(const key of ["mobileMoreSheet","mobileMoreBackdrop","quickActionSheet","quickActionBackdrop"]){
         const el=$(key);if(el)el.hidden=true;
       }
@@ -1585,44 +1587,73 @@
 
 
   let shippingLoadSequence=0;
+  function shippingCopy(en,ar){return state.lang==="ar"?ar:en}
+  function resetInternationalShipping(){
+    shippingLoadSequence++;
+    const panel=$("internationalShippingPanel"),count=$("internationalShippingCount"),status=$("internationalShippingStatus"),refresh=$("internationalShippingRefresh");
+    if(panel)panel.open=false;
+    $("internationalShippingList")?.replaceChildren();
+    if(count){count.textContent="—";count.classList.remove("has-pending")}
+    if(status)status.textContent="";
+    if(refresh)refresh.disabled=false;
+  }
   async function loadInternationalShipping(){
-    const panel=$("internationalShippingPanel"),list=$("internationalShippingList"),status=$("internationalShippingStatus"),heading=$("internationalShippingHeading");
-    if(!panel||!list||!status||!state.client)return;
-    const ar=state.lang==="ar",seq=++shippingLoadSequence,epoch=state.orderSyncEpoch,client=state.client;
+    const panel=$("internationalShippingPanel"),list=$("internationalShippingList"),status=$("internationalShippingStatus"),heading=$("internationalShippingHeading"),count=$("internationalShippingCount"),refresh=$("internationalShippingRefresh");
+    if(!panel||!list||!status||!heading||!count||!refresh||!state.client||!state.user)return;
+    const ar=state.lang==="ar",seq=++shippingLoadSequence,epoch=state.orderSyncEpoch,client=state.client,user=state.user,expanded=panel.open;
     const tr=(en,arabic)=>ar?arabic:en;
-    heading.textContent=tr("International shipping requests","طلبات الشحن الدولي");
-    $("internationalShippingRefresh").textContent=tr("Refresh requests","تحديث الطلبات");
-    status.textContent=tr("Loading requests…","جارٍ تحميل الطلبات…");
-    list.replaceChildren();
+    const valid=()=>seq===shippingLoadSequence&&epoch===state.orderSyncEpoch&&client===state.client&&user===state.user;
+    heading.textContent=tr("International requests","طلبات الشحن الدولي");
+    refresh.textContent=tr("Refresh","تحديث");
+    if(expanded){refresh.disabled=true;status.textContent=tr("Checking…","جارٍ التحديث…")}
     try{
-      const result=await client.from("international_shipping_requests").select("*").order("created_at",{ascending:false}).limit(100);
-      if(seq!==shippingLoadSequence||epoch!==state.orderSyncEpoch||client!==state.client)return;
+      const queries=[client.from("international_shipping_requests").select("request_id",{count:"exact",head:true}).eq("status","pending")];
+      if(expanded)queries.push(client.from("international_shipping_requests").select("*").order("created_at",{ascending:false}).limit(100));
+      const [pending,result]=await Promise.all(queries);
+      if(!valid())return;
+      if(pending.error||!Number.isInteger(pending.count))throw Error("Count unavailable");
+      count.textContent=String(pending.count);
+      count.setAttribute("aria-label",pending.count+" "+tr("pending requests","طلبات قيد الانتظار"));
+      count.classList.toggle("has-pending",pending.count>0);
+      if(!expanded||!panel.open)return;
       if(result.error)throw result.error;
-      const rows=result.data||[];
-      heading.textContent=tr("International shipping requests","طلبات الشحن الدولي")+" ("+rows.filter(r=>r.status==="pending").length+")";
-      status.textContent=rows.length?tr("Latest 100 requests. All prices are customer estimates; verify before confirming.","آخر ١٠٠ طلب. الأسعار تقديرية ويجب التحقق منها قبل التأكيد."):tr("No requests yet.","لا توجد طلبات بعد.");
-      const add=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=String(value??"");parent.appendChild(el);return el};
+      const rows=result.data||[],openIds=new Set(Array.from(list.querySelectorAll("details[open]")).map(el=>el.dataset.requestId));
+      const fragment=document.createDocumentFragment();
+      const add=(parent,tag,value,cls)=>{const el=document.createElement(tag);if(value!=null)el.textContent=String(value);if(cls)el.className=cls;parent.appendChild(el);return el};
+      status.textContent=rows.length?tr("Product totals are estimates. Confirm shipping separately.","مجموع المنتجات تقديري. أكّد تكلفة الشحن بشكل منفصل."):tr("No requests yet.","لا توجد طلبات بعد.");
       for(const r of rows){
-        const card=document.createElement("div");card.style.cssText="border-top:1px solid currentColor;padding:12px 0;overflow-wrap:anywhere";
+        const card=add(fragment,"details",null,"shipping-request");card.dataset.requestId=r.request_id;card.open=openIds.has(r.request_id);
         let country=r.country;try{country=new Intl.DisplayNames([ar?"ar":"en"],{type:"region"}).of(r.country)}catch{}
-        add(card,"strong",r.customer_name+" · "+country+" · "+tr({pending:"Pending",contacted:"Contacted",closed:"Closed"}[r.status]||r.status,{pending:"قيد الانتظار",contacted:"تم التواصل",closed:"مغلق"}[r.status]||r.status));
-        add(card,"p",new Date(r.created_at).toLocaleString()+" · "+r.customer_phone+(r.customer_email?" · "+r.customer_email:""));
+        const summary=add(card,"summary",null,"shipping-request-summary"),name=add(summary,"span",null,"shipping-request-name");
+        add(name,"strong",r.customer_name+" · "+country);
         const items=Array.isArray(r.items)?r.items:[];
-        const ul=document.createElement("ul");for(const item of items)add(ul,"li",String(item?.name||item?.product_id||"")+" · "+String(item?.size||item?.variant_id||"")+" × "+String(item?.quantity||""));card.appendChild(ul);
-        add(card,"p",tr("Estimated product subtotal: ","المجموع التقديري للمنتجات: ")+"$"+Number(r.estimated_subtotal).toFixed(2));
-        if(r.notes)add(card,"p",r.notes);
+        add(name,"small","$"+Number(r.estimated_subtotal).toFixed(2)+" · "+items.length+" "+tr("product lines","أصناف"));
+        const label=add(summary,"span",tr({pending:"Pending",contacted:"Contacted",closed:"Closed"}[r.status]||r.status,{pending:"قيد الانتظار",contacted:"تم التواصل",closed:"مغلق"}[r.status]||r.status),"shipping-request-state");label.dataset.status=r.status;
+        const detail=add(card,"div",null,"shipping-request-detail");
+        add(detail,"p",new Date(r.created_at).toLocaleString(ar?"ar-LB":"en-LB"));
+        const contact=add(detail,"p",r.customer_phone+(r.customer_email?" · "+r.customer_email:""));contact.dir="ltr";contact.style.textAlign="start";
+        const ul=add(detail,"ul");for(const item of items)add(ul,"li",String(item?.name||item?.product_id||"")+" · "+String(item?.size||item?.variant_id||"")+" × "+String(item?.quantity||""));
+        if(r.notes)add(detail,"p",r.notes);
+        const actions=add(detail,"div",null,"shipping-request-actions");
         if(/^\+[1-9][0-9]{6,14}$/.test(r.customer_phone)){
-          const link=add(card,"a",tr("Contact on WhatsApp","تواصل عبر واتساب"));link.href="https://wa.me/"+r.customer_phone.slice(1);link.target="_blank";link.rel="noopener noreferrer";
+          const link=add(actions,"a",tr("WhatsApp","واتساب"),"button-primary button-small");link.href="https://wa.me/"+r.customer_phone.slice(1);link.target="_blank";link.rel="noopener noreferrer";
         }
         for(const next of ["pending","contacted","closed"]){
           if(next===r.status)continue;
-          const btn=add(card,"button",tr({pending:"Reopen",contacted:"Mark contacted",closed:"Close request"}[next],{pending:"إعادة فتح",contacted:"تم التواصل",closed:"إغلاق الطلب"}[next]));
-          btn.type="button";btn.className="button-small";btn.style.marginInlineStart="8px";
-          btn.addEventListener("click",async()=>{btn.disabled=true;try{const res=await client.from("international_shipping_requests").update({status:next}).eq("request_id",r.request_id).select("request_id").single();if(res.error||!res.data)throw Error("Update failed");if(client===state.client&&epoch===state.orderSyncEpoch)await loadInternationalShipping()}catch{if(client===state.client&&epoch===state.orderSyncEpoch){status.textContent=tr("Could not save status. Retry.","تعذّر حفظ الحالة. حاول مجدداً.");btn.disabled=false}}});
+          const btn=add(actions,"button",tr({pending:"Reopen",contacted:"Mark contacted",closed:"Close request"}[next],{pending:"إعادة فتح",contacted:"تم التواصل",closed:"إغلاق الطلب"}[next]),"button-secondary button-small");
+          btn.type="button";
+          btn.addEventListener("click",async()=>{
+            if(client!==state.client||user!==state.user||epoch!==state.orderSyncEpoch)return;
+            const buttons=Array.from(actions.querySelectorAll("button"));buttons.forEach(b=>b.disabled=true);
+            try{const res=await client.from("international_shipping_requests").update({status:next}).eq("request_id",r.request_id).eq("status",r.status).select("request_id").single();if(res.error||!res.data)throw Error("Update failed");if(client===state.client&&user===state.user&&epoch===state.orderSyncEpoch)await loadInternationalShipping()}
+            catch{if(client===state.client&&user===state.user&&epoch===state.orderSyncEpoch){status.textContent=tr("Could not save status. Refresh and retry.","تعذّر حفظ الحالة. حدّث القائمة وحاول مجدداً.");buttons.forEach(b=>b.disabled=false)}}
+          });
         }
-        list.appendChild(card);
       }
-    }catch{if(seq===shippingLoadSequence&&epoch===state.orderSyncEpoch&&client===state.client)status.textContent=tr("Could not load requests. Retry.","تعذّر تحميل الطلبات. حاول مجدداً.")}
+      list.replaceChildren(fragment);
+    }catch{
+      if(valid()){status.textContent=tr("Could not load requests. Retry.","تعذّر تحميل الطلبات. حاول مجدداً.");count.textContent="!";count.setAttribute("aria-label",tr("Request count unavailable","عدد الطلبات غير متاح"));count.classList.remove("has-pending")}
+    }finally{if(valid())refresh.disabled=false}
   }
 
   async function refreshAll() {
@@ -3308,6 +3339,7 @@
       const url=new URL(location.href);if(url.searchParams.has("order")){url.searchParams.delete("order");history.replaceState(null,"",url.pathname+url.search+url.hash);}
     }
     state.activeView=view;
+    if(view==="orders"&&state.user)loadInternationalShipping();
     const navView=view==="order-detail"?"orders":view;
     $$(".dashboard-view").forEach(p=>p.classList.toggle("is-active",p.dataset.viewPanel===view));
     $$(".admin-nav button").forEach(b=>b.classList.toggle("is-active",b.dataset.view===navView));

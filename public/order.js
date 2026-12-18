@@ -88,7 +88,7 @@ function itemCountLabel(count){
 function paymentLabel(method){
   method=String(method||"cash_on_delivery");
   if(method==="cash_on_delivery")return tr("Cash on Delivery","الدفع عند الاستلام","Paiement à la livraison");
-  if(method==="whish"||method==="wish")return tr("Whish Money","ويش موني","Whish Money");
+  if(method==="whish"||method==="wish")return tr("Electronic payment","الدفع الإلكتروني","Paiement électronique");
   if(method==="omt")return "OMT";
   return method.replace(/_/g," ").replace(/\b\w/g,function(c){return c.toUpperCase()});
 }
@@ -161,7 +161,7 @@ function render(){
     ?tr("Thank you — your order is in 🌿","شكراً — تم استلام طلبك 🌿","Merci — votre commande est reçue 🌿")
     :tr("Order details","تفاصيل طلبك","Détails de la commande");
   $("orderIntro").textContent=new URL(location.href).searchParams.get("new")==="1"
-    ? (["whish","wish"].includes(o.payment_method) ? (o.payment_status==="paid" ? tr("Your order and Whish payment have been received.","تم استلام طلبك ودفعتك عبر ويش.","Votre commande et votre paiement Whish ont été reçus.") : tr("We received your order. We will confirm the final total and share Whish payment instructions before dispatch.","تم استلام طلبك. سنؤكد المجموع النهائي ونرسل تفاصيل الدفع عبر ويش قبل الإرسال.","Nous avons reçu votre commande. Nous confirmerons le total et vous communiquerons les instructions de paiement Whish avant expédition.")) : tr("We received your order. We’ll prepare it and contact you only if needed. You’ll pay in cash when it is delivered.","تم استلام طلبك. سنحضّره ونتواصل معك عند الحاجة فقط. يتم الدفع نقداً عند الاستلام.","Nous avons reçu votre commande. Nous la préparerons et vous contacterons uniquement si nécessaire. Vous paierez en espèces à la livraison."))
+    ? (["whish","wish"].includes(o.payment_method) ? (o.payment_status==="paid" ? tr("Your order and payment have been received.","تم استلام طلبك ودفعتك.","Votre commande et votre paiement ont été reçus.") : tr("We received your order. We will confirm the final total and contact you to arrange electronic payment before dispatch.","تم استلام طلبك. سنؤكد المجموع النهائي ونتواصل معك للاتفاق على طريقة الدفع الإلكتروني قبل الإرسال.","Nous avons reçu votre commande. Nous confirmerons le total et vous contacterons pour organiser le paiement électronique avant expédition.")) : tr("We received your order. We’ll prepare it and contact you only if needed. You’ll pay in cash when it is delivered.","تم استلام طلبك. سنحضّره ونتواصل معك عند الحاجة فقط. يتم الدفع نقداً عند الاستلام.","Nous avons reçu votre commande. Nous la préparerons et vous contacterons uniquement si nécessaire. Vous paierez en espèces à la livraison."))
     :tr("This page updates automatically as your order moves forward.","تتحدث هذه الصفحة تلقائياً عند انتقال طلبك إلى مرحلة جديدة.","Cette page se met à jour automatiquement à mesure que votre commande avance.");
   $("orderNumber").textContent=o.reference||"";
 

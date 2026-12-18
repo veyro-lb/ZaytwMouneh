@@ -1698,11 +1698,12 @@
     const epoch=state.orderSyncEpoch,client=state.client;
     const current=()=>epoch===state.orderSyncEpoch&&client===state.client&&!!state.user;
     const orderTask=loadAllOrders().then(result=>{
-      if(current()&&!result.error&&result.seq>=state.orderAppliedSeq){
+      if(current()&&!state.selectedOrderReference&&!result.error&&result.seq>=state.orderAppliedSeq){
         // Show the latest order counts and list while other workspace queries finish.
         // Preserve the prior snapshot for the existing open-order reconciliation below.
         const previous=applyOrderSnapshot(result);
         renderOrders();
+        renderOverviewOrderTotals();
         localizeDom(document.querySelector('[data-view-panel="orders"]'));
         return {...result,earlyApplied:true,previous};
       }
@@ -2931,6 +2932,17 @@
     }
   }
 
+  function renderOverviewOrderTotals(){
+    const todayOrders=state.orders.filter(o=>isToday(o.submitted_at));
+    const deliveredToday=state.orders.filter(o=>o.status==="delivered"&&isToday(o.delivered_at||o.updated_at));
+    $("todayNewOrders").textContent=todayOrders.filter(o=>o.status==="new").length;
+    $("todayPreparingOrders").textContent=todayOrders.filter(o=>["confirmed","preparing"].includes(o.status)).length;
+    $("todayOutOrders").textContent=todayOrders.filter(o=>o.status==="out_for_delivery").length;
+    $("todaySales").textContent=money(deliveredToday.reduce((sum,o)=>sum+(Number(o.total)||0),0));
+    $("todayDeliveredOrders").textContent=`${deliveredToday.length} delivered`;
+
+  }
+
   function renderOverview() {
     const stats=analyticsSnapshot(7);
     const last24=analyticsSnapshot(1);
@@ -2943,13 +2955,7 @@
     $("metricProductsHint").textContent=`${state.products.length-visibleProducts().length} hidden or draft`;
     if(!state.analyticsSyncedAt){for(const id of ["metricViews","metricSessions","metricWhatsApp"])$(id).textContent="—";$("metricViewsHint").textContent=state.analyticsError?"Analytics connection needs attention":"Loading analytics…";$("metricSessionsHint").textContent="—";}
 
-    const todayOrders=state.orders.filter(o=>isToday(o.submitted_at));
-    const deliveredToday=state.orders.filter(o=>o.status==="delivered"&&isToday(o.delivered_at||o.updated_at));
-    $("todayNewOrders").textContent=todayOrders.filter(o=>o.status==="new").length;
-    $("todayPreparingOrders").textContent=todayOrders.filter(o=>["confirmed","preparing"].includes(o.status)).length;
-    $("todayOutOrders").textContent=todayOrders.filter(o=>o.status==="out_for_delivery").length;
-    $("todaySales").textContent=money(deliveredToday.reduce((sum,o)=>sum+(Number(o.total)||0),0));
-    $("todayDeliveredOrders").textContent=`${deliveredToday.length} delivered`;
+    renderOverviewOrderTotals();
 
     const incomplete=state.products.filter(p=>productQualityScore(p)<100&&!["hidden","draft"].includes(p.__status)).length;
     const missing=state.products.filter(p=>!photoFor(p)&&!["hidden","draft"].includes(p.__status)).length;
@@ -3313,6 +3319,7 @@
       ?"Analytics connection needs attention"
       :latestEvent?`${stats.views.length.toLocaleString()} recorded views · ${stats.sessions.size.toLocaleString()} sessions · Last synced ${state.analyticsSyncedAt?when(new Date(state.analyticsSyncedAt).toISOString()):"—"} · Last event ${when(latestEvent)}`:state.analyticsSyncedAt?"No tracked website activity yet":"Loading analytics…";
     if($("analyticsEngagedViews"))$("analyticsEngagedViews").textContent=stats.engagedViews.length.toLocaleString();
+    if(!state.analyticsSyncedAt){for(const id of ["analyticsViews","analyticsSessions","websiteUniqueVisitors","websiteTotalVisits","websiteAverageVisits","websiteRepeatVisits","analyticsAdds","analyticsWhatsApp","analyticsEngagedViews"])if($(id))$(id).textContent="—";$("analyticsViewsSub").textContent=$("analyticsFreshness").textContent;$("analyticsSessionsSub").textContent="—";}
     if($("analyticsTrafficQuality"))$("analyticsTrafficQuality").textContent=`${stats.measuredViews.length.toLocaleString()} views collected with visibility tracking; ${(stats.views.length-stats.measuredViews.length).toLocaleString()} older/unclassified views. Interaction-qualified views are a conservative subset, not proof of unique people.`;
     renderTrafficChart($("analyticsChart"),stats.daily,{views:stats.views.length,sessions:stats.sessions.size});
     renderRankList($("analyticsPages"),rankBy(stats.views,e=>cleanPath(e.page_path)).slice(0,8),"views");

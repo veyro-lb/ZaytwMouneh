@@ -225,13 +225,13 @@
             <div id="checkoutIdentity"></div>
             <div class="checkout-fields">
               <label><span data-i18n="name">Full name</span><input id="checkoutName" name="name" autocomplete="name" maxlength="120" required></label>
-              <label><span data-i18n="phone">Phone / WhatsApp</span><input id="checkoutPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" required></label>
-              <label class="full"><span data-i18n="email">Email (optional for guests)</span><input id="checkoutEmail" name="email" type="email" autocomplete="email" maxlength="240"></label>
+              <label><span data-i18n="phone">Phone / WhatsApp</span><input id="checkoutPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" required dir="ltr"></label>
+              <label class="full"><span data-i18n="email">Email (optional for guests)</span><input id="checkoutEmail" name="email" type="email" autocomplete="email" maxlength="240" dir="ltr"></label>
             </div>
           </section>
           <section class="commerce-card" id="shippingLocalDelivery">
             <div class="commerce-card-head"><div><h2 data-i18n="deliveryTitle">Delivery</h2><p data-i18n="deliveryHelp">Use the details a local driver would need in Lebanon.</p></div><span class="commerce-step">2</span></div>
-            <div id="giftCheckoutFields" class="checkout-fields" hidden><label><span data-i18n="recipientName">Recipient name</span><input id="checkoutRecipientName" maxlength="120"></label><label><span data-i18n="recipientPhone">Recipient phone</span><input id="checkoutRecipientPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40"></label><p class="checkout-help full" data-i18n="giftDeliveryHelp">Use the recipient contact if the driver should call them directly.</p></div><div id="savedAddressWrap" class="saved-address-row" hidden><label class="commerce-field"><span data-i18n="savedAddress">Deliver to a saved address</span><select id="savedAddressSelect"></select></label><button type="button" id="clearSavedAddress" data-i18n="anotherAddress">Use another</button></div>
+            <div id="giftCheckoutFields" class="checkout-fields" hidden><label><span data-i18n="recipientName">Recipient name</span><input id="checkoutRecipientName" maxlength="120"></label><label><span data-i18n="recipientPhone">Recipient phone</span><input id="checkoutRecipientPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" dir="ltr"></label><p class="checkout-help full" data-i18n="giftDeliveryHelp">Use the recipient contact if the driver should call them directly.</p></div><div id="savedAddressWrap" class="saved-address-row" hidden><label class="commerce-field"><span data-i18n="savedAddress">Deliver to a saved address</span><select id="savedAddressSelect"></select></label><button type="button" id="clearSavedAddress" data-i18n="anotherAddress">Use another</button></div>
             <div class="checkout-fields">
               <label class="full checkout-area-field"><span data-i18n="area">Area / City</span>
                 <div class="area-combobox">
@@ -317,7 +317,7 @@
   <script src="/mouneh-rewards-v8.js?v=20261007-architecture1&amp;quiet=20261215-1&amp;intro=20261217-rewards2&amp;checkout=20261218-footer1" data-mouneh-rewards="1"></script>
   <script src="site-runtime-v9.js?v=20261010-launchreview2&amp;analytics=20261216-quality1&amp;compact=20261218-1" data-zwm-site-runtime="1"></script>
 
-  <script src="/checkout.js?v=20261218-cartedit2&amp;safety=1&amp;intl=2"></script>
+  <script src="/checkout.js?v=20261218-cartedit2&amp;safety=1&amp;intl=2&amp;rtl=20261218-1"></script>
   <script id="mobile-checkout-optional-v1">
   (function(){
     var mq=window.matchMedia("(max-width:620px)");

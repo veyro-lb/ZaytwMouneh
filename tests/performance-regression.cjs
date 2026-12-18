@@ -26,4 +26,21 @@ if(!app.includes("navigator.connection&&navigator.connection.saveData"))throw ne
 if((app.match(/\$\$\("\[data-scene\] video"\)\.forEach\(v=>v\.pause\(\)\);/g)||[]).length<2)throw new Error("Scene video pause handlers must use the multi-element selector");
 const photoMarkup=app.slice(app.indexOf("function productPhotoMarkup("),app.indexOf("function renderStaticProductPhotos("));
 if(!/product-photo-original[^>]*width=/.test(photoMarkup)||!photoMarkup.includes('height="${source.height}"')||!photoMarkup.includes('loading="${loading}"')||!photoMarkup.includes('?"eager":"lazy"')||!photoMarkup.includes('decoding="async"'))throw new Error("Product-card image safeguards regressed");
+
+const premium=read("public/premium-v2.js");
+const schedulerStart=premium.indexOf("var languageRefreshTimer=null;");
+const schedulerEnd=premium.indexOf("}).observe(document.documentElement,{attributes:true,attributeFilter:[\"lang\",\"dir\"]});",schedulerStart);
+if(schedulerStart<0||schedulerEnd<0)throw new Error("Language refresh coalescing is missing");
+const scheduler=premium.slice(schedulerStart,schedulerEnd)+"}).observe(document.documentElement,{attributes:true,attributeFilter:[\"lang\",\"dir\"]});";
+const assert=require("node:assert/strict");
+let callback,refreshCount=0,tasks=[];
+const document={documentElement:{}};
+class Observer{constructor(cb){callback=cb}observe(){}}
+new Function("MutationObserver","document","setTimeout","refreshLanguage",scheduler)(Observer,document,fn=>{tasks.push(fn);return tasks.length},()=>refreshCount++);
+callback([{attributeName:"lang"}]);callback([{attributeName:"dir"}]);callback([{attributeName:"class"}]);
+assert.equal(tasks.length,1,"Multiple locale mutations must share one refresh");
+tasks.shift()();assert.equal(refreshCount,1);
+callback([{attributeName:"lang"}]);assert.equal(tasks.length,1,"A subsequent locale change must still refresh");
+tasks.shift()();assert.equal(refreshCount,2);
+
 console.log("performance regression checks passed");

@@ -26,7 +26,7 @@ var $=function(id){return document.getElementById(id)};
 var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var ltr=function(v){return state.lang==="ar"?"\u2066"+String(v==null?"":v)+"\u2069":String(v==null?"":v)};
 function t(en,ar,fr){if(state.lang==="ar")return ar;if(state.lang==="fr")return fr!=null?fr:(window.ZWM_FR_TRANSLATE?window.ZWM_FR_TRANSLATE(en):en);return en}
-function normalizePhone(value){var raw=String(value||"").trim(),plus=raw.charAt(0)==="+",digits=raw.replace(/\D/g,"");return (plus?"+":"")+digits}
+function normalizePhone(value){var raw=String(value||"").replace(/[\u0660-\u0669\u06f0-\u06f9]/g,function(ch){return String(ch.charCodeAt(0)-(ch.charCodeAt(0)>=0x6f0?0x6f0:0x660))}).replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,"").trim(),plus=raw.charAt(0)==="+",digits=raw.replace(/\D/g,"");return (plus?"+":"")+digits}
 var money=function(v){return ltr("$"+(Number(v)||0).toFixed(2))};
 function read(key,fallback){try{var v=localStorage.getItem(key);return v==null?fallback:JSON.parse(v)}catch{return fallback}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
@@ -531,7 +531,7 @@ function fieldError(id,message){
 }
 function validateCheckout(){
   ["checkoutName","checkoutPhone","checkoutEmail","checkoutRecipientName","checkoutArea","checkoutStreet","checkoutBuilding","checkoutTerms"].forEach(clearFieldError);
-  var first="",name=$("checkoutName").value.trim(),phone=$("checkoutPhone").value.trim(),digits=phone.replace(/\D/g,""),email=$("checkoutEmail").value.trim();
+  var first="",name=$("checkoutName").value.trim(),phone=$("checkoutPhone").value.trim(),digits=normalizePhone(phone).replace(/\D/g,""),email=$("checkoutEmail").value.trim();
   function fail(id,msg){fieldError(id,msg);if(!first)first=id}
   if(name.length<2)fail("checkoutName",t("Enter your full name.","أدخل الاسم الكامل.","Saisissez votre nom complet."));
   if(digits.length<7||digits.length>15)fail("checkoutPhone",t("Enter a valid phone / WhatsApp number.","أدخل رقم هاتف / واتساب صحيحاً.","Saisissez un numéro de téléphone / WhatsApp valide."));
@@ -586,7 +586,7 @@ async function submit(e){
 }
 async function init(){
   state.kind=new URL(location.href).searchParams.get("kind")==="gift"?"gift":"order";try{state.giftMeta=JSON.parse(sessionStorage.getItem(GIFT_META_KEY)||"{}")||{}}catch{state.giftMeta={}}
-  state.lang=(function(){try{return window.ZWM_LOCALE?.get?.()||"en"}catch{return "en"}})();
+  state.lang=(function(){var route=location.pathname.match(/^\/(ar|fr)(?:\/|$)/);if(route)return route[1];try{return window.ZWM_LOCALE?.get?.()||localStorage.getItem("zwm-locale-v3")||localStorage.getItem(LANG_KEY)||"en"}catch{return "en"}})();
   setLang(state.lang);
   state.cart=read(CART_KEY,{})||{};
   await Promise.all([loadOverrides(),rpc("zwm_checkout",{action:"config",p:{}}).then(function(x){state.config=x}),rpc("mouneh_api",{action:"public",p:{}}).then(function(x){state.publicRewards=x;}).catch(function(){state.publicRewards={config:{base_rate:1}}}),authUser().then(function(x){state.authUser=x})]);

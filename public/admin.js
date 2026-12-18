@@ -1192,6 +1192,8 @@
     if(state.selectedOrderReference)closeOrderDetails();
     state.session=null;
     state.user=null;
+    state.membership=null;
+    state.events=[];state.analyticsSyncedAt=0;state.analyticsError=null;state.loadErrors.events=null;
     window.dispatchEvent(new Event("zwm:owner-signed-out"));
   }
 
@@ -1536,22 +1538,27 @@
     $("settingsEmail").textContent = user.email || "—";
     showOnly("adminApp");
     window.dispatchEvent(new Event("zwm:owner-ready"));
+    const epoch=state.orderSyncEpoch;
     await refreshAll();
+    if(epoch!==state.orderSyncEpoch||!state.user)return;
     const requested=new URL(location.href).searchParams.get("order");
     if(requested&&state.orders.some(o=>o.reference===requested))openOrderDetails(requested);
     startOrderLiveSync();
     if(state.workspaceSyncTimer)clearInterval(state.workspaceSyncTimer);
     state.workspaceSyncTimer=setInterval(()=>syncDashboardOnResume().catch(()=>{}),120000);
-    await ensureDailyCloudBackup();
+    if(!["products","settings","notes","backups"].some(key=>state.loadErrors[key])){
+      ensureDailyCloudBackup().catch(err=>console.warn("Daily backup will retry:",err));
+    }
   }
 
-  async function loadAllEvents(since) {
+  async function loadAllEvents(since,client=state.client,epoch=state.orderSyncEpoch) {
     const rows=[];
     const pageSize=1000;
     let beforeId=null;
     const until=new Date().toISOString();
     while(true){
-      let query=state.client.from(cfg.tables.events)
+      if(epoch!==state.orderSyncEpoch||client!==state.client)return {data:[],error:new Error("Session changed")};
+      let query=client.from(cfg.tables.events)
         .select("id,event_name,page_path,session_id,visitor_id,referrer_host,meta,created_at")
         .gte("created_at",since).lte("created_at",until)
         .order("id",{ascending:false}).limit(pageSize);
@@ -1656,25 +1663,67 @@
     }finally{if(valid())refresh.disabled=false}
   }
 
+  let analyticsLoad=null;
+  async function refreshDashboardAnalytics(force=false){
+    if(!state.user||!state.membership||!state.client)return;
+    const epoch=state.orderSyncEpoch,client=state.client;
+    if(analyticsLoad?.epoch===epoch&&analyticsLoad.client===client)return analyticsLoad.promise;
+    if(!force&&!state.analyticsError&&state.analyticsSyncedAt&&Date.now()-state.analyticsSyncedAt<120000)return;
+    const job={epoch,client,promise:null};
+    const valid=()=>epoch===state.orderSyncEpoch&&client===state.client&&!!state.user&&!!state.membership;
+    analyticsLoad=job;
+    job.promise=(async()=>{
+      try{
+        const result=await loadAllEvents(new Date(Date.now()-90*86400000).toISOString(),client,epoch);
+        if(!valid())return;
+        if(result.error)throw result.error;
+        state.events=result.data||[];state.analyticsSyncedAt=Date.now();state.analyticsError=null;state.loadErrors.events=null;
+      }catch(err){
+        if(!valid())return;
+        state.analyticsError=err;state.loadErrors.events=err;
+      }finally{
+        if(analyticsLoad===job)analyticsLoad=null;
+        if(valid()){
+          renderOverview();
+          if(state.activeView==="analytics")renderAnalytics();
+          renderSettings();
+          localizeDom($("adminApp"));
+        }
+      }
+    })();
+    return job.promise;
+  }
+
   async function refreshAll() {
-    const epoch=state.orderSyncEpoch;
-    const since = new Date(Date.now() - 90*86400000).toISOString();
-    const [overridesRes, settingsRes, eventsRes, activityRes, ordersRes, notesRes, backupsRes] = await Promise.all([
+    const epoch=state.orderSyncEpoch,client=state.client;
+    const current=()=>epoch===state.orderSyncEpoch&&client===state.client&&!!state.user;
+    const orderTask=loadAllOrders().then(result=>{
+      if(current()&&!state.selectedOrderReference&&!result.error&&result.seq>=state.orderAppliedSeq){
+        // Show the latest order counts and list while other workspace queries finish.
+        // Preserve the prior snapshot for the existing open-order reconciliation below.
+        const previous=applyOrderSnapshot(result);
+        renderOrders();
+        renderOverviewOrderTotals();
+        localizeDom(document.querySelector('[data-view-panel="orders"]'));
+        return {...result,earlyApplied:true,previous};
+      }
+      return result;
+    });
+    const [overridesRes, settingsRes, activityRes, ordersRes, notesRes, backupsRes] = await Promise.all([
       state.client.from(cfg.tables.products).select("*").order("updated_at",{ascending:false}),
       state.client.from(cfg.tables.settings).select("*"),
-      loadAllEvents(since),
       state.client.from(cfg.tables.activity).select("*").order("created_at",{ascending:false}).limit(300),
-      loadAllOrders(),
+      orderTask,
       state.client.from(cfg.tables.notes || "admin_notes").select("*").order("updated_at",{ascending:false}).limit(5000),
       state.client.from(cfg.tables.backups || "admin_backups").select("*").order("created_at",{ascending:false}).limit(12)
     ]);
 
-    if(epoch!==state.orderSyncEpoch)return;
+    if(!current())return;
     const priorOrderError=state.loadErrors?.orders||null;
     state.loadErrors={
       products:overridesRes.error||null,
       settings:settingsRes.error||null,
-      events:eventsRes.error||null,
+      events:state.loadErrors?.events||null,
       activity:activityRes.error||null,
       orders:priorOrderError,
       notes:notesRes.error||null,
@@ -1682,7 +1731,6 @@
     };
     if (overridesRes.error) toast("Could not load product changes.", "error");
     if (settingsRes.error) toast("Could not load website settings.", "error");
-    if (eventsRes.error) toast("Could not load website analytics.", "error");
     if (activityRes.error) toast("Could not load owner activity.", "error");
     if (ordersRes.error&&ordersRes.seq>=state.orderAppliedSeq) toast("Could not load order history.", "error");
     if (notesRes.error) toast("Could not load private notes.", "error");
@@ -1690,18 +1738,17 @@
 
     if(!overridesRes.error)state.overrides = new Map((overridesRes.data || []).map(r => [r.product_id,r]));
     if(!settingsRes.error) state.settings = new Map((settingsRes.data || []).map(r => [r.key,r.value]));
-    if(!eventsRes.error){state.events = eventsRes.data || [];state.analyticsSyncedAt=Date.now();}
-    state.analyticsError = eventsRes.error || null;
     if(!activityRes.error)state.activity = activityRes.data || [];
-    const previousOrders=applyOrderSnapshot(ordersRes);
+    const previousOrders=ordersRes.earlyApplied?(ordersRes.seq===state.orderAppliedSeq?ordersRes.previous:null):applyOrderSnapshot(ordersRes);
     if(!notesRes.error)state.notes = new Map((notesRes.data || []).map(n => [`${n.subject_type}:${n.subject_id}`,n]));
     if(!backupsRes.error)state.backups = backupsRes.data || [];
     rebuildProducts();
     renderEverything();
     loadInternationalShipping();
     if(previousOrders&&state.selectedOrderReference){const ref=state.selectedOrderReference;const before=previousOrders.find(o=>o.reference===ref),after=state.orders.find(o=>o.reference===ref);if(!after)closeOrderDetails();else if(JSON.stringify(before)!==JSON.stringify(after)){const draft=$("orderPrivateNote")?.value;const dirty=draft!==undefined&&draft!==(before?.private_notes||state.notes?.get?.(`order:${ref}`)?.note||"");openOrderDetails(ref,true);if(dirty&&$("orderPrivateNote"))$("orderPrivateNote").value=draft;}}
-    if(Object.values(state.loadErrors).every(error=>!error))state.workspaceSyncAt=Date.now();
+    if(Object.entries(state.loadErrors).every(([key,error])=>key==="events"||!error))state.workspaceSyncAt=Date.now();
     showSyncStatus();
+    refreshDashboardAnalytics().catch(err=>console.warn("Analytics rendering will retry:",err));
   }
 
   function rebuildProducts() {
@@ -1751,12 +1798,12 @@
 
   function renderEverything() {
     populateCategoryControls();
-    renderProducts();
+    if(state.activeView==="products")renderProducts();else $("navProductCount").textContent=state.products.length;
     renderOrders();
     renderCustomers();
     if(!state.contentDirty) renderContent();
     renderOverview();
-    renderAnalytics();
+    if(state.activeView==="analytics")renderAnalytics();
     renderActivity();
     renderSettings();
     applyOverviewPreferences();
@@ -1900,7 +1947,7 @@
     const checked=state.selectedProducts.has(p.id);
     return `<tr class="${checked?"is-selected":""}">
       <td class="select-col"><label class="selection-check"><input type="checkbox" data-select-product="${esc(p.id)}" ${checked?"checked":""}><span></span></label></td>
-      <td><div class="product-row-main">${photo?`<img class="product-thumb" src="${esc(photo.url)}" alt="">`:'<span class="product-thumb-placeholder">No photo</span>'}<div><b>${esc(p.nameEn||p.id)}</b><small>${esc(p.nameAr||p.id)} · ${esc(p.id)} · ${productQualityScore(p)}% complete</small></div></div></td>
+      <td><div class="product-row-main">${photo?`<img class="product-thumb" src="${esc(photo.url)}" alt="" loading="lazy" decoding="async">`:'<span class="product-thumb-placeholder">No photo</span>'}<div><b>${esc(p.nameEn||p.id)}</b><small>${esc(p.nameAr||p.id)} · ${esc(p.id)} · ${productQualityScore(p)}% complete</small></div></div></td>
       <td>${esc(p.category?categoryDisplayName(p.category):"—")}</td>
       <td>${money(firstPrice)}</td>
       <td><span class="availability-badge availability-${availability}">${esc(AVAILABILITY_LABELS[availability])}</span></td>
@@ -1914,7 +1961,7 @@
     const photo=photoFor(p),st=statusFor(p),availability=availabilityFor(p),checked=state.selectedProducts.has(p.id);
     return `<article class="product-mobile-card ${checked?"is-selected":""}">
       <label class="selection-check product-card-select"><input type="checkbox" data-select-product="${esc(p.id)}" ${checked?"checked":""}><span></span></label>
-      ${photo?`<img class="product-thumb" src="${esc(photo.url)}" alt="">`:'<span class="product-thumb-placeholder">No photo</span>'}
+      ${photo?`<img class="product-thumb" src="${esc(photo.url)}" alt="" loading="lazy" decoding="async">`:'<span class="product-thumb-placeholder">No photo</span>'}
       <div><b>${esc(p.nameEn||p.id)}</b><p>${esc(p.category?categoryDisplayName(p.category):"—")} · ${productQualityScore(p)}% complete</p><p><span class="availability-badge availability-${availability}">${esc(AVAILABILITY_LABELS[availability])}</span> <span class="status-badge status-${st}">${st}</span></p></div>
       <button type="button" data-edit-product="${esc(p.id)}">Edit</button>
     </article>`;
@@ -2885,6 +2932,17 @@
     }
   }
 
+  function renderOverviewOrderTotals(){
+    const todayOrders=state.orders.filter(o=>isToday(o.submitted_at));
+    const deliveredToday=state.orders.filter(o=>o.status==="delivered"&&isToday(o.delivered_at||o.updated_at));
+    $("todayNewOrders").textContent=todayOrders.filter(o=>o.status==="new").length;
+    $("todayPreparingOrders").textContent=todayOrders.filter(o=>["confirmed","preparing"].includes(o.status)).length;
+    $("todayOutOrders").textContent=todayOrders.filter(o=>o.status==="out_for_delivery").length;
+    $("todaySales").textContent=money(deliveredToday.reduce((sum,o)=>sum+(Number(o.total)||0),0));
+    $("todayDeliveredOrders").textContent=`${deliveredToday.length} delivered`;
+
+  }
+
   function renderOverview() {
     const stats=analyticsSnapshot(7);
     const last24=analyticsSnapshot(1);
@@ -2895,14 +2953,9 @@
     $("metricViewsHint").textContent=state.analyticsError?"Last saved data · sync failed":`${last24.engagedViews.length} interaction-qualified page views`;
     $("metricSessionsHint").textContent=stats.websiteVisits.visitors?`${stats.websiteVisits.average.toFixed(1)} visits / visitor`:"No identified visitors yet";
     $("metricProductsHint").textContent=`${state.products.length-visibleProducts().length} hidden or draft`;
+    if(!state.analyticsSyncedAt){for(const id of ["metricViews","metricSessions","metricWhatsApp"])$(id).textContent="—";$("metricViewsHint").textContent=state.analyticsError?"Analytics connection needs attention":"Loading analytics…";$("metricSessionsHint").textContent="—";}
 
-    const todayOrders=state.orders.filter(o=>isToday(o.submitted_at));
-    const deliveredToday=state.orders.filter(o=>o.status==="delivered"&&isToday(o.delivered_at||o.updated_at));
-    $("todayNewOrders").textContent=todayOrders.filter(o=>o.status==="new").length;
-    $("todayPreparingOrders").textContent=todayOrders.filter(o=>["confirmed","preparing"].includes(o.status)).length;
-    $("todayOutOrders").textContent=todayOrders.filter(o=>o.status==="out_for_delivery").length;
-    $("todaySales").textContent=money(deliveredToday.reduce((sum,o)=>sum+(Number(o.total)||0),0));
-    $("todayDeliveredOrders").textContent=`${deliveredToday.length} delivered`;
+    renderOverviewOrderTotals();
 
     const incomplete=state.products.filter(p=>productQualityScore(p)<100&&!["hidden","draft"].includes(p.__status)).length;
     const missing=state.products.filter(p=>!photoFor(p)&&!["hidden","draft"].includes(p.__status)).length;
@@ -3264,8 +3317,9 @@
     const latestEvent=state.events[0]?.created_at;
     $("analyticsFreshness").textContent=state.analyticsError
       ?"Analytics connection needs attention"
-      :latestEvent?`${stats.views.length.toLocaleString()} recorded views · ${stats.sessions.size.toLocaleString()} sessions · Last synced ${state.analyticsSyncedAt?when(new Date(state.analyticsSyncedAt).toISOString()):"—"} · Last event ${when(latestEvent)}`:"No tracked website activity yet";
+      :latestEvent?`${stats.views.length.toLocaleString()} recorded views · ${stats.sessions.size.toLocaleString()} sessions · Last synced ${state.analyticsSyncedAt?when(new Date(state.analyticsSyncedAt).toISOString()):"—"} · Last event ${when(latestEvent)}`:state.analyticsSyncedAt?"No tracked website activity yet":"Loading analytics…";
     if($("analyticsEngagedViews"))$("analyticsEngagedViews").textContent=stats.engagedViews.length.toLocaleString();
+    if(!state.analyticsSyncedAt){for(const id of ["analyticsViews","analyticsSessions","websiteUniqueVisitors","websiteTotalVisits","websiteAverageVisits","websiteRepeatVisits","analyticsAdds","analyticsWhatsApp","analyticsEngagedViews"])if($(id))$(id).textContent="—";$("analyticsViewsSub").textContent=$("analyticsFreshness").textContent;$("analyticsSessionsSub").textContent="—";}
     if($("analyticsTrafficQuality"))$("analyticsTrafficQuality").textContent=`${stats.measuredViews.length.toLocaleString()} views collected with visibility tracking; ${(stats.views.length-stats.measuredViews.length).toLocaleString()} older/unclassified views. Interaction-qualified views are a conservative subset, not proof of unique people.`;
     renderTrafficChart($("analyticsChart"),stats.daily,{views:stats.views.length,sessions:stats.sessions.size});
     renderRankList($("analyticsPages"),rankBy(stats.views,e=>cleanPath(e.page_path)).slice(0,8),"views");
@@ -3340,6 +3394,8 @@
     }
     state.activeView=view;
     if(view==="orders"&&state.user)loadInternationalShipping();
+    if(view==="products"&&state.user)renderProducts();
+    if(view==="analytics"&&state.user){renderAnalytics();refreshDashboardAnalytics().catch(()=>{})}
     const navView=view==="order-detail"?"orders":view;
     $$(".dashboard-view").forEach(p=>p.classList.toggle("is-active",p.dataset.viewPanel===view));
     $$(".admin-nav button").forEach(b=>b.classList.toggle("is-active",b.dataset.view===navView));
@@ -4699,7 +4755,7 @@
     $("loginForm")?.addEventListener("submit",handleLogin);
     $("signOutButton")?.addEventListener("click",signOut);
     $("settingsSignOut")?.addEventListener("click",signOut);
-    $("refreshButton")?.addEventListener("click",()=>refreshAll().then(()=>toast("Dashboard refreshed.")));
+    $("refreshButton")?.addEventListener("click",()=>refreshAll().then(()=>refreshDashboardAnalytics(true)).then(()=>toast("Dashboard refreshed.")).catch(()=>toast("Could not refresh dashboard.","error")));
     $("mobileMenuButton")?.setAttribute("aria-expanded","false");
     $("adminSidebar")?.setAttribute("aria-hidden",window.matchMedia("(max-width: 900px)").matches?"true":"false");
     $("mobileMenuButton")?.addEventListener("click",e=>{

@@ -28,3 +28,30 @@ jobs:
           curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "$base/admin.js?__zwm_probe=$(date +%s)" -o /tmp/admin.js
           grep -q 'internationalShippingCount' /tmp/admin.js
           echo "Compact admin shipping HTML and runtime confirmed on live origin."
+
+  checkout-destinations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify actual live checkout country list
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, re, html, time
+          base = "https://zaytwmouneh.com"
+          def fetch(url):
+              req = urllib.request.Request(url, headers={"Cache-Control":"no-cache","User-Agent":"ZWM-release-check"})
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return response.read().decode("utf-8")
+          page = fetch(base+"/checkout?__zwm_probe="+str(int(time.time())))
+          match = re.search(r'src="([^"]*checkout\.js\?[^"]+)"', page)
+          assert match, "Checkout runtime reference not found"
+          url = urllib.parse.urljoin(base, html.unescape(match.group(1)))
+          print("Live script reference:", url)
+          source = fetch(url)
+          match = re.search(r'var shippingCodes="([^"]+)"', source)
+          assert match, "Country list not found"
+          codes = match.group(1).split()
+          print("AX present:", "AX" in codes, "| IL present:", "IL" in codes, "| PS present:", "PS" in codes)
+          assert "AX" not in codes and "IL" not in codes and "PS" in codes, "Live shipping list differs from requested list"
+          PY

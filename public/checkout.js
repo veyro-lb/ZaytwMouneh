@@ -365,7 +365,7 @@ function renderShipping(){
 async function submitShipping(){
   if(!shippingReady()||shippingDone||!checkBasketBeforeSubmit())return;
   var country=$("shippingCountry").value,name=$("checkoutName").value.trim(),phone=normalizePhone($("checkoutPhone").value),email=$("checkoutEmail").value.trim(),status=$("checkoutStatus");
-  if(!shippingCodes.includes(country)||name.length<2||!/^\\+[1-9][0-9]{6,14}$/.test(phone)||($("checkoutEmail").value&&!$("checkoutEmail").validity.valid)||!$("checkoutTerms").checked){
+  if(!shippingCodes.includes(country)||name.length<2||!/^\+[1-9][0-9]{6,14}$/.test(phone)||($("checkoutEmail").value&&!$("checkoutEmail").validity.valid)||!$("checkoutTerms").checked){
     status.textContent=t("Select a country, enter your name and WhatsApp number with + country code, check your email if provided, and accept the terms.","اختر الدولة وأدخل اسمك ورقم واتساب مع رمز الدولة + وتحقق من بريدك إن أدخلته ووافق على الشروط.","Choisissez le pays, indiquez votre nom et votre numéro WhatsApp avec indicatif +, vérifiez votre e-mail et acceptez les conditions.");return;
   }
   var p={country:country,customer_name:name,customer_phone:phone,customer_email:email,notes:$("checkoutNotes").value.trim(),language:state.lang,estimated_subtotal:subtotal(),items:state.rows.map(function(r){return {product_id:r.p.id,variant_id:r.v.id,name:r.p.nameEn||r.p.nameAr,size:r.v.sizeEn||r.v.sizeAr,quantity:r.qty,unit_price:Number(r.v.price)}})};

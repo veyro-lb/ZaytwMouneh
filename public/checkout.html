@@ -166,8 +166,23 @@
     }
     #nativeCheckoutForm.is-international #shippingLocalDelivery,#nativeCheckoutForm.is-international #shippingLocalRewards,#nativeCheckoutForm.is-international #shippingLocalPayment,#nativeCheckoutForm.is-international #freeDeliveryBox,#nativeCheckoutForm.is-international #summaryRewardRow{display:none!important}
   #shippingDestinationCard[hidden],#shippingCountryWrap[hidden]{display:none!important}
-  #shippingCountryWrap{min-width:0}
-  #shippingCountryWrap select,#shippingCountryWrap input{width:100%;max-width:100%}
+  #shippingDestinationCard{padding:0 0 12px;margin:0 0 14px;border-bottom:1px solid rgba(39,76,48,.12)}
+  #shippingDestinationCard .shipping-toggle{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:.9rem;font-weight:650;color:var(--commerce-green)}
+  #shippingDestinationCard .shipping-toggle input{appearance:auto;flex:0 0 19px;width:19px;height:19px;margin:0;accent-color:#28583e}
+  #shippingCountryWrap{min-width:0;display:grid;gap:6px;padding-block:4px}
+  #shippingCountryWrap>label{font-size:.8rem;font-weight:600}
+  #shippingCountrySearch{box-sizing:border-box;width:100%;max-width:100%;min-height:44px;padding:8px 12px;border:1px solid #cdd6c9;border-radius:10px;font:inherit;font-size:16px;background:transparent;color:inherit}
+  #shippingCountryOptions{max-height:210px;overflow:auto;overscroll-behavior:contain;border:1px solid #d5ddd2;border-radius:10px;background:var(--commerce-card,#fff)}
+  #shippingCountryOptions[hidden]{display:none!important}
+  #shippingCountryOptions button{display:block;box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;text-align:start;font:inherit;color:inherit;border:0;border-bottom:1px solid #e9ede7;background:transparent;cursor:pointer;overflow-wrap:anywhere}
+  #shippingCountryOptions button:last-child{border-bottom:0}
+  #shippingCountryOptions button:focus,#shippingCountryOptions button[aria-selected="true"]{background:#eaf0e6;outline-offset:-2px}
+  #shippingCountryOptions p{padding:8px 12px;margin:0;font-size:.85rem}
+  #nativeCheckoutForm.is-international #checkoutDeliveryNotice,#nativeCheckoutForm.is-international .summary-payment{display:none!important}
+  #nativeCheckoutForm.is-international .summary-totals .is-total strong{font-size:clamp(.95rem,3.5vw,1.25rem);text-align:end;overflow-wrap:anywhere}
+  #nativeCheckoutForm.is-international .summary-totals .summary-line{gap:8px;min-width:0}
+  #nativeCheckoutForm.is-international .summary-totals .summary-line>*{min-width:0}
+
   </style>
   <link rel="stylesheet" href="/arabic-mobile-fit-v1.css?v=20261217-rtlfit1">
 </head>
@@ -194,12 +209,19 @@
       </div>
       <form id="nativeCheckoutForm" class="checkout-grid" novalidate>
         <div class="checkout-stack">
-          <section class="commerce-card" id="shippingDestinationCard" hidden>
-            <div class="commerce-card-head"><div><h2 id="shippingDestinationTitle">Delivery destination</h2></div></div>
-            <div class="checkout-fields"><label class="full"><span id="shippingModeLabel">Destination</span><select id="shippingMode"><option value="local">Within Lebanon</option><option value="international">International shipping</option></select></label><div class="full" id="shippingCountryWrap" hidden><label><span id="shippingSearchLabel">Search country</span><input id="shippingCountrySearch" type="search" maxlength="80"></label><label><span id="shippingCountryLabel">Country</span><select id="shippingCountry"></select></label><p class="checkout-help" id="shippingQuoteHelp"></p></div></div>
-          </section>
+
           <section class="commerce-card">
             <div class="commerce-card-head"><div><h2 data-i18n="customerTitle">Customer</h2><p data-i18n="customerHelp">We only collect what is needed to fulfil your order.</p></div><span class="commerce-step">1</span></div>
+            <div id="shippingDestinationCard" hidden>
+              <label class="shipping-toggle"><input type="checkbox" id="shippingMode" aria-controls="shippingCountryWrap" aria-expanded="false"><span id="shippingModeLabel">Ship outside Lebanon?</span></label>
+              <div id="shippingCountryWrap" hidden>
+                <label for="shippingCountrySearch" id="shippingCountryLabel">Destination country</label>
+                <input id="shippingCountrySearch" type="search" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="shippingCountryOptions" placeholder="Search or select a country">
+                <input id="shippingCountry" type="hidden" value="">
+                <div id="shippingCountryOptions" role="listbox" hidden></div>
+                <small id="shippingQuoteHelp" class="checkout-help"></small>
+              </div>
+            </div>
             <div id="checkoutIdentity"></div>
             <div class="checkout-fields">
               <label><span data-i18n="name">Full name</span><input id="checkoutName" name="name" autocomplete="name" maxlength="120" required></label>
@@ -295,7 +317,7 @@
   <script src="/mouneh-rewards-v8.js?v=20261007-architecture1&amp;quiet=20261215-1&amp;intro=20261217-rewards2&amp;checkout=20261218-footer1" data-mouneh-rewards="1"></script>
   <script src="site-runtime-v9.js?v=20261010-launchreview2&amp;analytics=20261216-quality1&amp;compact=20261218-1" data-zwm-site-runtime="1"></script>
 
-  <script src="/checkout.js?v=20261218-cartedit2&amp;safety=1&amp;intl=1"></script>
+  <script src="/checkout.js?v=20261218-cartedit2&amp;safety=1&amp;intl=2"></script>
   <script id="mobile-checkout-optional-v1">
   (function(){
     var mq=window.matchMedia("(max-width:620px)");

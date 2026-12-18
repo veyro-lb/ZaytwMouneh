@@ -11,7 +11,7 @@
   <script src="/seo-a11y-v1.js?v=20261022-storefrontfix1" defer></script>
 <meta name="theme-color" content="#174c2a">
   <meta name="robots" content="noindex,follow">
-  <meta name="description" content="Zayt w Mouneh checkout with cash on delivery and Whish Money in Lebanon.">
+  <meta name="description" content="Zayt w Mouneh checkout with cash on delivery and electronic payment in Lebanon.">
   <title>Checkout | Zayt w Mouneh</title>
   <link rel="icon" type="image/jpeg" href="/favicon.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/styles.css?v=20261004-mobileheader1">
   <link rel="stylesheet" href="/premium.css?v=20261004-uifix1">
   <link rel="stylesheet" href="/mouneh-rewards-v8.css?v=20261217-mobilewallet1&amp;quiet=20261215-1&amp;intro=20261217-rewards2">
-  <link rel="stylesheet" href="/commerce-v1.css?v=20261216-payment-polish4">
+  <link rel="stylesheet" href="/commerce-v1.css?v=20261218-electronic1">
   <meta name="zwm-release" content="20261007-architecture1" />
   <script src="/storefront-release.js?v=20261010-mobile-rtl-nav1" defer></script>
   <link rel="stylesheet" href="/ui-copy-polish-v1.css?v=20261022-storefrontfix1">
@@ -138,7 +138,7 @@
             <div class="commerce-card-head"><div><h2 data-i18n="paymentTitle">Payment</h2><p data-i18n="paymentHelp">Choose how you would like to pay.</p></div><span class="commerce-step">4</span></div>
             <fieldset class="checkout-payment-options"><legend class="sr-only" data-i18n="paymentTitle">Payment</legend>
               <label class="payment-choice"><input type="radio" id="paymentCod" name="checkoutPayment" value="cash_on_delivery" checked><span class="payment-brand" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false" aria-hidden="true"><rect x="4" y="7" width="24" height="15" rx="2"/><circle cx="16" cy="14.5" r="3.5"/><path d="M8 11h2m12 7h2M8 26h16"/></svg></span><span class="payment-copy"><strong data-i18n="cod">Cash on Delivery</strong><small data-i18n="codHelp">Pay the final order total when your delivery arrives.</small></span></label>
-              <label class="payment-choice" id="paymentWhishChoice" hidden><input type="radio" id="paymentWhish" name="checkoutPayment" value="whish" disabled><span class="payment-brand payment-brand-whish" aria-hidden="true"><span class="payment-brand-fallback">Whish</span><img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/Logo_Whish_Money_%28Lebanon%29.png" width="68" height="44" alt="" referrerpolicy="no-referrer" onerror="this.hidden=true"></span><span class="payment-copy"><strong data-i18n="whish">Whish Money</strong><small data-i18n="whishHelp">We will share payment instructions after confirming your final total.</small></span></label>
+              <label class="payment-choice" id="paymentWhishChoice" hidden><input type="radio" id="paymentWhish" name="checkoutPayment" value="whish" disabled><span class="payment-brand" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="3"/><path d="M3 13h26M8 20h6m9 0h2"/></svg></span><span class="payment-copy"><strong data-i18n="whish">Electronic payment</strong><small data-i18n="whishHelp">We will contact you to arrange the most suitable electronic payment method.</small></span></label>
             </fieldset>
           </section>
           <section class="commerce-card checkout-optional-note">
@@ -193,7 +193,7 @@
   <script src="/mouneh-rewards-v8.js?v=20261007-architecture1&amp;quiet=20261215-1&amp;intro=20261217-rewards2" data-mouneh-rewards="1"></script>
   <script src="site-runtime-v9.js?v=20261010-launchreview2&amp;analytics=20261216-quality1" data-zwm-site-runtime="1"></script>
 
-  <script src="/checkout.js?v=20261216-whish1"></script>
+  <script src="/checkout.js?v=20261218-electronic1"></script>
   <script id="mobile-checkout-optional-v1">
   (function(){
     var mq=window.matchMedia("(max-width:620px)");

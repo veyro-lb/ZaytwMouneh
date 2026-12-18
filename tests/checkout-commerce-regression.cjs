@@ -72,4 +72,6 @@ assert(checkoutHtml.includes("We will contact you to arrange"),"Manual payment c
 assert(checkoutHtml.includes('data-i18n="electronicPayment"')&&checkoutHtml.includes('data-i18n="electronicPaymentHelp"'),"Checkout must use provider-neutral translation keys");
 assert(checkoutJs.includes('selectedPayment()==="whish"?"electronicPayment":"cod"'),"Checkout summary must use the provider-neutral translation");
 assert(adminJs.includes('return "Electronic payment";'),"Admin payment label must be provider-neutral");
+assert(checkoutHtml.includes('#checkoutRewards :is(.reward-guest,.reward-balance) strong')&&checkoutHtml.includes('#checkoutRewards :is(.reward-guest,.reward-balance) small'),"Reward estimate and supporting copy must have separate layout rules");
+assert(checkoutHtml.includes('#checkoutRewards :is(.reward-guest,.reward-balance)>a{width:100%}'),"Reward account action must fit on narrow phones");
 console.log("Checkout commerce regression passed: supported payment methods, mobile form safety, cart integrity, idempotent retry, confirmation and clean routes.");

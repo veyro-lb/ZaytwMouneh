@@ -701,7 +701,7 @@ let giftVisibleLimit=Number.POSITIVE_INFINITY;
 let giftCategory="All";
 let favoritesOnly=false;
 const CURRENT_PAGE=document.body?.dataset.page||"home";
-let heroVisible=true;
+let heroVisible=!("IntersectionObserver" in window);
 
 /* Owner dashboard product overrides: keep an immutable canonical baseline so live CMS
    refreshes can be applied repeatedly without accumulating stale mutations. */
@@ -2364,8 +2364,8 @@ function showScene(i,manual=false){
     video.muted=true;
     video.defaultMuted=true;
     video.playsInline=true;
-    video.preload=activeNow&&(!shouldLimitHeroMedia()||manual||heroManualPlayback)?"metadata":"none";
-    if(activeNow&&video.readyState===0&&(!shouldLimitHeroMedia()||manual||heroManualPlayback)){try{video.load()}catch{}}
+    video.preload=activeNow&&heroVisible&&!document.hidden&&(!shouldLimitHeroMedia()||manual||heroManualPlayback)?"metadata":"none";
+    if(activeNow&&heroVisible&&!document.hidden&&video.readyState===0&&(!shouldLimitHeroMedia()||manual||heroManualPlayback)){try{video.load()}catch{}}
     if(activeNow&&heroVisible&&!document.hidden&&(manual||heroManualPlayback||!shouldLimitHeroMedia())){
       if(changed||video.ended){try{video.currentTime=0}catch{}}
       const play=video.play();
@@ -2385,7 +2385,7 @@ function startScenes(){
     if(!video||video.dataset.sequenceBound==="1")return;
     video.dataset.sequenceBound="1";
     video.loop=false;
-    video.preload=index===sceneIndex&&!shouldLimitHeroMedia()?"metadata":"none";
+    video.preload=index===sceneIndex&&heroVisible&&!document.hidden&&!shouldLimitHeroMedia()?"metadata":"none";
     video.addEventListener("playing",()=>{if(index===sceneIndex&&button)button.hidden=true;});
     video.addEventListener("pause",()=>{if(index===sceneIndex&&button)button.hidden=false;});
     video.addEventListener("error",()=>{if(index===sceneIndex&&button)button.hidden=false;});

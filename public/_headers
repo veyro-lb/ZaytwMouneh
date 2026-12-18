@@ -39,10 +39,31 @@
   X-Robots-Tag: noindex, nofollow, noarchive
 
 /checkout
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
   X-Robots-Tag: noindex, nofollow, noarchive
 
 /checkout.html
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
   X-Robots-Tag: noindex, nofollow, noarchive
+
+/ar/checkout
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/fr/checkout
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/ar/checkout.html
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/fr/checkout.html
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/checkout.js
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
 
 /order
   X-Robots-Tag: noindex, nofollow, noarchive

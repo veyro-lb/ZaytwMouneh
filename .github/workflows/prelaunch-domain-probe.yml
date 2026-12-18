@@ -137,7 +137,7 @@ jobs:
                      for m in data.get('payment_methods', [])), 'Cash on Delivery unavailable'
           print('PASS: Live guest checkout API, storefront CORS, delivery zones and COD are available; no order was created')
 
-      - name: Verify deployed checkout loading fix
+      - name: Verify deployed checkout controls and loading safety
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: python
         run: |
@@ -152,14 +152,14 @@ jobs:
                   html = response.read().decode('utf-8')
               asset_match = re.search(r'src="(/checkout\.js\?v=[^"]+)"', html)
               css_match = re.search(r'href="(/commerce-v1\.css\?v=[^"]+)"', html)
-              if asset_match and css_match and 'data-i18n="electronicPayment"' in html and 'Electronic payment' in html and 'Whish Money' not in html and re.search(r'<button\b(?=[^>]*id="placeOrderButton")(?=[^>]*\bdisabled)[^>]*>', html):
+              if asset_match and '20261218-cartedit2' in asset_match.group(1) and css_match and 'checkoutWhatsAppUpdates' not in html and 'checkout-item-controls' in html and 'data-i18n="electronicPayment"' in html and 'Electronic payment' in html and 'Whish Money' not in html and re.search(r'<button\b(?=[^>]*id="placeOrderButton")(?=[^>]*\bdisabled)[^>]*>', html):
                   asset = asset_match.group(1).replace('&amp;', '&')
                   css_asset = css_match.group(1).replace('&amp;', '&')
                   with urllib.request.urlopen(urllib.request.Request(base + asset, headers=headers), timeout=20) as response:
                       js = response.read().decode('utf-8')
-                  if 'electronicPayment:"Electronic payment"' not in js or 'Whish Money' in js or 'ويش موني' in js:
+                  if 'electronicPayment:"Electronic payment"' not in js or 'Whish Money' in js or 'ويش موني' in js or 'function editCheckoutItem(' not in js or 'checkoutWhatsAppUpdates' in js or 'whatsapp_status_opt_in:false' not in js:
                       if attempt == 11:
-                          raise AssertionError('Live checkout still serves old payment wording')
+                          raise AssertionError('Live checkout serves outdated payment or basket-edit script')
                       time.sleep(5)
                       continue
                   assert 'electronicPayment:"الدفع الإلكتروني"' in js and 'electronicPayment:"Paiement électronique"' in js, 'Live checkout payment translations missing'
@@ -170,8 +170,13 @@ jobs:
                       css = response.read().decode('utf-8')
                   assert 'body[data-page="checkout"] .zwm-returns-fallback-tab{display:none!important}' in css, 'Live checkout overlay fix missing'
                   assert 'Logo_Whish' not in css and 'payment-brand-whish' not in css, 'Live checkout still serves branded payment styles'
-                  print('PASS: Deployed checkout uses neutral electronic payment in all languages, disables early ordering and serves submission guards')
+                  assert 'data-checkout-edit' in js and 'localStorage.setItem(storageKey,JSON.stringify(latest))' in js, 'Live checkout editing or save guard missing'
+                  for route in ['/checkout.html', '/ar/checkout', '/fr/checkout']:
+                      with urllib.request.urlopen(urllib.request.Request(base + route, headers=headers), timeout=15) as localized:
+                          localized_html = localized.read().decode('utf-8')
+                      assert 'checkout.js?v=20261218-cartedit2' in localized_html and 'checkoutWhatsAppUpdates' not in localized_html, 'Stale checkout route: ' + route
+                  print('PASS: Live checkout assets include quantity editing, removal, no WhatsApp opt-in, neutral payments and submission guards')
                   break
               if attempt == 11:
-                  raise AssertionError('Live checkout has not received the checked loading fix yet')
+                  raise AssertionError('Live checkout has not received the current basket editing and checkbox removal update')
               time.sleep(5)

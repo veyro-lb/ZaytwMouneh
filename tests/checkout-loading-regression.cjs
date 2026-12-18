@@ -29,6 +29,8 @@ async function scenario(stalled){
       if(body.action==='submit'){submissions++;throw new Error('Test must not create an order')}
       return {ok:true,status:200,json:async()=>body.action==='config'?{delivery:{enabled:true,fee:5,zones:[]}}:body.action==='dashboard'?null:{}};
     };
+    assert(!d.getElementById('checkoutWhatsAppUpdates'),'Checkout must not show a WhatsApp updates opt-in');
+    assert(script.includes('whatsapp_status_opt_in:false'),'Removing opt-in must not silently enable notifications');
     assert(d.getElementById('placeOrderButton').disabled,'the initial HTML must block ordering');
     w.eval(script);
     if(d.readyState==='loading')await new Promise(resolve=>d.addEventListener('DOMContentLoaded',resolve,{once:true}));

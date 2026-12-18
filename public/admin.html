@@ -21,6 +21,36 @@
   <link rel="stylesheet" href="admin-wholesale.css?v=20261009-admin-ar1" />
   <link rel="stylesheet" href="/notifications-v1.css?v=20261009-owner-multidevice1">
 <link rel="stylesheet" href="/ui-copy-polish-v1.css?v=20261022-storefrontfix1">
+<style id="admin-international-shipping-compact">
+#internationalShippingPanel{margin:0 0 12px;min-width:0;border:1px solid var(--line,#dde2da);border-radius:14px;background:#fff;color:var(--green,#174c2a);overflow:hidden}
+#internationalShippingPanel .shipping-panel-toggle{display:flex;align-items:center;gap:9px;padding:8px 12px;min-height:44px;box-sizing:border-box;cursor:pointer;list-style:none;font-size:13px;font-weight:800}
+#internationalShippingPanel summary::-webkit-details-marker{display:none}
+#internationalShippingPanel .shipping-panel-icon{display:flex;align-items:center;justify-content:center;flex:0 0 28px;height:28px;border-radius:8px;background:#eef2ec}
+#internationalShippingPanel .shipping-panel-icon svg{width:18px;height:18px}
+#internationalShippingHeading{min-width:0;overflow-wrap:anywhere}
+#internationalShippingPanel .shipping-panel-count{margin-inline-start:auto;flex:0 0 auto;min-width:24px;padding:3px 7px;border-radius:999px;background:#eef2ec;color:#526057;text-align:center;font-size:11px;font-variant-numeric:tabular-nums}
+#internationalShippingPanel .shipping-panel-count.has-pending{background:#e0eddb;color:#174c2a}
+#internationalShippingPanel .shipping-panel-chevron{width:16px;height:16px;flex:0 0 16px;color:#68756a}
+html[dir="rtl"] #internationalShippingPanel .shipping-panel-chevron{transform:rotate(180deg)}
+#internationalShippingPanel[open] .shipping-panel-chevron{transform:rotate(90deg)}
+#internationalShippingPanel .shipping-panel-body{padding:0 12px 10px;border-top:1px solid #e9ede7;min-width:0}
+#internationalShippingPanel .shipping-panel-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;min-width:0}
+#internationalShippingStatus{margin:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere;color:#617066}
+#internationalShippingRefresh{flex:0 0 auto;min-height:38px;padding:6px 10px;font-size:11px}
+#internationalShippingPanel .shipping-request{border-top:1px solid #e9ede7;min-width:0;overflow-wrap:anywhere}
+#internationalShippingPanel .shipping-request-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:8px 0;box-sizing:border-box;cursor:pointer;list-style:none}
+#internationalShippingPanel .shipping-request-name{min-width:0;display:grid;gap:3px;text-align:start}
+#internationalShippingPanel .shipping-request-name strong{font-size:13px;line-height:1.5}
+#internationalShippingPanel .shipping-request-name small{font-size:11px;color:#617066}
+#internationalShippingPanel .shipping-request-state{flex:0 0 auto;font-size:11px;border-radius:999px;padding:4px 8px;background:#eef2ec;color:#526057}
+#internationalShippingPanel .shipping-request-state[data-status="pending"]{background:#f8f1df;color:#785a20}
+#internationalShippingPanel .shipping-request-detail{display:grid;gap:8px;padding:4px 0 12px;font-size:12px;line-height:1.5}
+#internationalShippingPanel .shipping-request-detail p,#internationalShippingPanel .shipping-request-detail ul{margin:0}
+#internationalShippingPanel .shipping-request-detail ul{padding-inline-start:18px}
+#internationalShippingPanel .shipping-request-actions{display:flex;flex-wrap:wrap;gap:6px}
+#internationalShippingPanel .shipping-request-actions>*{min-height:40px;padding:6px 10px;font-size:11px;max-width:100%;white-space:normal}
+@media(max-width:600px),(pointer:coarse){#internationalShippingPanel .shipping-panel-toggle,#internationalShippingRefresh,#internationalShippingPanel .shipping-request-actions>*{min-height:44px}#internationalShippingPanel .shipping-panel-toggle{font-size:12px}#internationalShippingPanel .shipping-request-actions>*{flex:1 1 auto}}
+</style>
 </head>
 <body class="admin-body">
   <div class="admin-bg" aria-hidden="true"></div>
@@ -231,7 +261,18 @@
             <div><strong>Points require both checks</strong><small>Mouneh Points are issued only when the order is <b>Delivered</b> and payment is marked <b>Received</b>.</small></div>
           </div>
 
-          <details id="internationalShippingPanel" class="order-settlement-rule" style="display:block" data-no-i18n><summary id="internationalShippingHeading" style="cursor:pointer;font-weight:700">International shipping requests</summary><p id="internationalShippingStatus" role="status"></p><button type="button" id="internationalShippingRefresh" class="button-small">Refresh requests</button><div id="internationalShippingList" style="overflow-wrap:anywhere"></div></details>
+          <details id="internationalShippingPanel" data-no-i18n>
+            <summary class="shipping-panel-toggle">
+              <span class="shipping-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></span>
+              <span id="internationalShippingHeading">International requests</span>
+              <span id="internationalShippingCount" class="shipping-panel-count" aria-live="polite">—</span>
+              <svg class="shipping-panel-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </summary>
+            <div class="shipping-panel-body">
+              <div class="shipping-panel-tools"><p id="internationalShippingStatus" role="status"></p><button type="button" id="internationalShippingRefresh" class="button-secondary button-small">Refresh</button></div>
+              <div id="internationalShippingList"></div>
+            </div>
+          </details>
           <div class="order-command-strip">
             <button type="button" data-order-command="today">Today</button>
             <button type="button" data-order-command="waiting">Waiting 30m+</button>
@@ -899,7 +940,7 @@
 
   <script src="admin-delivery-fee-v1.js?v=20261216-feeconfirm2"></script>
   <script src="/product-search-v1.js?v=20261021-search1"></script>
-  <script src="admin.js?v=20261218-electronic1&amp;intl=1"></script>
+  <script src="admin.js?v=20261218-electronic1&amp;intl=2"></script>
   <script src="admin-notifications-v1.js?v=20261009-owner-multidevice1"></script>
   <script src="admin-rewards.js?v=20261215-sync1"></script>
   <script src="admin-wholesale.js?v=20261009-wholesale-i18n2"></script>

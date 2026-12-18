@@ -1631,20 +1631,29 @@ function addToCart(p,v,qty,increment=false){
   toast(lang==="ar"?"تمت الإضافة إلى السلة":lang==="fr"?"Ajouté au panier":"Added to cart",{cartAction:true});
   return true;
 }
+function cartSaveFailed(){
+  toast(lang==="ar"?"تعذّر حفظ السلة. حاول مجدداً.":lang==="fr"?"Impossible d’enregistrer le panier. Réessayez.":"Couldn't save your cart. Please try again.");
+}
 function changeCartQty(key,delta){
-  if(!cart[key])return;
-  cart[key].qty=Math.max(1,cart[key].qty+delta);
-  saveCart();
+  const item=cart[key];
+  if(!item||!Number.isFinite(delta))return false;
+  const next=Math.max(1,Math.min(99,item.qty+Math.trunc(delta)));
+  if(next===item.qty)return false;
+  cart[key]={...item,qty:next};
+  if(!saveCart()){cart[key]=item;cartSaveFailed();return false}
   renderCart();
+  return true;
 }
 
 function removeCart(key){
   const item=cart[key];
-  const p=item?productById(item.productId):null;
+  if(!item)return false;
+  const p=productById(item.productId);
   delete cart[key];
-  saveCart();
+  if(!saveCart()){cart[key]=item;cartSaveFailed();return false}
   renderCart();
   toast(`${p?currentName(p):""} — ${UI[lang].removed}`);
+  return true;
 }
 
 function cartRows(){

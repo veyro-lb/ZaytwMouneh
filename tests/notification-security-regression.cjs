@@ -60,6 +60,8 @@ assert.match(ownerJs, /saveOwnerSession\(next\)/, "refresh tokens must persist a
 assert.match(ownerJs, /accessToken: async \(\) => state\.session\?\.access_token/, "admin data must use the current login token");
 assert.match(ownerJs, /syncDashboardOnResume\(\)/, "sleeping dashboards must refresh on focus");
 assert.match(ownerJs, /workspaceSyncTimer=setInterval/, "two owners must get periodic data reconciliation");
-assert.match(ownerJs, /if\(!ordersRes\.error\)state\.orders/, "transient backend errors should not erase order history");
+const snapshot=ownerJs.slice(ownerJs.indexOf("function applyOrderSnapshot(result)"),ownerJs.indexOf("function requestOrderSync()"));
+assert.match(snapshot,/if\(result\.error\)\{[^}]*return null;/,"Failed order snapshots must return without changing history");
+assert(snapshot.indexOf("if(result.error)")<snapshot.indexOf("state.orders=next"),"Error guard must precede order history replacement");
 
 console.log("Notification security/release regression checks passed.");

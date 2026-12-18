@@ -127,7 +127,13 @@ function setup(width,locale){
     assert.equal(w.changeShoppingQty(p,v,-1),false);
     assert.equal(selectedRow().qty,99,'Failed saves preserve the quantity');
     assert(fresh().querySelector('[data-add]').disabled);
+    assert.equal(w.changeCartQty(firstKey,-1),false,"Failed drawer quantity changes must roll back");
+    assert.equal(w.removeCart(firstKey),false,"Failed removal must roll back");
+    assert.equal(selectedRow().qty,99,"Failed drawer saves preserve the saved row");
+    assert.equal(cartControl(1).closest(".qty-control").querySelector("span").textContent,"99");
     w.Storage.prototype.setItem=originalSet;
+    assert.equal(w.changeCartQty(firstKey,1),false,"Drawer quantity cannot exceed 99");
+    assert.equal(selectedRow().qty,99);
     const featured=d.querySelector('[data-featured-add]');
     if(featured){
       const fp=w.productById(featured.dataset.featuredAdd),fv=w.defaultVariant(fp);

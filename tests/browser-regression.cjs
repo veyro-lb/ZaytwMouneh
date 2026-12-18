@@ -95,6 +95,8 @@ async function compactCartAudit(page,base,label,w,h,locale){
  if(w>760)return;
  await page.goto(base+"/shop.html",{waitUntil:"domcontentloaded"});
  await page.waitForFunction(()=>typeof window.ZWM_INSTANT_SHOP?.add==="function");
+ await page.locator("#cartButton").waitFor({state:"visible"});
+ await page.waitForFunction(()=>getComputedStyle(document.body).visibility==="visible"&&document.documentElement.lang!=="");
  const ok=await page.evaluate(()=>window.ZWM_INSTANT_SHOP.add("baking-powder","baking-powder-100-g"));
  assert.equal(ok,true,label+" product add failed");
  const toast=page.locator("#toast.is-visible");

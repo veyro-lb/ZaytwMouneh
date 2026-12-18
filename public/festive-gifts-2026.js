@@ -64,10 +64,10 @@ function refresh(){
 function markSeen(){seen=true;try{sessionStorage.setItem(key,"1")}catch{}}
 function isSeen(){try{return seen||sessionStorage.getItem(key)==="1"}catch{return seen}}
 function closeNotice(){if(notice)notice.hidden=true;markSeen();if(noticeTimer)clearTimeout(noticeTimer);if(noticeDismissTimer)clearTimeout(noticeDismissTimer);}
-function blocked(){return ["welcome-open","gh-popup-open","modal-open","cart-open","mobile-nav-open","mouneh-modal-open"].some(c=>document.body.classList.contains(c))||[...document.querySelectorAll('[aria-modal="true"]')].some(el=>!el.closest("[hidden]")&&el.getAttribute("aria-hidden")!=="true"&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");}
+function blocked(){return ["welcome-open","gh-popup-open","modal-open","cart-open","menu-open","mobile-nav-open","mouneh-modal-open"].some(c=>document.body.classList.contains(c))||[...document.querySelectorAll('[aria-modal="true"]')].some(el=>!el.closest("[hidden]")&&el.getAttribute("aria-hidden")!=="true"&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");}
 function maybeNotice(){
  if(!notice||isSeen())return;
- if(document.hidden||offers.size===0||blocked()){if(++noticeAttempts<23)noticeTimer=setTimeout(maybeNotice,2000);return;}
+ if(document.hidden||offers.size===0||blocked()||document.querySelector("#toast.is-visible")){if(++noticeAttempts<23)noticeTimer=setTimeout(maybeNotice,2000);return;}
  const photo=notice.querySelector("img"),n=offers.has(12)?12:[...offers.keys()][0];
  if(photo&&n!==12)photo.src="/assets/festive-2026/gift-"+n+".webp";
  notice.hidden=false;markSeen();

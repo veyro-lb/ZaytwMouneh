@@ -91,6 +91,29 @@ async function pointsCardAudit(page,base,label,name,w,h,locale){
  assert.equal(await page.locator('.fob-card').count(),0,label+' reminder returned after refresh');
  assert.equal(await page.locator('#mounehRewardsDrawer').getAttribute('aria-hidden'),'true',label+' Points reopened after refresh');
 }
+async function compactCartAudit(page,base,label,w,h,locale){
+ if(w>760)return;
+ await page.goto(base+"/shop.html",{waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>typeof window.ZWM_INSTANT_SHOP?.add==="function");
+ const ok=await page.evaluate(()=>window.ZWM_INSTANT_SHOP.add("baking-powder","baking-powder-100-g"));
+ assert.equal(ok,true,label+" product add failed");
+ const toast=page.locator("#toast.is-visible");
+ await toast.waitFor({state:"visible"});
+ assert.equal(await toast.locator("#toastText").textContent(),{en:"Added to cart",ar:"تمت الإضافة إلى السلة",fr:"Ajouté au panier"}[locale]);
+ assert.equal(await toast.locator(".zwm-toast-cart-action").count(),0,label+" duplicate cart action");
+ assert(await toast.evaluate(el=>{const b=el.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1&&b.height<=80}),label+" confirmation is clipped or oversized");
+ await page.waitForFunction(()=>!document.querySelector("#toast").classList.contains("is-visible"),{},{timeout:4000});
+ await page.locator("#cartButton").click();
+ const drawer=page.locator("#cartDrawer.is-open");await drawer.waitFor({state:"visible"});
+ assert(await drawer.evaluate(el=>{const b=el.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1}),label+" cart drawer outside viewport");
+ await drawer.locator("#zwmDeliveryProgressTrack").waitFor({state:"visible"});
+ assert.equal(await drawer.locator("#zwmDeliveryProgressTrack").getAttribute("aria-label"),{en:"Progress toward free delivery",ar:"التقدم نحو التوصيل المجاني",fr:"Progression vers la livraison gratuite"}[locale]);
+ await drawer.locator("#cartClose").click();
+ await page.evaluate(()=>window.ZWM_INSTANT_SHOP.view("baking-powder","baking-powder-100-g"));
+ const modal=page.locator("#productModal.is-open .product-modal-card");await modal.waitFor({state:"visible"});
+ assert(await modal.evaluate(el=>{const b=el.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1}),label+" quick view outside viewport");
+ await modal.locator("#productModalClose").click();
+}
 async function run(type,label,base){
  const browser=await type.launch({headless:true});
  const failures=[];
@@ -111,6 +134,7 @@ async function run(type,label,base){
     for(const route of routes){const routePage=await context.newPage();await prep(routePage,base);try{await audit(routePage,base+route,label+" "+name+" "+route+" "+locale)}catch(error){failures.push(label+" "+name+" "+route+" "+locale+": "+error.message)}finally{await routePage.close()}}
     try{await menuAudit(page,base,label+" "+name+" "+locale,w,h)}catch(error){failures.push(error.message)}
     try{await pointsCardAudit(page,base,label,name,w,h,locale)}catch(error){failures.push(label+' '+name+' '+locale+' points card: '+error.message)}
+    try{await compactCartAudit(page,base,label+' '+name+' '+locale,w,h,locale)}catch(error){failures.push(label+' '+name+' '+locale+' compact cart: '+error.message)}
     console.log(label+" "+name+" "+locale+": "+routes.length+" pages and menu checked; "+(failures.length-before)+" failures");
     await context.close();
    }

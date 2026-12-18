@@ -185,7 +185,7 @@
       .zwm-delivery-progress-meta{margin-top:7px;font-size:10px;line-height:1.45;color:#667169}
       .zwm-delivery-progress-meta:empty{display:none}
       html[dir="rtl"] .zwm-delivery-progress{text-align:right}
-      @media(max-width:600px){.zwm-delivery-progress{padding:11px 12px;border-radius:14px}.zwm-delivery-progress-copy strong{font-size:12px}.zwm-delivery-progress-copy small{font-size:10px}}
+      @media(max-width:600px){.zwm-delivery-progress{padding:8px 10px;margin:5px 0;border-radius:12px}.zwm-delivery-progress-top{grid-template-columns:minmax(0,1fr) auto;gap:6px}.zwm-delivery-progress-icon{display:none}.zwm-delivery-progress-copy strong{font-size:12px;overflow-wrap:anywhere}.zwm-delivery-progress-copy small{font-size:11px}.zwm-delivery-progress-track{margin-top:6px}.zwm-delivery-progress-meta{font-size:11px}}
       @media(prefers-reduced-motion:reduce){.zwm-delivery-progress-fill{transition:none}}
     `;
     document.head.appendChild(style);
@@ -218,7 +218,7 @@
     }
 
     const q=deliveryQuote(parsedSubtotal,areaInput?.value||"",settings);
-    const ar=currentLang()==="ar";
+    const locale=currentLang(),ar=locale==="ar",fr=locale==="fr";
     const threshold=q.freeAbove||DEFAULT_FREE_DELIVERY_THRESHOLD;
     const remaining=Math.max(0,threshold-parsedSubtotal);
     const unlocked=parsedSubtotal>=threshold;
@@ -234,25 +234,25 @@
     box.dir=ar?"rtl":"ltr";
     box.classList.toggle("is-unlocked",unlocked);
     if(title)title.textContent=unlocked
-      ?(ar?"أصبح التوصيل مجانياً ✓":"Free delivery unlocked ✓")
-      :(ar?"باقي "+remaining.toFixed(2)+" دولار فقط للتوصيل المجاني":"Only $"+remaining.toFixed(2)+" away from free delivery");
+      ?(ar?"أصبح التوصيل مجانياً ✓":fr?"Livraison gratuite débloquée ✓":"Free delivery unlocked ✓")
+      :(ar?"باقي "+remaining.toFixed(2)+" دولار فقط للتوصيل المجاني":fr?"Plus que "+remaining.toFixed(2)+" $ pour la livraison gratuite":"Only $"+remaining.toFixed(2)+" away from free delivery");
     if(sub)sub.textContent=ar
       ?"توصيل مجاني للطلبات بقيمة "+threshold.toFixed(2)+" دولار أو أكثر"
-      :"Free delivery on orders of $"+threshold.toFixed(2)+" or more";
-    if(value)value.textContent=unlocked?(ar?"مجاني":"FREE"):Math.round(progress)+"%";
+      :fr?"Livraison gratuite dès "+threshold.toFixed(2)+" $":"Free delivery on orders of $"+threshold.toFixed(2)+" or more";
+    if(value)value.textContent=unlocked?(ar?"مجاني":fr?"GRATUIT":"FREE"):Math.round(progress)+"%";
     if(track){
       track.setAttribute("aria-valuemax",String(threshold));
       track.setAttribute("aria-valuenow",String(Math.min(parsedSubtotal,threshold).toFixed(2)));
-      track.setAttribute("aria-label",ar?"التقدم نحو التوصيل المجاني":"Progress toward free delivery");
+      track.setAttribute("aria-label",ar?"التقدم نحو التوصيل المجاني":fr?"Progression vers la livraison gratuite":"Progress toward free delivery");
     }
     if(fill)fill.style.width=progress+"%";
 
     const parts=[];
-    if(q.zone?.area)parts.push((ar?"المنطقة":"Area")+": "+q.zone.area);
-    if(q.minimum>0)parts.push(ar?"الحد الأدنى للطلب: "+q.minimum.toFixed(2)+" دولار":"Minimum order: $"+q.minimum.toFixed(2));
-    if(!unlocked&&q.fee>0)parts.push(ar?"رسوم التوصيل: "+q.fee.toFixed(2)+" دولار":"Delivery: $"+q.fee.toFixed(2));
-    if(!unlocked&&q.fee===0)parts.push(ar?"رسوم التوصيل تُحسب حسب المنطقة وتظهر نهائياً عند إتمام الطلب":"Delivery is calculated by area and shown finally at checkout");
-    if(q.eta)parts.push((ar?"الوقت المتوقع":"Estimated delivery")+": "+q.eta);
+    if(q.zone?.area)parts.push((ar?"المنطقة":fr?"Zone":"Area")+": "+q.zone.area);
+    if(q.minimum>0)parts.push(ar?"الحد الأدنى للطلب: "+q.minimum.toFixed(2)+" دولار":fr?"Commande minimum : "+q.minimum.toFixed(2)+" $":"Minimum order: $"+q.minimum.toFixed(2));
+    if(!unlocked&&q.fee>0)parts.push(ar?"رسوم التوصيل: "+q.fee.toFixed(2)+" دولار":fr?"Livraison : "+q.fee.toFixed(2)+" $":"Delivery: $"+q.fee.toFixed(2));
+    if(!unlocked&&q.fee===0)parts.push(ar?"رسوم التوصيل تُحسب حسب المنطقة وتظهر نهائياً عند إتمام الطلب":fr?"Frais de livraison calculés selon la zone et confirmés à la commande":"Delivery is calculated by area and shown finally at checkout");
+    if(q.eta)parts.push((ar?"الوقت المتوقع":fr?"Livraison estimée":"Estimated delivery")+": "+q.eta);
     if(meta)meta.textContent=parts.join(" · ");
   }
 

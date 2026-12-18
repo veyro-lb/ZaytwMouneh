@@ -31,11 +31,11 @@ for(const name of htmlFiles){
     assert.ok(shellIndex>=0,name+" missing canonical storefront shell");
     assert.equal(styles.filter(style=>style.includes("storefront-shell.css")).length,1,name+" duplicated canonical storefront shell");
     assert.ok(styles[shellIndex].includes("storefront-shell.css?v="+assetVersion),name+" storefront shell asset pin is stale");
-    // The decorative overlay, shop enhancements, and font stylesheet intentionally follow the shell.
+    // The decorative, commerce and mobile-fit styles intentionally follow the shell.
     // Reject all other unrecognized CSS additions after the canonical stylesheet.
     for(const style of styles.slice(shellIndex+1)){
       const href=style.match(/href=["']([^"']+)/i)?.[1]||"";
-      const allowed=/(?:^|\/)(?:mouneh-decor-v1|shop-extras-v1|about-story-panel-v1|provenance-atlas-v1|festive-gifts-2026)\.css(?:[?#]|$)/.test(href) || href.startsWith("https://fonts.googleapis.com/");
+      const allowed=/(?:^|\/)(?:mouneh-decor-v1|shop-extras-v1|about-story-panel-v1|provenance-atlas-v1|festive-gifts-2026|commerce-v1|arabic-mobile-fit-v1)\.css(?:[?#]|$)/.test(href) || href.startsWith("https://fonts.googleapis.com/");
       assert.ok(allowed,name+" has an unexpected stylesheet after the canonical shell: "+href);
     }
   }

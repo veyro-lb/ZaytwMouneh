@@ -868,6 +868,10 @@
     btn.dataset.mrBound="1";btn.setAttribute("aria-controls","mounehRewardsDrawer");btn.setAttribute("aria-expanded","false");
   }
   function maintainPointsButton(){
+    if(document.body?.dataset.page==="checkout"){
+      $("mounehRewardsButton")?.remove();
+      return null;
+    }
     const nav=document.querySelector(".nav-actions");
     let btn=$("mounehRewardsButton");
     if(!btn){
@@ -936,7 +940,10 @@
 
     const nav=document.querySelector(".nav-actions");
     let btn=$("mounehRewardsButton");
-    if(!btn){
+    if(document.body?.dataset.page==="checkout"){
+      btn?.remove();
+      btn=null;
+    }else if(!btn){
       btn=document.createElement("button");
       btn.type="button";btn.id="mounehRewardsButton";btn.className="mouneh-points-nav";
       btn.innerHTML='<span class="mr-nav-leaf">🌿</span><span class="mr-nav-copy">'+tr("Mouneh Points","نقاط المونة")+'</span><b id="mounehPointsBadge" hidden></b>';

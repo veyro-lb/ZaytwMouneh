@@ -74,4 +74,8 @@ assert(checkoutJs.includes('selectedPayment()==="whish"?"electronicPayment":"cod
 assert(adminJs.includes('return "Electronic payment";'),"Admin payment label must be provider-neutral");
 assert(checkoutHtml.includes('#checkoutRewards :is(.reward-guest,.reward-balance) strong')&&checkoutHtml.includes('#checkoutRewards :is(.reward-guest,.reward-balance) small'),"Reward estimate and supporting copy must have separate layout rules");
 assert(checkoutHtml.includes('#checkoutRewards :is(.reward-guest,.reward-balance)>a{width:100%}'),"Reward account action must fit on narrow phones");
+assert(checkoutHtml.includes('class="commerce-footer-brand"'),"Checkout footer must keep compact branding");
+assert(checkoutHtml.includes('.commerce-footer{margin-top:0;'),"Checkout footer must avoid duplicate vertical spacing");
+const rewardsJs=read("mouneh-rewards-v8.js");
+assert(rewardsJs.includes('function maintainPointsButton(){\n    if(document.body?.dataset.page==="checkout")'),"Checkout must not recreate the floating points button");
 console.log("Checkout commerce regression passed: supported payment methods, mobile form safety, cart integrity, idempotent retry, confirmation and clean routes.");

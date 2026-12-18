@@ -1,0 +1,30 @@
+name: Admin shipping layout live check
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/admin-shipping-live-check.yml'
+      - 'public/admin.html'
+      - 'public/admin.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify live admin serves compact shipping layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://zaytwmouneh.com
+          curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "$base/admin?__zwm_probe=$(date +%s)" -o /tmp/admin.html
+          grep -oE 'id="internationalShippingPanel"[^>]*|id="admin-international-shipping-compact"|src="admin.js\?[^"]+"' /tmp/admin.html || true
+          grep -q 'id="admin-international-shipping-compact"' /tmp/admin.html
+          grep -q 'id="internationalShippingCount"' /tmp/admin.html
+          if grep -q 'id="internationalShippingPanel" class="order-settlement-rule"' /tmp/admin.html; then
+            echo "Old shipping panel is still live"; exit 1
+          fi
+          curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "$base/admin.js?__zwm_probe=$(date +%s)" -o /tmp/admin.js
+          grep -q 'internationalShippingCount' /tmp/admin.js
+          echo "Compact admin shipping HTML and runtime confirmed on live origin."

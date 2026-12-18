@@ -56,6 +56,12 @@ async function scenario(stalled){
     assert.equal(d.getElementById('checkoutName').getAttribute('aria-invalid'),'true','retry must retain working validation');
     assert.equal(submissions,0);
     assert(w.localStorage.getItem('zwm-cart-v5'),'loading failures must preserve the cart');
+    const originalCart=w.localStorage.getItem('zwm-cart-v5');
+    w.localStorage.setItem('zwm-cart-v5',JSON.stringify({oil:{productId:'oil',variantId:'one',qty:2}}));
+    d.getElementById('nativeCheckoutForm').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await wait(60);
+    assert.match(d.getElementById('checkoutStatus').textContent,/saved basket changed/);
+    assert.equal(submissions,0,'Changed saved basket must not submit stale rows');
+    w.localStorage.setItem('zwm-cart-v5',originalCart);
     const edit=action=>d.querySelector('[data-checkout-edit="'+action+'"]');
     const saved=()=>JSON.parse(w.localStorage.getItem('zwm-cart-v5'));
     const originalSet=w.Storage.prototype.setItem;

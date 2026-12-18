@@ -24,5 +24,6 @@ const app=read("public/app.js");
 if(app.includes('preload=activeNow?"auto"')||app.includes('preload=index===0?"auto"'))throw new Error("Hero video code still forces preload auto");
 if(!app.includes("navigator.connection&&navigator.connection.saveData"))throw new Error("Save-Data media guard is missing");
 if((app.match(/\$\$\("\[data-scene\] video"\)\.forEach\(v=>v\.pause\(\)\);/g)||[]).length<2)throw new Error("Scene video pause handlers must use the multi-element selector");
-if(!/product-photo-original[^>]*width=/.test(app)||!/product-photo-original[^>]*loading="lazy"/.test(app))throw new Error("Product-card image safeguards regressed");
+const photoMarkup=app.slice(app.indexOf("function productPhotoMarkup("),app.indexOf("function renderStaticProductPhotos("));
+if(!/product-photo-original[^>]*width=/.test(photoMarkup)||!photoMarkup.includes('height="${source.height}"')||!photoMarkup.includes('loading="${loading}"')||!photoMarkup.includes('?"eager":"lazy"')||!photoMarkup.includes('decoding="async"'))throw new Error("Product-card image safeguards regressed");
 console.log("performance regression checks passed");

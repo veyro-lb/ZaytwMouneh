@@ -27,13 +27,31 @@ async function prep(page,base){
 async function audit(page,url,label){const errors=[];page.removeAllListeners("pageerror");page.removeAllListeners("console");page.on("pageerror",e=>errors.push("pageerror: "+e.message));page.on("console",m=>{if(m.type()==="error")errors.push("console: "+m.text())});await page.goto(url,{waitUntil:"domcontentloaded"});await page.waitForTimeout(550);if(new URL(url).pathname==="/checkout.html"){
  assert(await page.locator("#nativeCheckoutForm").isVisible(),label+" populated checkout form hidden");
  assert.equal(await page.locator(".summary-item").count(),1,label+" checkout basket did not load");
+ const controls=page.locator("#summaryItems [data-checkout-edit]");
+ assert.equal(await controls.count(),3,label+" missing checkout edit controls");
+ const metrics=await controls.evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {w:r.width,h:r.height,left:r.left,right:r.right}}));
+ for(const r of metrics){assert(r.left>=-1&&r.right<=await page.evaluate(()=>innerWidth)+1,label+" checkout button clipped");if(await page.evaluate(()=>innerWidth<=760))assert(r.w>=43.9&&r.h>=43.9,label+" checkout button below 44px")}
+ assert.equal(await page.locator("#checkoutWhatsAppUpdates").count(),0,label+" duplicate opt-in returned");
+ assert.equal(await page.locator("#mounehRewardsButton").count(),0,label+" floating rewards button returned");
+ const plus=page.locator('[data-checkout-edit="plus"]');
+ await plus.click();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("zwm-cart-v5")).baking.qty),2,label+" quantity not saved");
+ await page.locator('[data-checkout-edit="minus"]').click();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("zwm-cart-v5")).baking.qty),1,label+" decreased quantity not saved");
  const floatingReturn=page.locator(".zwm-returns-fallback-tab");
  if(await floatingReturn.count())assert(!(await floatingReturn.isVisible()),label+" floating returns tab overlaps checkout fields");
 }if(new URL(url).pathname==="/shop.html"){
  await page.locator("#productGrid .product-card").first().waitFor({state:"attached",timeout:10000});
  assert(!(await page.locator("#catalogEmpty").isVisible()),label+" false empty catalogue");
 }const s=await page.evaluate(()=>{const main=document.querySelector("main")||document.querySelector('[role="main"]')||document.body,r=main.getBoundingClientRect();const offenders=[...document.querySelectorAll("body *")].map(el=>{const b=el.getBoundingClientRect();return{tag:el.tagName,id:el.id||"",cls:String(el.className||"").slice(0,100),left:Math.round(b.left),right:Math.round(b.right),width:Math.round(b.width)}}).filter(x=>x.width>0&&(x.left<-1||x.right>window.innerWidth+1)).sort((a,b)=>Math.max(Math.abs(b.left),b.right-window.innerWidth)-Math.max(Math.abs(a.left),a.right-window.innerWidth)).slice(0,8);return{overflow:document.documentElement.scrollWidth-window.innerWidth,visible:r.width>0&&r.height>0,offenders}});if(s.overflow>1){fs.mkdirSync("browser-artifacts",{recursive:true});await page.screenshot({path:"browser-artifacts/"+label.replace(/[^a-zA-Z0-9]+/g,"-")+".png",fullPage:true})}assert(s.visible,label+" main content hidden");assert(s.overflow<=1,label+" horizontal overflow "+s.overflow+"px offenders="+JSON.stringify(s.offenders));assert.deepEqual(errors,[],label+" browser errors:\n"+errors.join("\n"));
-if(label.endsWith(" ar")&&await page.evaluate(()=>innerWidth<=760)){
+const staticDirectory=/^\/(catalogue|honey|mouneh|olive-oil|olives|pickles|spices|zaatar)\.html$/.test(new URL(url).pathname);
+if(staticDirectory){
+ const lang=label.split(" ").pop();
+ assert.equal(await page.evaluate(()=>localStorage.getItem("zwm-locale-v3")),lang,label+" directory changed saved locale");
+ assert(await page.locator('a[hreflang="ar-LB"][href^="/ar/product/"]').count()>0,label+" Arabic product links missing");
+ assert(await page.locator('a[hreflang="fr-LB"][href^="/fr/product/"]').count()>0,label+" French product links missing");
+}
+if(!staticDirectory&&label.endsWith(" ar")&&await page.evaluate(()=>innerWidth<=760)){
  const rtl=await page.evaluate(()=>{
   const root=document.documentElement,main=document.querySelector("main");
   const checks=[...document.querySelectorAll("main .motion-reveal,main .reveal")].filter(el=>el.getClientRects().length&&el.getBoundingClientRect().height>0).map(el=>({visible:Number(getComputedStyle(el).opacity)>0,cls:String(el.className)}));

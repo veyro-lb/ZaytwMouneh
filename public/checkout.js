@@ -281,6 +281,17 @@ function renderPayment(){
   if($("paymentCod")){$("paymentCod").disabled=state.busy;if(!enabled)$("paymentCod").checked=true}
   if($("summaryPaymentMethod"))$("summaryPaymentMethod").textContent=T[state.lang][selectedPayment()==="whish"?"electronicPayment":"cod"];
 }
+function checkoutBasketMatches(){
+  try{
+    var key=state.kind==="gift"?GIFT_KEY:CART_KEY;
+    return JSON.stringify(JSON.parse(localStorage.getItem(key)||"{}"))===JSON.stringify(state.cart);
+  }catch{return false}
+}
+function checkBasketBeforeSubmit(){
+  if(checkoutBasketMatches())return true;
+  $("checkoutStatus").textContent=t("Your saved basket changed or could not be read. Reload checkout before placing the order.","تغيّرت سلتك المحفوظة أو تعذّرت قراءتها. أعد تحميل الصفحة قبل إرسال الطلب.","Votre panier enregistré a changé ou n’a pas pu être lu. Rechargez la page avant de commander.");
+  return false
+}
 function editCheckoutItem(key,action){
   if(!state.ready||state.busy||state.cartIssues.length)return;
   var row=state.rows.find(function(r){return r.key===key});
@@ -453,18 +464,19 @@ async function maybeSaveAddress(){
   var d=addressPayload();await rpc("mouneh_addresses",{action:"upsert",p:{label:t("Home","المنزل","Maison"),area:d.area,street:d.street,building:d.building,floor_apartment:d.floor_apartment,landmark:d.landmark,delivery_notes:d.instructions,is_default:state.addresses.length===0}})
 }
 async function submit(e){
-  e.preventDefault();if(!state.ready||state.busy||!state.catalogVerified||state.cartIssues.length||!state.rows.length)return;await ensureAreaDirectory();if(state.busy||!state.rows.length||state.cartIssues.length)return;var form=$("nativeCheckoutForm");if(!validateCheckout())return;
+  e.preventDefault();if(!state.ready||state.busy||!state.catalogVerified||state.cartIssues.length||!state.rows.length)return;await ensureAreaDirectory();if(state.busy||!state.rows.length||state.cartIssues.length||!checkBasketBeforeSubmit())return;var form=$("nativeCheckoutForm");if(!validateCheckout())return;
   var d=addressPayload(),zones=activeZones();if(!d.area){$("checkoutStatus").textContent=t("Please select or enter a delivery area.","اختر أو اكتب منطقة التوصيل.","Sélectionnez ou saisissez une zone de livraison.");$("checkoutArea").focus();return}if(zones.length&&!selectedZone()){$("checkoutStatus").textContent=t("Delivery is not currently available for this area. Choose another area or contact us.","التوصيل غير متاح حالياً لهذه المنطقة. اختر منطقة أخرى أو تواصل معنا.","La livraison n’est pas disponible pour cette zone. Choisissez une autre zone ou contactez-nous.");return}
   var q=quote();if(!q.available){$("checkoutStatus").textContent=t("Delivery is temporarily paused. Contact us for help.","التوصيل متوقف مؤقتاً. تواصل معنا للمساعدة.","La livraison est temporairement suspendue. Contactez-nous si besoin.");return}if(q.minimum>0&&q.eligible<q.minimum){$("checkoutStatus").textContent=t("Minimum order is ","الحد الأدنى للطلب هو ","Commande minimum : ")+money(q.minimum)+".";return}
   if(state.rows.some(function(r){return !r.available})){$("checkoutStatus").textContent=t("One item is no longer available. Return to your cart to review it.","هناك منتج غير متوفر. عد إلى السلة لمراجعته.","Un article n’est plus disponible. Revenez au panier pour le vérifier.");return}
   state.busy=true;renderSummary();var btn=$("placeOrderButton"),old=btn.textContent;btn.setAttribute("aria-busy","true");btn.textContent=t("Placing order…","جارٍ إرسال الطلب…","Envoi de la commande…");$("checkoutStatus").textContent="";
   try{
     try{await maybeSaveAddress()}catch{}
+    if(!checkBasketBeforeSubmit()){state.busy=false;btn.removeAttribute("aria-busy");renderSummary();return}
     var a=checkoutAttempt(),payload={kind:state.kind,checkout_version:1,request_id:a.request_id,claim_token:a.claim_token,customer_name:$("checkoutName").value.trim(),customer_phone:normalizePhone($("checkoutPhone").value),customer_email:$("checkoutEmail").value.trim(),area:d.area,delivery:d,notes:$("checkoutNotes").value.trim()||(state.kind==="gift"?(state.giftMeta.message||""):""),language:state.lang,payment_method:selectedPayment(),terms_accepted:$("checkoutTerms").checked,terms_version:state.config.terms_version||"2026-10-04-native-commerce-v1",wallet_id:state.walletId||undefined,items:state.rows.map(function(r){return {product_id:r.p.id,variant_id:r.v.id,qty:r.qty,unit_price:Number(r.v.price),subtotal:Number(r.v.price)*r.qty}}),extra:Object.assign({products_subtotal:subtotal(),whatsapp_status_opt_in:false},state.kind==="gift"?{source:"gift_builder",recipient:d.recipient_name,recipient_phone:d.recipient_phone,occasion:state.giftMeta.occasion||"",packing:state.giftMeta.packing||"",theme:state.giftMeta.theme||"",card_language:state.giftMeta.card_language||"",hide_prices:state.giftMeta.hide_prices!==false,gift_message:state.giftMeta.message||"",requested_delivery_date:state.giftMeta.requested_delivery_date||"",requested_delivery_note:state.giftMeta.requested_delivery_note||""}:{}),session_id:(window.ZWM_CMS&&window.ZWM_CMS.sessionId&&window.ZWM_CMS.sessionId())||""};
     var result;try{result=await rpc("zwm_checkout",{action:"submit",p:payload})}catch(err){if(err&&err.retryable)result=await rpc("zwm_checkout",{action:"submit",p:payload});else throw err}
     if(!result||!result.reference)throw new Error(t("Could not create the order.","تعذّر إنشاء الطلب.","Impossible de créer la commande."));
     if(result.claim_token)saveClaim(result.reference,result.claim_token);
-    remove(state.kind==="gift"?GIFT_KEY:CART_KEY);remove(WALLET_KEY);try{sessionStorage.removeItem(REQUEST_KEY);sessionStorage.removeItem(GIFT_META_KEY);sessionStorage.removeItem(AREA_DRAFT_KEY)}catch{}
+    if(checkoutBasketMatches())remove(state.kind==="gift"?GIFT_KEY:CART_KEY);remove(WALLET_KEY);try{sessionStorage.removeItem(REQUEST_KEY);sessionStorage.removeItem(GIFT_META_KEY);sessionStorage.removeItem(AREA_DRAFT_KEY)}catch{}
     location.replace("/order?ref="+encodeURIComponent(result.reference)+"&new=1")
   }catch(err){$("checkoutStatus").textContent=friendlyError(err);state.busy=false;btn.removeAttribute("aria-busy");renderSummary();btn.textContent=old}
 }

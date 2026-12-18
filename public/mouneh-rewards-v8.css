@@ -1778,3 +1778,10 @@ html[lang="ar"] #mounehRewardsDrawer .mr-intro-heading h2{font-family:"Noto Kufi
  #mounehRewardsDrawer .mr-intro{gap:13px}
 }
 @media(max-width:350px){#mounehRewardsDrawer .mr-intro-steps,#mounehRewardsDrawer .mr-intro-rewards{gap:4px}#mounehRewardsDrawer .mr-intro-steps>div,#mounehRewardsDrawer .mr-intro-reward{padding:9px 3px}}
+
+/* First-order offer shared by guest and signed-in wallet. */
+#mounehRewardsDrawer .mr-first-order-offer .mr-first-order-top{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+#mounehRewardsDrawer .mr-first-order-offer .mr-first-order-top strong{display:grid!important;justify-items:center;gap:3px;min-width:76px;padding:9px 10px;border-radius:10px;background:#174b2a;color:#fff!important;font-size:28px!important;line-height:1!important;white-space:normal!important}
+#mounehRewardsDrawer .mr-first-order-offer .mr-first-order-top strong small{display:block!important;font:700 9px/1.4 "DM Sans","Noto Kufi Arabic",sans-serif!important;max-width:90px;white-space:normal;text-align:center;color:#fff!important}
+#mounehRewardsDrawer .mr-first-order-offer .mr-first-order-top b{min-width:0;overflow-wrap:anywhere;font-size:14px!important}
+#mounehRewardsDrawer .mr-first-order-offer summary{min-height:36px!important}

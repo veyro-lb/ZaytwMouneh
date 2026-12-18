@@ -1,0 +1,3 @@
+# Android PWA phase 1
+
+Isolated branch; do not deploy before review. Uses existing 192px branded icon. A verified 512px icon and maskable artwork are still needed. Service worker is network-first for navigations and caches only the public offline page and retry script; no customer, checkout or API responses are cached. No automatic order replay. Before merge: check existing service-worker registrations, Cloudflare routes/headers and CSP, integrate manifest and registration on all localized entry pages, verify actual icon dimensions, test offline recovery and OAuth on Android, and run existing regression suite. Do not claim Google Play readiness until packaging and compliance checks are complete.

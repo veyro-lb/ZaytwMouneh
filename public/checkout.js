@@ -19,9 +19,9 @@ cod:"Paiement à la livraison",codHelp:"Payez le montant final lorsque votre liv
 notes:"Quelque chose à nous signaler ?",reviewTitle:"Vérifier et commander",reviewHelp:"Les prix, la disponibilité et le total final sont revérifiés avant la création de la commande.",summaryTitle:"Récapitulatif",subtotal:"Sous-total",reward:"Récompense",delivery:"Livraison",total:"Total à payer",
 placeOrder:"Passer la commande",needHelp:"Besoin d’aide ?",whatsappSupport:"Nous contacter sur WhatsApp",termsConsent:"J’accepte les Conditions d’utilisation, la Politique de confidentialité et les conditions applicables à la commande et à la livraison.",termsLink:"Ouvrir les Conditions ↗",privacyLink:"Ouvrir la Politique de confidentialité ↗"
 });
-Object.assign(T.en,{intro:"Review your items, delivery details and payment method before placing your order.",paymentHelp:"Choose how you would like to pay.",whish:"Electronic payment",whishHelp:"We will contact you to arrange the most suitable electronic payment method.",whishDue:"We will confirm your total and contact you to arrange payment. No payment is taken now."});
-Object.assign(T.ar,{intro:"راجع المنتجات وتفاصيل التوصيل واختر طريقة الدفع قبل إرسال الطلب.",paymentHelp:"اختر طريقة الدفع المناسبة لك.",whish:"الدفع الإلكتروني",whishHelp:"سنتواصل معك للاتفاق على طريقة الدفع الإلكتروني الأنسب لك.",whishDue:"سنؤكد المجموع ونتواصل معك لترتيب الدفع. لن يتم خصم أي مبلغ الآن."});
-Object.assign(T.fr,{intro:"Vérifiez vos articles, la livraison et le mode de paiement avant de commander.",paymentHelp:"Choisissez votre mode de paiement.",whish:"Paiement électronique",whishHelp:"Nous vous contacterons pour convenir du mode de paiement électronique le plus adapté.",whishDue:"Nous confirmerons le total et vous contacterons pour organiser le paiement. Aucun débit immédiat."});
+Object.assign(T.en,{intro:"Review your items, delivery details and payment method before placing your order.",paymentHelp:"Choose how you would like to pay.",electronicPayment:"Electronic payment",electronicPaymentHelp:"We will contact you to arrange the most suitable electronic payment method.",electronicPaymentDue:"We will confirm your total and contact you to arrange payment. No payment is taken now."});
+Object.assign(T.ar,{intro:"راجع المنتجات وتفاصيل التوصيل واختر طريقة الدفع قبل إرسال الطلب.",paymentHelp:"اختر طريقة الدفع المناسبة لك.",electronicPayment:"الدفع الإلكتروني",electronicPaymentHelp:"سنتواصل معك للاتفاق على طريقة الدفع الإلكتروني الأنسب لك.",electronicPaymentDue:"سنؤكد المجموع ونتواصل معك لترتيب الدفع. لن يتم خصم أي مبلغ الآن."});
+Object.assign(T.fr,{intro:"Vérifiez vos articles, la livraison et le mode de paiement avant de commander.",paymentHelp:"Choisissez votre mode de paiement.",electronicPayment:"Paiement électronique",electronicPaymentHelp:"Nous vous contacterons pour convenir du mode de paiement électronique le plus adapté.",electronicPaymentDue:"Nous confirmerons le total et vous contacterons pour organiser le paiement. Aucun débit immédiat."});
 var $=function(id){return document.getElementById(id)};
 var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var ltr=function(v){return state.lang==="ar"?"\u2066"+String(v==null?"":v)+"\u2069":String(v==null?"":v)};
@@ -279,7 +279,7 @@ function renderPayment(){
   if($("paymentWhishChoice"))$("paymentWhishChoice").hidden=!enabled;
   if($("paymentWhish"))$("paymentWhish").disabled=!enabled||state.busy;
   if($("paymentCod")){$("paymentCod").disabled=state.busy;if(!enabled)$("paymentCod").checked=true}
-  if($("summaryPaymentMethod"))$("summaryPaymentMethod").textContent=T[state.lang][selectedPayment()==="whish"?"whish":"cod"];
+  if($("summaryPaymentMethod"))$("summaryPaymentMethod").textContent=T[state.lang][selectedPayment()==="whish"?"electronicPayment":"cod"];
 }
 function renderSummary(){
   renderPayment();
@@ -322,7 +322,7 @@ function renderSummary(){
   if(shippingLabel)shippingLabel.textContent=quotePending?t("Estimated delivery","التوصيل التقديري","Livraison estimée"):t("Delivery","التوصيل","Livraison");
   if(totalLabel)totalLabel.textContent=quotePending?t("Estimated total","المجموع التقديري","Total estimé"):t("Total payable","المجموع المستحق","Total à payer");
   var due=document.querySelector(".checkout-pay-note[data-i18n=codDue]");
-  if(due)due.textContent=selectedPayment()==="whish"?T[state.lang].whishDue:quotePending
+  if(due)due.textContent=selectedPayment()==="whish"?T[state.lang].electronicPaymentDue:quotePending
     ?t("Cash on delivery after you approve the confirmed total.","الدفع نقداً عند الاستلام بعد موافقتك على المجموع النهائي.","Paiement à la livraison après validation du total final.")
     :t("Pay the confirmed total in cash on delivery.","ادفع المجموع المؤكد نقداً عند الاستلام.","Payez le total confirmé à la livraison.");
   var notice=$("checkoutDeliveryNotice");

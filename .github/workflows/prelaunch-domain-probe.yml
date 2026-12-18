@@ -152,17 +152,25 @@ jobs:
                   html = response.read().decode('utf-8')
               asset_match = re.search(r'src="(/checkout\.js\?v=[^"]+)"', html)
               css_match = re.search(r'href="(/commerce-v1\.css\?v=[^"]+)"', html)
-              if asset_match and css_match and re.search(r'<button\b(?=[^>]*id="placeOrderButton")(?=[^>]*\bdisabled)[^>]*>', html):
+              if asset_match and css_match and 'data-i18n="electronicPayment"' in html and 'Electronic payment' in html and 'Whish Money' not in html and re.search(r'<button\b(?=[^>]*id="placeOrderButton")(?=[^>]*\bdisabled)[^>]*>', html):
                   asset = asset_match.group(1).replace('&amp;', '&')
                   css_asset = css_match.group(1).replace('&amp;', '&')
                   with urllib.request.urlopen(urllib.request.Request(base + asset, headers=headers), timeout=20) as response:
                       js = response.read().decode('utf-8')
+                  if 'electronicPayment:"Electronic payment"' not in js or 'Whish Money' in js or 'ويش موني' in js:
+                      if attempt == 11:
+                          raise AssertionError('Live checkout still serves old payment wording')
+                      time.sleep(5)
+                      continue
+                  assert 'electronicPayment:"الدفع الإلكتروني"' in js and 'electronicPayment:"Paiement électronique"' in js, 'Live checkout payment translations missing'
+                  assert 'We will contact you to arrange' in js, 'Live manual payment instructions missing'
                   assert 'function loadingJson(' in js, 'Live checkout loader missing'
                   assert 'if(!state.ready||state.busy||!state.catalogVerified' in js, 'Live checkout submission guard missing'
                   with urllib.request.urlopen(urllib.request.Request(base + css_asset, headers=headers), timeout=20) as response:
                       css = response.read().decode('utf-8')
                   assert 'body[data-page="checkout"] .zwm-returns-fallback-tab{display:none!important}' in css, 'Live checkout overlay fix missing'
-                  print('PASS: Deployed checkout disables early ordering and serves bounded loading / submission guards')
+                  assert 'Logo_Whish' not in css and 'payment-brand-whish' not in css, 'Live checkout still serves branded payment styles'
+                  print('PASS: Deployed checkout uses neutral electronic payment in all languages, disables early ordering and serves submission guards')
                   break
               if attempt == 11:
                   raise AssertionError('Live checkout has not received the checked loading fix yet')

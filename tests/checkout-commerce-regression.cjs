@@ -62,12 +62,14 @@ const whishMigration=fs.readFileSync(path.join(root,"supabase","migrations","202
 assert(whishMigration.includes("not in ('cash_on_delivery','whish')"),"server must allow only supported payment methods");
 assert(whishMigration.includes("payment_method=coalesce(p->>'payment_method','cash_on_delivery')"),"server must persist chosen payment method");
 assert(checkoutJs.includes('m.code==="whish"&&m.active===true'),"Electronic payment must be enabled by server configuration");
-assert(checkoutJs.includes('selectedPayment()==="whish"?T[state.lang].whishDue'),"Electronic payment summary must explain manual payment");
+assert(checkoutJs.includes('selectedPayment()==="whish"?T[state.lang].electronicPaymentDue'),"Electronic payment summary must explain manual payment");
 assert(read("admin.js").includes('paymentMethodLabel(order.payment_method)'),"admin must display chosen payment method");
 const adminJs=read("admin.js");
 for(const source of [checkoutHtml,checkoutJs,commerceCss,orderJs,adminJs])assert(!/Whish Money|ويش موني|Logo_Whish|payment-brand-whish/i.test(source),"Provider-specific customer-facing branding returned");
 for(const label of ["Electronic payment","الدفع الإلكتروني","Paiement électronique"])assert(checkoutJs.includes(label)&&orderJs.includes(label),"Electronic payment translation missing: "+label);
 assert(checkoutJs.includes("No payment is taken now."),"Manual payment must not imply automatic charging");
 assert(checkoutHtml.includes("We will contact you to arrange"),"Manual payment contact instructions missing");
+assert(checkoutHtml.includes('data-i18n="electronicPayment"')&&checkoutHtml.includes('data-i18n="electronicPaymentHelp"'),"Checkout must use provider-neutral translation keys");
+assert(checkoutJs.includes('selectedPayment()==="whish"?"electronicPayment":"cod"'),"Checkout summary must use the provider-neutral translation");
 assert(adminJs.includes('return "Electronic payment";'),"Admin payment label must be provider-neutral");
 console.log("Checkout commerce regression passed: supported payment methods, mobile form safety, cart integrity, idempotent retry, confirmation and clean routes.");

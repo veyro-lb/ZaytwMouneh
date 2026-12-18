@@ -63,6 +63,8 @@ async function prep(page,base){
    assert(await page.locator('#instant-shop').evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1}));
    fs.mkdirSync('browser-artifacts',{recursive:true});
    await page.locator('#instant-shop').screenshot({path:'browser-artifacts/instant-shop-'+width+'-'+locale+'.png'});
+   const disclosure=page.locator('#instant-shop .pt-home-disclosure');
+   if(await disclosure.count()&&!(await disclosure.getAttribute('open')!==null))await disclosure.locator(':scope > summary').click();
    await page.locator('[data-pt-taste="spicy"]').click();
    assert(await page.locator('.iq-card').count()>0);
    assert(await page.locator('.iq-card').evaluateAll(cards=>cards.every(c=>['debes-el-fleyfleh-har','kabes-har','bhar-aswad-har','har-kheshen','har-neeme'].includes(c.dataset.iqProduct))));

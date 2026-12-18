@@ -42,6 +42,14 @@
 /terms-of-service.html /terms 301
 /terms-of-service /terms 301
 
+# Explicit checkout aliases must precede the generic :page rewrite.
+/ar/checkout.html /ar/checkout 301
+/fr/checkout.html /fr/checkout 301
+/ar/checkout/ /ar/checkout 301
+/fr/checkout/ /fr/checkout 301
+/ar/checkout /checkout.html 200
+/fr/checkout /checkout.html 200
+
 # Localized storefront routes (same application shell; locale is selected from URL)
 /ar /index.html 200
 /ar/ /index.html 200

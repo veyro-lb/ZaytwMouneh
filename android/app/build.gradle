@@ -6,8 +6,8 @@ android {
         applicationId 'com.zaytwmouneh.app'
         minSdk 24
         targetSdk 36
-        versionCode 4
-        versionName '1.1.1'
+        versionCode 5
+        versionName '1.2.0'
     }
     buildTypes {
         debug { applicationIdSuffix '.debug'; versionNameSuffix '-native-preview' }

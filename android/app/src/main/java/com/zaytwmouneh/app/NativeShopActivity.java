@@ -30,6 +30,9 @@ public final class NativeShopActivity extends Activity {
     private LinearLayout root, toolbar, failure;
     private FrameLayout content;
     private WebView web;
+    private NativeStorefront storefront;
+    private boolean nativeVisible;
+    private int webEntryIndex;
     private ProgressBar progress;
     private TextView title, back, share, menu;
     private Button retry;
@@ -44,13 +47,18 @@ public final class NativeShopActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         String device = Locale.getDefault().getLanguage();
-        language = device.equals("ar") || device.equals("fr") ? device : "en";
+        language = getPreferences(MODE_PRIVATE).getString("app_language", device.equals("ar") || device.equals("fr") ? device : "en");
         createLayout();
         if (Build.VERSION.SDK_INT >= 33) {
             backCallback = this::navigateBack;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
-        startStore(localized("/"));
+        storefront = new NativeStorefront(this,new NativeStorefront.Host(){
+            public void openRoute(String route){startStore(localized(route));}
+            public void chooseLanguage(){languagePicker();}
+        },language);
+        content.addView(storefront,new FrameLayout.LayoutParams(-1,-1));
+        showNative();
     }
 
     private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
@@ -121,13 +129,25 @@ public final class NativeShopActivity extends Activity {
         if(!trusted(u)) return;
         String path=u.getPath(); if(path==null)return;
         String next=path.equals("/ar") || path.startsWith("/ar/") ? "ar" : path.equals("/fr") || path.startsWith("/fr/") ? "fr" : "en";
-        if(!next.equals(language)){ language=next; applyLanguage(); }
+        if(!next.equals(language)){ language=next; getPreferences(MODE_PRIVATE).edit().putString("app_language",language).apply(); applyLanguage(); }
     }
     private String localized(String path){return HOME.substring(0,HOME.length()-1)+(language.equals("en")?"":"/"+language)+path;}
 
+    private void showNative(){
+        nativeVisible=true; ++navigationGeneration;
+        hideFailure(); toolbar.setVisibility(View.GONE); progress.setVisibility(View.GONE);
+        if(web!=null){web.setVisibility(View.GONE);web.onPause();}
+        storefront.setLanguage(language);storefront.setVisibility(View.VISIBLE);storefront.bringToFront();
+    }
+    private void hideNative(){
+        if(nativeVisible)webEntryIndex=web==null?0:web.copyBackForwardList().getCurrentIndex()+1;
+        nativeVisible=false; if(storefront!=null)storefront.setVisibility(View.GONE);
+        toolbar.setVisibility(View.GONE);
+        if(web!=null){web.onResume();web.setVisibility(View.VISIBLE);}
+    }
     private void startStore(String destination) {
         try {
-            if (web == null) createWebView();
+            hideNative(); if (web == null) {createWebView();webEntryIndex=0;}
             retryUrl = trusted(Uri.parse(destination)) ? destination : HOME;
             beginNavigation(retryUrl);
             web.loadUrl(retryUrl);
@@ -144,7 +164,7 @@ public final class NativeShopActivity extends Activity {
         hideFailure(); progress.setProgress(0); progress.setVisibility(View.VISIBLE);
     }
     private boolean currentMain(WebView view, String url) {
-        return view == web && RecoveryPolicy.sameRequest(activeMainUrl, url);
+        return !nativeVisible && view == web && RecoveryPolicy.sameRequest(activeMainUrl, url);
     }
     private void recordDiagnostic(String code) {
         lastDiagnostic = code;
@@ -173,6 +193,7 @@ public final class NativeShopActivity extends Activity {
         if(fileCallback!=null){try{fileCallback.onReceiveValue(null);}catch(RuntimeException ignored){}fileCallback=null;}
         destroyWeb();
         recordDiagnostic(crashed ? "RENDER-CRASH" : "RENDER-STOPPED");
+        if(nativeVisible)return;
         long now = SystemClock.elapsedRealtime();
         final boolean auto = !paused && RecoveryPolicy.safePublicPage(destination) && RecoveryPolicy.canRecover(lastRendererRecovery, now);
         showFailure(tr("The shop needs to reload","يحتاج المتجر إلى إعادة التحميل","La boutique doit se recharger"),
@@ -205,21 +226,32 @@ public final class NativeShopActivity extends Activity {
         // No addJavascriptInterface, no token injection, no custom CA or SSL bypass.
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req){
-                if(v != web) return true;
+                if(v != web || nativeVisible) return true;
                 if(!req.isForMainFrame())return false;
                 Uri u=req.getUrl();
-                if(trusted(u))return false;
+                if(trusted(u)){
+                    if(req.hasGesture() && u.getQuery()==null && u.getFragment()==null){
+                        String p=u.getPath();
+                        if(p!=null && p.matches("/(?:(?:ar|fr)/?)?")){
+                            setLanguageFrom(u); storefront.showHome(); showNative(); return true;
+                        }
+                        if(p!=null && p.matches("/(?:(?:ar|fr)/)?(?:shop|catalogue)/?")){
+                            setLanguageFrom(u); storefront.showCatalogue(""); showNative(); return true;
+                        }
+                    }
+                    return false;
+                }
                 if(isOAuth(u)){ oauthNotice(); return true; }
                 if(req.hasGesture() || req.isRedirect()) confirmExternal(u);
                 return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap bitmap) {
-                if(v != web) return;
+                if(v != web || nativeVisible) return;
                 if(!trusted(Uri.parse(url))){v.stopLoading();if(isOAuth(Uri.parse(url)))oauthNotice();return;}
                 beginNavigation(url); setLanguageFrom(Uri.parse(url));
             }
             @Override public void doUpdateVisitedHistory(WebView v,String url,boolean reload){
-                if(v == web && trusted(Uri.parse(url)) && pageCommitted && !errorVisible) {
+                if(v == web && !nativeVisible && trusted(Uri.parse(url)) && pageCommitted && !errorVisible) {
                     activeMainUrl=url; retryUrl=url; setLanguageFrom(Uri.parse(url));
                 }
             }
@@ -254,7 +286,7 @@ public final class NativeShopActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
-            @Override public void onProgressChanged(WebView v,int value){if(v==web&&!errorVisible){progress.setProgress(value);progress.setVisibility(value>=100?View.INVISIBLE:View.VISIBLE);}}
+            @Override public void onProgressChanged(WebView v,int value){if(v==web&&!nativeVisible&&!errorVisible){progress.setProgress(value);progress.setVisibility(value>=100?View.INVISIBLE:View.VISIBLE);}}
             @Override public void onPermissionRequest(PermissionRequest req){req.deny();}
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params) {
                 if(!trusted(Uri.parse(view.getUrl()==null?"":view.getUrl()))) {callback.onReceiveValue(null);return true;}
@@ -316,7 +348,7 @@ public final class NativeShopActivity extends Activity {
                 case 2: confirmNavigation(retryUrl); return true;
                 case 3: languagePicker(); return true;
                 case 4: openExternal(Uri.parse(HOME));return true;
-                case 5: new AlertDialog.Builder(this).setTitle("Zayt w Mouneh").setMessage(tr("Android preview 1.1.1. Email login, shopping and file upload require device testing. Google sign-in and push are not yet integrated.","نسخة أندرويد التجريبية 1.1.1. يحتاج تسجيل الدخول والتسوّق ورفع الملفات إلى الاختبار. لم يتم دمج Google والإشعارات بعد.","Aperçu Android 1.1.1. Connexion e-mail, achats et fichiers à tester. Google et notifications non intégrés.")+"\n\n"+tr("Last diagnostic","آخر تشخيص","Dernier diagnostic")+": "+lastDiagnostic).setPositiveButton("OK",null).show();return true;
+                case 5: new AlertDialog.Builder(this).setTitle("Zayt w Mouneh").setMessage(tr("Android preview 1.2.0. Email login, shopping and file upload require device testing. Google sign-in and push are not yet integrated.","نسخة أندرويد التجريبية 1.2.0. يحتاج تسجيل الدخول والتسوّق ورفع الملفات إلى الاختبار. لم يتم دمج Google والإشعارات بعد.","Aperçu Android 1.2.0. Connexion e-mail, achats et fichiers à tester. Google et notifications non intégrés.")+"\n\n"+tr("Last diagnostic","آخر تشخيص","Dernier diagnostic")+": "+lastDiagnostic).setPositiveButton("OK",null).show();return true;
             }return false;
         });popup.show();
     }
@@ -331,6 +363,7 @@ public final class NativeShopActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(tr("Language","اللغة","Langue"))
             .setItems(new String[]{"English","العربية","Français"},(d,index)->{
                 String next=new String[]{"en","ar","fr"}[index];
+                if(nativeVisible){language=next;getPreferences(MODE_PRIVATE).edit().putString("app_language",language).apply();applyLanguage();storefront.setLanguage(language);return;}
                 // Use existing route locale; never transfer token-bearing URL parameters.
                 String path=web!=null&&web.getUrl()!=null?Uri.parse(web.getUrl()).getPath():"/";
                 if(path==null)path="/"; path=path.replaceFirst("^/(ar|fr)(?=/|$)","");
@@ -340,14 +373,16 @@ public final class NativeShopActivity extends Activity {
             }).show();
     }
     private void navigateBack(){
-        if(errorVisible){hideFailure();if(web!=null&&web.canGoBack()){web.goBack();return;}startStore(localized("/"));return;}
-        if(web!=null&&web.canGoBack()){web.goBack();return;}
-        finish();
+        if(nativeVisible){if(!storefront.isHome()){storefront.showHome();return;}finish();return;}
+        if(errorVisible){showNative();return;}
+        if(web!=null&&web.canGoBack()&&web.copyBackForwardList().getCurrentIndex()>webEntryIndex){web.goBack();return;}
+        showNative();
     }
     @Override public void onBackPressed(){navigateBack();}
     private void connectionFailure(){showFailure(tr("Let’s reconnect","لنعِد الاتصال","Reconnectons-nous"),tr("The page could not load. Try again or return to the catalogue.","تعذّر تحميل الصفحة. حاول مجدداً أو عد إلى الكتالوج.","La page n’a pas pu se charger. Réessayez ou retournez au catalogue."));}
     private void showFailure(String heading,String copy){
-        if(isFinishing())return;
+        if(isFinishing()||isDestroyed()||nativeVisible)return;
+        toolbar.setVisibility(View.VISIBLE);
         if(web!=null)web.setVisibility(View.INVISIBLE);
         progress.setVisibility(View.INVISIBLE);errorVisible=true;
         if(failure!=null)content.removeView(failure);
@@ -364,7 +399,7 @@ public final class NativeShopActivity extends Activity {
         TextView diagnostic=label(tr("Support code","رمز الدعم","Code d’assistance")+": "+lastDiagnostic,12,MUTED,false);diagnostic.setGravity(Gravity.CENTER);failure.addView(diagnostic,new LinearLayout.LayoutParams(-1,-2));
         content.addView(failure,new FrameLayout.LayoutParams(-1,-1));
     }
-    private void hideFailure(){errorVisible=false;if(failure!=null){content.removeView(failure);failure=null;}if(web!=null)web.setVisibility(View.VISIBLE);}
+    private void hideFailure(){errorVisible=false;if(failure!=null){content.removeView(failure);failure=null;}toolbar.setVisibility(View.GONE);if(web!=null)web.setVisibility(nativeVisible?View.GONE:View.VISIBLE);}
     private void destroyWeb(){
         WebView old=web;web=null;if(old!=null){content.removeView(old);try{old.destroy();}catch(RuntimeException ignored){/* renderer already gone */}}
     }
@@ -378,7 +413,7 @@ public final class NativeShopActivity extends Activity {
     }
     private void flushCookies(){if(web!=null)try{CookieManager.getInstance().flush();}catch(RuntimeException ignored){/* WebView unavailable */}}
     @Override protected void onPause(){paused=true;super.onPause();if(web!=null)web.onPause();flushCookies();}
-    @Override protected void onResume(){super.onResume();paused=false;if(web!=null)web.onResume();}
+    @Override protected void onResume(){super.onResume();paused=false;if(web!=null&&!nativeVisible)web.onResume();}
     @Override protected void onDestroy(){
         if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}

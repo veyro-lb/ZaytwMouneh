@@ -219,6 +219,21 @@ function statusTitle(n){
  }
  return tr("notifications");
 }
+function notificationDetail(n){
+ const m=n.metadata||{};
+ if(n.notification_type==="ORDER_CREATED")return L("Thank you for your order. We’ll keep you updated.","شكراً لطلبك. سنبقيك على اطلاع.","Merci pour votre commande. Nous vous tiendrons informé.");
+ if(n.notification_type==="ORDER_STATUS_CHANGED"){
+  const copy={
+   confirmed:L("Your order is confirmed. Thank you for choosing us.","تم تأكيد طلبك. شكراً لاختيارك زيت ومونة.","Votre commande est confirmée. Merci de votre confiance."),
+   preparing:L("We’re getting your pantry favourites ready.","نحضّر الآن منتجات المونة التي اخترتها.","Nous préparons vos produits préférés."),
+   out_for_delivery:L("Your order is on its way to you.","طلبك في الطريق إليك.","Votre commande est en route."),
+   delivered:L("Enjoy your mouneh! Thank you for shopping with us.","صحتين! شكراً لتسوّقك معنا.","Bonne dégustation ! Merci de votre confiance."),
+   cancelled:L("Open your order for details or contact us for help.","افتح طلبك للاطلاع على التفاصيل أو تواصل معنا للمساعدة.","Consultez votre commande ou contactez-nous pour obtenir de l’aide.")
+  };return copy[m.status]||L("View your order for the latest update.","اطّلع على آخر تحديث لطلبك.","Consultez la dernière mise à jour de votre commande.")
+ }
+ if(n.notification_type==="ORDER_ITEM_ATTENTION")return L("Please check your order for details.","يرجى مراجعة تفاصيل طلبك.","Veuillez consulter les détails de votre commande.");
+ return L("Open your account to see the update.","افتح حسابك للاطلاع على التحديث.","Ouvrez votre compte pour consulter la mise à jour.");
+}
 function iconFor(n){if(String(n.notification_type||"").startsWith("RETURN_"))return"↩";if(n.notification_type==="WHOLESALE_STATUS_CHANGED")return"📦";if(n.notification_type==="ORDER_CREATED")return"🧺";if(n.notification_type==="ORDER_ITEM_ATTENTION")return"⚠️";if(n.notification_type==="ORDER_STATUS_CHANGED"){const s=n.metadata?.status;return s==="out_for_delivery"?"🚚":s==="delivered"?"✓":s==="cancelled"?"×":"📦"}return"🔔"}
 function timeLabel(v){const t=new Date(v),s=Math.max(0,Math.floor((Date.now()-t.getTime())/1000));if(s<60)return tr("now");if(s<3600)return Math.floor(s/60)+(lang()==="ar"?" د":lang()==="fr"?" min":" min");if(s<86400)return Math.floor(s/3600)+(lang()==="ar"?" س":lang()==="fr"?" h":" h");return t.toLocaleDateString(lang()==="ar"?"ar-LB":lang()==="fr"?"fr-LB":"en-LB",{month:"short",day:"numeric"})}
 function safeRoute(route){try{const u=new URL(route||"/account",location.origin);return u.origin===location.origin?u.pathname+u.search+u.hash:"/account"}catch{return"/account"}}
@@ -245,7 +260,7 @@ async function refreshBell(force=false){
    lastOrderSignal=orderSignal;
    const unread=rows.filter(n=>!n.read_at).length,b=$("#zwmCustomerNotificationBadge"),list=$("#zwmCustomerNotificationList");
    if(b){b.textContent=String(unread);b.hidden=!unread}
-   if(list)list.innerHTML=rows.length?rows.slice(0,20).map(n=>'<button type="button" class="zwm-notification-item '+(!n.read_at?"is-unread":"")+'" data-customer-notification="'+n.id+'"><span class="zwm-notification-icon" aria-hidden="true">'+iconFor(n)+'</span><span class="zwm-notification-copy"><strong>'+esc(statusTitle(n))+'</strong><small>'+esc(timeLabel(n.created_at))+'</small></span>'+(!n.read_at?'<span class="zwm-unread-dot" aria-label="Unread"></span>':'')+'</button>').join(""):'<p class="zwm-notification-empty">'+esc(tr("empty"))+'</p>';
+   if(list)list.innerHTML=rows.length?rows.slice(0,20).map(n=>'<button type="button" class="zwm-notification-item '+(!n.read_at?"is-unread":"")+'" data-customer-notification="'+esc(n.id)+'"><span class="zwm-notification-icon" aria-hidden="true">'+iconFor(n)+'</span><span class="zwm-notification-copy"><strong>'+esc(statusTitle(n))+'</strong><span class="zwm-notification-detail">'+esc(notificationDetail(n))+'</span><small>'+esc(timeLabel(n.created_at))+'</small></span>'+(!n.read_at?'<span class="zwm-unread-dot" aria-label="'+esc(L("Unread","غير مقروء","Non lu"))+'"></span>':'')+'</button>').join(""):'<p class="zwm-notification-empty">'+esc(tr("empty"))+'</p>';
   }catch{}
  })();
  bellRefreshInFlight=job;
@@ -301,7 +316,9 @@ async function renderCard(root){
  const badge=$("[data-state]",root),enable=$("[data-enable]",root),test=$("[data-test]",root),help=$("[data-help]",root);
  const unsupported=!window.Notification||!("PushManager"in window)||!("serviceWorker"in navigator);
  const denied=!unsupported&&Notification.permission==="denied";
- const device=unsupported||denied?null:await registeredDevice();
+ const generation=authGeneration;
+ const device=unsupported||denied?null:await registeredDevice().catch(()=>null);
+ if(generation!==authGeneration||!user||!root.isConnected)return;
  badge.classList.toggle("is-on",!!device);
  badge.classList.toggle("is-off",!device);
  badge.textContent=unsupported?tr("unsupported"):denied?tr("blocked"):device?tr("enabled"):tr("off");
@@ -310,6 +327,7 @@ async function renderCard(root){
  test.setAttribute("aria-disabled",String(!device));
  if(/iPhone|iPad/i.test(navigator.userAgent)&&!matchMedia("(display-mode: standalone)").matches&&!device)help.textContent=tr("ios");
  const prefs=await api("notification_preferences?select=*&user_id=eq."+encodeURIComponent(user.id));
+ if(generation!==authGeneration||!root.isConnected)return;
  const prefMap=new Map((prefs||[]).map(x=>[x.category,x]));
  root.querySelectorAll("[data-pref]").forEach(input=>{const pref=prefMap.get(input.dataset.pref);input.checked=pref?pref.push_enabled!==false:true});
 }
@@ -317,17 +335,19 @@ async function cardAction(e){
  const root=e.currentTarget,help=$("[data-help]",root);
  try{
   if(e.target.closest("[data-enable]")){const button=e.target.closest("[data-enable]");button.disabled=true;try{await enableNotifications();help.textContent=permissionNotice;await renderCard(root)}finally{button.disabled=false}return}
-  if(e.target.closest("[data-test]"))await testProduction(root);
+  if(e.target.closest("[data-test]")){const b=e.target.closest("[data-test]");if(b.disabled)return;b.disabled=true;try{await testProduction(root)}finally{if(root.isConnected)await renderCard(root).catch(()=>{})}return}
   const t=e.target.closest("[data-pref]");if(t)await api("notification_preferences?user_id=eq."+encodeURIComponent(user.id)+"&category=eq."+encodeURIComponent(t.dataset.pref),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({push_enabled:t.checked,updated_at:new Date().toISOString()})});
- }catch(err){help.textContent=err?.message||"Notification setup failed"}
+ }catch(err){help.textContent=L("Could not save notification settings. Please try again.","تعذّر حفظ إعدادات الإشعارات. حاول مجدداً.","Impossible d’enregistrer les réglages. Réessayez.");renderCard(root).catch(()=>{})}
 }
 function cardShell(){
  const host=$('[data-account-panel="profile"]');if(!host||$("#zwmCustomerNotifications"))return;
  const card=document.createElement("section");card.id="zwmCustomerNotifications";card.className="account-card zwm-account-notifications";
- card.innerHTML='<div class="zwm-customer-notification-head"><div><p class="account-eyebrow">'+esc(tr("notifications"))+'</p><h2>'+esc(tr("title"))+'</h2><p>'+esc(tr("copy"))+'</p></div><span class="zwm-customer-notification-state" data-state></span></div><div class="zwm-customer-notification-control"><div><strong>'+esc(tr("order"))+'</strong><small>'+esc(tr("orderHelp"))+'</small></div><label class="zwm-customer-switch"><input type="checkbox" data-pref="order_updates"><span aria-hidden="true"></span></label></div><div class="zwm-customer-notification-control"><div><strong>'+esc(tr("wholesale"))+'</strong><small>'+esc(tr("wholesaleHelp"))+'</small></div><label class="zwm-customer-switch"><input type="checkbox" data-pref="wholesale"><span aria-hidden="true"></span></label></div><div class="zwm-customer-notification-footer"><div class="zwm-notification-actions"><button class="account-primary" type="button" data-enable>'+esc(tr("enable"))+'</button><button type="button" data-test>'+esc(tr("test"))+'</button></div><p class="account-status" data-help></p></div><p class="zwm-customer-notification-note">'+esc(tr("note"))+'</p>';
+ card.innerHTML='<div class="zwm-customer-notification-head"><div><p class="account-eyebrow">'+esc(tr("notifications"))+'</p><h2>'+esc(tr("title"))+'</h2><p>'+esc(tr("copy"))+'</p></div><span class="zwm-customer-notification-state" data-state></span></div><div class="zwm-customer-notification-control"><div><strong>'+esc(tr("order"))+'</strong><small>'+esc(tr("orderHelp"))+'</small></div><label class="zwm-customer-switch"><input type="checkbox" aria-label="'+esc(tr("order"))+'" data-pref="order_updates"><span aria-hidden="true"></span></label></div><div class="zwm-customer-notification-control"><div><strong>'+esc(tr("wholesale"))+'</strong><small>'+esc(tr("wholesaleHelp"))+'</small></div><label class="zwm-customer-switch"><input type="checkbox" aria-label="'+esc(tr("wholesale"))+'" data-pref="wholesale"><span aria-hidden="true"></span></label></div><div class="zwm-customer-notification-footer"><div class="zwm-notification-actions"><button class="account-primary" type="button" data-enable>'+esc(tr("enable"))+'</button><button type="button" data-test>'+esc(tr("test"))+'</button></div><p class="account-status" data-help></p></div><p class="zwm-customer-notification-note">'+esc(tr("note"))+'</p>';
  host.appendChild(card);card.addEventListener("click",cardAction);renderCard(card).catch(()=>{});
 }
 async function boot(){
+ const style=document.querySelector('link[href*="notifications-v1.css"]');
+ if(style&&!style.href.includes("customer-polish1"))style.href="/notifications-v1.css?v=20261219-customer-polish1";
  const accountPage=document.body.dataset.page==="account";
  let shellQueued=false;
  const refreshShell=()=>{

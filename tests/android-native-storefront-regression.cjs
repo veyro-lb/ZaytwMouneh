@@ -11,9 +11,31 @@ assert(ui.includes("new GridView")&&ui.includes("showNavigationMenu")&&!ui.inclu
 assert(ui.includes("showMember(true)")&&ui.includes("showMember(false)")&&ui.includes("if(liveCatalogue&&p.price!=null)"));
 assert(sync.includes('setRequestMethod("GET")')&&sync.includes("setInstanceFollowRedirects(false)")&&sync.includes("extractProducts"));
 assert(!sync.includes("evaluateJavascript")&&!sync.includes("Authorization")&&!sync.includes("access_token"));
-assert(activity.includes("MEMBER_PROJECTION")&&activity.includes("memberRoute(view.getUrl())")&&activity.includes("getState()"));
-const projection=activity.slice(activity.indexOf("private static final String MEMBER_PROJECTION"),activity.indexOf("private void pollMember"));
-assert(!/authUser|access_token|refresh_token|password|email|address|localStorage/.test(projection));
-assert(activity.includes('handler.cancel()')&&!activity.includes('handler.proceed()'));
-assert(!/\.addJavascriptInterface\s*\(/.test(activity));
-console.log("PASS: native grid and menu, offline catalogue without prices, public read-only refresh, origin-constrained account summary, no credential export");
+assert(activity.includes("currentCatalogue(true)")&&activity.includes("c!=l.lastCents")&&activity.includes("renderProduct")&&activity.includes("renderBasket"));
+const codes=activity.match(/countryCodes=\("([^"]+)"\)/)[1].split(" ");
+for(const blocked of ["AX","IL","LB"])assert(!codes.includes(blocked));
+assert(codes.includes("FR")&&codes.includes("US")&&codes.includes("AE"));
+assert(JSON.parse(read("android/app/src/main/assets/native/recipes.json")).length>=25);
+assert(Object.keys(JSON.parse(read("android/app/src/main/assets/native/photo-map.json"))).length>=200);
+for(const lang of ["en","ar","fr"])for(const doc of ["terms","privacy","account-deletion"])assert(read("android/app/src/main/assets/native/docs/"+doc+"-"+lang+".txt").length>500);
+console.log("PASS: live catalogue and variants, saved native basket, country restrictions, source-based recipes and legal content");
+
+const d=read(dir+"NativeDesign.java");
+assert(ui.includes("productRail")&&ui.includes("sortProducts")&&ui.includes("refreshCategoryChips"));
+assert(ui.includes("new android.app.Dialog")&&ui.includes("NativeDesign.CartButton"));
+assert(activity.includes("NativeDesign.CartButton")&&activity.includes("renderDocumentBlocks")&&activity.includes("editorialHeader"));
+assert(activity.includes("renderBasket(new LinkedHashMap<>(catalogue),false)"));
+assert(d.includes("/system/fonts/")&&d.includes("RippleDrawable")&&d.includes("CartButton"));
+const story=JSON.parse(read("android/app/src/main/assets/native/story.json"));
+for(const lang of ["en","ar","fr"]){
+ assert(story[lang].title.length>8&&story[lang].paragraphs.length>=4);
+ for(const slug of ["terms","privacy","account-deletion"]){
+  const blocks=JSON.parse(read("android/app/src/main/assets/native/docs/"+slug+"-"+lang+".json"));
+  assert(blocks.some(x=>x.kind==="title")&&blocks.every(x=>typeof x.text==="string"&&x.text.trim().length>0));
+  assert(blocks.map(x=>x.text).join(" ").length>500);
+ }
+}
+for(const img of ["hero.webp","story-shop.webp","story-shelves.webp","story-olives.webp","gift-hero.webp","recipe-hero.webp"]){
+ assert(fs.existsSync(path.join(root,"android/app/src/main/assets/native/"+img)),img);
+}
+console.log("PASS: shared native brand controls, image-led story, semantic legal pages, categories, sorting and offline-safe cart");

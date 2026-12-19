@@ -247,3 +247,42 @@
  .zwm-admin-bell-permission{padding:12px}
  .zwm-notification-popover{max-width:calc(100vw - 20px)}
 }
+
+/* Customer notification experience: scoped to customer UI, never the owner console. */
+.zwm-customer-notification-popover{box-sizing:border-box;border-radius:18px;color:#193d28;max-height:min(70vh,520px);max-height:min(70dvh,520px);overscroll-behavior:contain}
+.zwm-customer-notification-popover header{gap:8px;padding:9px 12px}
+.zwm-customer-notification-popover header strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.zwm-customer-notification-popover .zwm-mark-all{min-height:44px;max-width:45%;white-space:normal;text-align:end}
+.zwm-notification-close{flex:0 0 44px;min-height:44px;border:0;border-radius:10px;color:#536558;background:#f2f5ef;font-size:22px;cursor:pointer}
+.zwm-customer-notification-popover .zwm-notification-item{align-items:start;gap:10px;min-height:66px;padding:12px;box-sizing:border-box;grid-template-columns:36px minmax(0,1fr) 8px}
+.zwm-customer-notification-popover .zwm-notification-copy strong{white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.zwm-customer-notification-popover .zwm-notification-detail{font-size:12px;line-height:1.5;color:#58695b;overflow-wrap:anywhere}
+.zwm-customer-notification-popover .zwm-notification-copy small{margin-top:3px}
+.zwm-customer-notification-popover .zwm-unread-dot{margin-top:8px}
+.zwm-notification-invite{box-sizing:border-box;min-width:0;padding:13px 14px;border:1px solid #dce6d7;border-radius:14px;background:#f5f8f0;color:#193d28}
+#zwmNotificationInvitation{margin:0 0 12px;padding:14px!important;box-shadow:none!important}
+#zwmBellInvitation{margin:10px 12px}
+#zwmBellInvitation[hidden]{display:none!important}
+.zwm-invite-heading{display:flex;align-items:flex-start;gap:10px}
+.zwm-invite-heading>div{min-width:0}
+.zwm-invite-heading strong{display:block;font-size:.92rem;line-height:1.5;overflow-wrap:anywhere}
+.zwm-invite-heading p{margin:3px 0 0!important;color:#5e6c60;font-size:.78rem;line-height:1.6;overflow-wrap:anywhere}
+.zwm-invite-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:11px;background:#e5eee0;color:#174c2a}
+.zwm-invite-icon svg{width:20px;height:20px}
+.zwm-invite-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:10px 0 0}
+.zwm-invite-actions button{font:inherit;font-size:.8rem;font-weight:750;min-height:44px;padding:9px 13px;border:0;border-radius:10px;white-space:normal;overflow-wrap:anywhere;cursor:pointer;color:#174c2a;background:transparent}
+.zwm-invite-actions .zwm-invite-primary{background:#174c2a;color:white}
+.zwm-invite-actions button:disabled{opacity:.55;cursor:wait}
+.zwm-invite-feedback{font-size:.77rem;line-height:1.55;margin:8px 0 0!important;overflow-wrap:anywhere}
+.zwm-invite-feedback:empty{display:none}
+.zwm-customer-switch input:focus-visible+span,.zwm-invite-actions button:focus-visible,.zwm-notification-close:focus-visible{outline:2px solid #276440;outline-offset:3px}
+.zwm-account-notifications{padding:16px!important;border-radius:16px!important}
+.zwm-customer-notification-head{gap:12px;margin-bottom:12px}
+.zwm-customer-notification-head h2{font-size:1.2rem!important;line-height:1.5!important}
+.zwm-customer-notification-control{padding:10px 12px;gap:10px}
+.zwm-customer-notification-control+.zwm-customer-notification-control{margin-top:7px}
+@media(max-width:760px){
+ .zwm-customer-notification-popover{inset-inline:10px;top:calc(64px + env(safe-area-inset-top,0px));width:auto;max-width:none;max-height:calc(100dvh - 84px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+ .zwm-invite-actions .zwm-invite-primary{flex:1 1 155px}
+}
+@media(prefers-reduced-motion:reduce){.zwm-customer-notification-bell,.zwm-customer-switch span,.zwm-customer-switch span:after{transition:none!important}}

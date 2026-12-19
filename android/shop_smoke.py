@@ -14,6 +14,8 @@ def find(label,tap=True):
         time.sleep(1)
         shell('uiautomator','dump','/sdcard/ui.xml')
         root=ET.fromstring(shell('cat','/sdcard/ui.xml'))
+        if label=='EN' and not any(label in (n.get('text'),n.get('content-desc')) for n in root.iter('node')):
+            shell('input','keyevent',4)
         for n in root.iter('node'):
             if label in (n.get('text'),n.get('content-desc')):
                 x,y,u,v=map(int,re.findall(r'\d+',n.get('bounds')))

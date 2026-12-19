@@ -23,7 +23,7 @@ for p in data["items"]:
         print("Artwork skipped:",p["id"])
 hero=pub/"assets/hero-village/village-pantry-mobile.webp"
 with Image.open(hero) as im:
-    image=ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"),(720,400),Image.Resampling.LANCZOS,centering=(0.5,0.68))
+    image=ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"),(720,400),Image.Resampling.LANCZOS,centering=(0.5,0.50))
     image.save(out/"hero.webp","WEBP",quality=77,method=4)
 if count<100: raise RuntimeError("Too few available catalogue thumbnails")
 print("Optimized",count,"native thumbnails; hero bytes:",(out/"hero.webp").stat().st_size)

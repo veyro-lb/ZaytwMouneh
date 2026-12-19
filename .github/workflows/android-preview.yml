@@ -32,6 +32,8 @@ jobs:
         run: node tests/android-pwa-regression.cjs
       - name: Check standalone Android safety and recovery configuration
         run: node tests/android-native-preview-regression.cjs
+      - name: Verify native catalogue and account data boundaries
+        run: node tests/android-native-storefront-regression.cjs
       - name: Unit test navigation recovery policy
         run: |
           mkdir -p /tmp/zwm-policy
@@ -45,7 +47,7 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: android-native-storefront-1.2.0
+          name: android-native-storefront-1.3.0
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab

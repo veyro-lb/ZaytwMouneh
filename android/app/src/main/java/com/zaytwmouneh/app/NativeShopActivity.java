@@ -21,6 +21,8 @@ import android.view.WindowInsets;
 import android.webkit.*;
 import android.widget.*;
 import java.util.Locale;
+import org.json.JSONObject;
+import org.json.JSONTokener;
 
 /** Standalone storefront: no Chrome launcher, no remote JavaScript/native bridge. */
 public final class NativeShopActivity extends Activity {
@@ -33,6 +35,9 @@ public final class NativeShopActivity extends Activity {
     private NativeStorefront storefront;
     private boolean nativeVisible;
     private int webEntryIndex;
+    private boolean memberSync, memberPageFinished;
+    private int memberGeneration, guestObservations;
+    private long memberDeadline;
     private ProgressBar progress;
     private TextView title, back, share, menu;
     private Button retry;
@@ -56,6 +61,8 @@ public final class NativeShopActivity extends Activity {
         storefront = new NativeStorefront(this,new NativeStorefront.Host(){
             public void openRoute(String route){startStore(localized(route));}
             public void chooseLanguage(){languagePicker();}
+            public void loadMember(){if(nativeVisible)requestMember();}
+            public void nativeSectionChanged(){if(storefront!=null&&!storefront.isMemberTab())cancelMemberSync();}
         },language);
         content.addView(storefront,new FrameLayout.LayoutParams(-1,-1));
         showNative();
@@ -138,12 +145,76 @@ public final class NativeShopActivity extends Activity {
         hideFailure(); toolbar.setVisibility(View.GONE); progress.setVisibility(View.GONE);
         if(web!=null){web.setVisibility(View.GONE);web.onPause();}
         storefront.setLanguage(language);storefront.setVisibility(View.VISIBLE);storefront.bringToFront();
+        if(storefront.isMemberTab()){storefront.clearMember();requestMember();}
     }
     private void hideNative(){
+        cancelMemberSync();
         if(nativeVisible)webEntryIndex=web==null?0:web.copyBackForwardList().getCurrentIndex()+1;
         nativeVisible=false; if(storefront!=null)storefront.setVisibility(View.GONE);
         toolbar.setVisibility(View.GONE);
-        if(web!=null){web.onResume();web.setVisibility(View.VISIBLE);}
+        if(web!=null){web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);web.onResume();web.setVisibility(View.VISIBLE);}
+    }
+    private boolean memberRoute(String address){
+        if(address==null)return false;Uri u=Uri.parse(address);String p=u.getPath();
+        return trusted(u)&&p!=null&&p.matches("/(?:(?:ar|fr)/)?account(?:\\.html)?/?");
+    }
+    private void cancelMemberSync(){
+        ++memberGeneration;memberSync=false;memberPageFinished=false;
+        if(nativeVisible&&web!=null){web.setVisibility(View.GONE);web.onPause();}
+    }
+    private void finishMember(String status,JSONObject result){
+        if(!memberSync)return;
+        cancelMemberSync();
+        if(nativeVisible&&storefront!=null&&storefront.isMemberTab())storefront.setMember(status,result);
+    }
+    private void requestMember(){
+        if(!nativeVisible||storefront==null||!storefront.isMemberTab()||paused||isFinishing())return;
+        if(memberSync)return;
+        memberSync=true;memberPageFinished=false;guestObservations=0;
+        final int generation=++memberGeneration;
+        memberDeadline=SystemClock.elapsedRealtime()+18000L;
+        try{
+            if(web==null)createWebView();
+            web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            web.setVisibility(View.VISIBLE);web.onResume();storefront.bringToFront();
+            String target=localized("/account");
+            if(RecoveryPolicy.sameRequest(web.getUrl(),target))web.reload();else web.loadUrl(target);
+            root.postDelayed(()->pollMember(generation),450);
+        }catch(RuntimeException ex){finishMember("unavailable",null);}
+    }
+    // The WebView remains the sole authenticated session. Read an intentionally limited view
+    // from the existing account API; no passwords, access tokens, emails, order references or
+    // addresses are extracted, written to disk or exposed through a JavascriptInterface.
+    private static final String MEMBER_PROJECTION=
+        "(function(){try{if(!['https://zaytwmouneh.com','https://www.zaytwmouneh.com'].includes(location.origin)||"+
+        "!/^\\/(?:(?:ar|fr)\\/)?account(?:\\.html)?\\/?$/.test(location.pathname))return null;"+
+        "var s=window.ZWM_REWARDS&&window.ZWM_REWARDS.getState();if(!s||!s.ready||s.accountBusy||document.readyState==='loading')return null;"+
+        "var d=s.dashboard||{},m=s.member||null;var out={status:'pending',rewards:[]};"+
+        "var rs=(s.publicData&&s.publicData.rewards)||[];out.rewards=rs.filter(function(r){return r&&r.active&&Number.isFinite(Number(r.points))&&Number.isFinite(Number(r.value))&&Number(r.points)>0&&Number(r.value)>0;}).sort(function(a,b){return Number(a.points)-Number(b.points);}).slice(0,8).map(function(r){return {points:Number(r.points),value:Number(r.value)};});"+
+        "if(!s.session){out.status='guest';return JSON.stringify(out);}"+
+        "if(s.accountError){out.status='unavailable';return JSON.stringify(out);}"+
+        "if(d.needsJoin||d.needsVerification){out.status='setup';return JSON.stringify(out);}"+
+        "if(!m||!s.lastAccountLoadAt)return null;var b=Number(m.balance);if(m.balance==null||!Number.isFinite(b)||b<0)return null;"+
+        "out.status='ready';out.name=String(m.name||'').slice(0,80);out.balance=b;"+
+        "out.orders=Array.isArray(d.orders)?d.orders.length:null;out.wallet=Array.isArray(d.wallet)?d.wallet.filter(function(w){return w&&w.status==='available';}).length:null;return JSON.stringify(out);}catch(e){return null;}})()";
+    private void pollMember(int generation){
+        if(!memberSync||generation!=memberGeneration||!nativeVisible||storefront==null||!storefront.isMemberTab()||paused)return;
+        if(SystemClock.elapsedRealtime()>=memberDeadline){finishMember("unavailable",null);return;}
+        if(web==null||!memberRoute(web.getUrl())||!memberPageFinished){root.postDelayed(()->pollMember(generation),500);return;}
+        WebView view=web;
+        try{view.evaluateJavascript(MEMBER_PROJECTION,raw->{
+            if(!memberSync||generation!=memberGeneration||view!=web||!memberRoute(view.getUrl())||paused)return;
+            try{
+                Object decoded=new JSONTokener(raw==null?"null":raw).nextValue();
+                JSONObject data=decoded instanceof String?new JSONObject((String)decoded):null;
+                if(data!=null){
+                    String status=data.optString("status");
+                    if(status.equals("guest")){if(++guestObservations>=2){finishMember("guest",data);return;}}
+                    else if(status.equals("ready")||status.equals("setup")||status.equals("unavailable")){finishMember(status,data);return;}
+                }
+            }catch(Exception ignored){}
+            root.postDelayed(()->pollMember(generation),550);
+        });}catch(RuntimeException e){finishMember("unavailable",null);}
     }
     private void startStore(String destination) {
         try {
@@ -193,7 +264,7 @@ public final class NativeShopActivity extends Activity {
         if(fileCallback!=null){try{fileCallback.onReceiveValue(null);}catch(RuntimeException ignored){}fileCallback=null;}
         destroyWeb();
         recordDiagnostic(crashed ? "RENDER-CRASH" : "RENDER-STOPPED");
-        if(nativeVisible)return;
+        if(nativeVisible){if(memberSync)finishMember("unavailable",null);return;}
         long now = SystemClock.elapsedRealtime();
         final boolean auto = !paused && RecoveryPolicy.safePublicPage(destination) && RecoveryPolicy.canRecover(lastRendererRecovery, now);
         showFailure(tr("The shop needs to reload","يحتاج المتجر إلى إعادة التحميل","La boutique doit se recharger"),
@@ -226,10 +297,15 @@ public final class NativeShopActivity extends Activity {
         // No addJavascriptInterface, no token injection, no custom CA or SSL bypass.
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req){
-                if(v != web || nativeVisible) return true;
+                if(v != web) return true;
                 if(!req.isForMainFrame())return false;
+                if(nativeVisible)return !(memberSync&&memberRoute(req.getUrl().toString()));
                 Uri u=req.getUrl();
                 if(trusted(u)){
+                    if(req.hasGesture()&&memberRoute(u.toString())&&u.getQuery()==null&&
+                       (u.getFragment()==null||u.getFragment().equals("points")||u.getFragment().equals("overview"))){
+                        setLanguageFrom(u);storefront.showMember("points".equals(u.getFragment()));showNative();return true;
+                    }
                     if(req.hasGesture() && u.getQuery()==null && u.getFragment()==null){
                         String p=u.getPath();
                         if(p!=null && p.matches("/(?:(?:ar|fr)/?)?")){
@@ -246,7 +322,8 @@ public final class NativeShopActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap bitmap) {
-                if(v != web || nativeVisible) return;
+                if(v != web) return;
+                if(nativeVisible){if(memberSync&&!memberRoute(url)){v.stopLoading();finishMember("unavailable",null);}return;}
                 if(!trusted(Uri.parse(url))){v.stopLoading();if(isOAuth(Uri.parse(url)))oauthNotice();return;}
                 beginNavigation(url); setLanguageFrom(Uri.parse(url));
             }
@@ -256,14 +333,17 @@ public final class NativeShopActivity extends Activity {
                 }
             }
             @Override public void onPageCommitVisible(WebView v,String url){
+                if(nativeVisible&&memberSync&&v==web&&memberRoute(url)){memberPageFinished=true;return;}
                 if(currentMain(v,url) && trusted(Uri.parse(url)) && failedGeneration != navigationGeneration) {
                     pageCommitted=true; hideFailure();
                 }
             }
             @Override public void onPageFinished(WebView v,String url){
+                if(nativeVisible&&memberSync&&v==web&&memberRoute(url)){memberPageFinished=true;return;}
                 if(currentMain(v,url)) progress.setVisibility(View.INVISIBLE);
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError reason){
+                if(nativeVisible&&memberSync&&v==web&&request.isForMainFrame()&&memberRoute(request.getUrl().toString())){if(!RecoveryPolicy.isAborted(reason.getDescription()))finishMember("unavailable",null);return;}
                 if(!request.isForMainFrame() || !currentMain(v,request.getUrl().toString())) return;
                 if(RecoveryPolicy.isAborted(reason.getDescription())) {
                     progress.setVisibility(View.INVISIBLE); return;
@@ -273,11 +353,13 @@ public final class NativeShopActivity extends Activity {
             }
             @Override public void onReceivedHttpError(WebView v,WebResourceRequest request,WebResourceResponse response){
                 int status=response.getStatusCode();
+                if(nativeVisible&&memberSync&&v==web&&request.isForMainFrame()&&memberRoute(request.getUrl().toString())&&status>=400){finishMember("unavailable",null);return;}
                 if(request.isForMainFrame()&&(status>=500||status==429))
                     queueMainFailure(v,request.getUrl().toString(),"HTTP-"+status,false,true);
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError error){
                 handler.cancel();
+                if(nativeVisible&&memberSync&&v==web&&memberRoute(error.getUrl())){finishMember("unavailable",null);return;}
                 // Block invalid certificate resources without covering an otherwise working page.
                 queueMainFailure(v,error.getUrl(),"TLS",true,false);
             }
@@ -348,7 +430,7 @@ public final class NativeShopActivity extends Activity {
                 case 2: confirmNavigation(retryUrl); return true;
                 case 3: languagePicker(); return true;
                 case 4: openExternal(Uri.parse(HOME));return true;
-                case 5: new AlertDialog.Builder(this).setTitle("Zayt w Mouneh").setMessage(tr("Android preview 1.2.0. Email login, shopping and file upload require device testing. Google sign-in and push are not yet integrated.","نسخة أندرويد التجريبية 1.2.0. يحتاج تسجيل الدخول والتسوّق ورفع الملفات إلى الاختبار. لم يتم دمج Google والإشعارات بعد.","Aperçu Android 1.2.0. Connexion e-mail, achats et fichiers à tester. Google et notifications non intégrés.")+"\n\n"+tr("Last diagnostic","آخر تشخيص","Dernier diagnostic")+": "+lastDiagnostic).setPositiveButton("OK",null).show();return true;
+                case 5: new AlertDialog.Builder(this).setTitle("Zayt w Mouneh").setMessage(tr("Android preview 1.3.0. Email login, shopping and file upload require device testing. Google sign-in and push are not yet integrated.","نسخة أندرويد التجريبية 1.3.0. يحتاج تسجيل الدخول والتسوّق ورفع الملفات إلى الاختبار. لم يتم دمج Google والإشعارات بعد.","Aperçu Android 1.3.0. Connexion e-mail, achats et fichiers à tester. Google et notifications non intégrés.")+"\n\n"+tr("Last diagnostic","آخر تشخيص","Dernier diagnostic")+": "+lastDiagnostic).setPositiveButton("OK",null).show();return true;
             }return false;
         });popup.show();
     }
@@ -412,11 +494,11 @@ public final class NativeShopActivity extends Activity {
         }
     }
     private void flushCookies(){if(web!=null)try{CookieManager.getInstance().flush();}catch(RuntimeException ignored){/* WebView unavailable */}}
-    @Override protected void onPause(){paused=true;super.onPause();if(web!=null)web.onPause();flushCookies();}
-    @Override protected void onResume(){super.onResume();paused=false;if(web!=null&&!nativeVisible)web.onResume();}
+    @Override protected void onPause(){paused=true;super.onPause();if(nativeVisible&&storefront!=null&&storefront.isMemberTab()){cancelMemberSync();storefront.clearMember();}if(web!=null)web.onPause();flushCookies();}
+    @Override protected void onResume(){super.onResume();paused=false;if(nativeVisible&&storefront!=null&&storefront.isMemberTab())requestMember();else if(web!=null&&!nativeVisible)web.onResume();}
     @Override protected void onDestroy(){
         if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
-        destroyWeb();super.onDestroy();
+        cancelMemberSync();if(storefront!=null)storefront.dispose();destroyWeb();super.onDestroy();
     }
 }

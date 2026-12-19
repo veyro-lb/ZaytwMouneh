@@ -13,6 +13,13 @@ const french=read("fr-runtime-v1.js");
 const marker=french.indexOf("function dynamicFr(");
 if(marker<0)throw Error("French catalogue translator not found");
 vm.runInContext(french.slice(0,marker)+"\nwindow.__nativeProductFr=productFr;window.__nativeCategoryFr=CATEGORY_FR;})();",context,{timeout:4000});
+const configSource=read("admin-config.js");
+const configEnd=configSource.indexOf("\n(function");
+if(configEnd<0)throw Error("Public CMS configuration contract missing");
+vm.runInContext(configSource.slice(0,configEnd),context,{timeout:2000});
+const publicConfig=context.window.ZWM_CMS_CONFIG;
+if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(publicConfig?.supabaseUrl||"")||!/^sb_publishable_/.test(publicConfig?.supabasePublishableKey||"")||publicConfig?.tables?.products!=="product_overrides")throw Error("Expected public catalogue configuration");
+fs.writeFileSync(path.join(out,"public-cms.json"),JSON.stringify({url:publicConfig.supabaseUrl,key:publicConfig.supabasePublishableKey}));
 const w=context.window,clean=v=>String(v??"").replace(/[\u202A-\u202E\u2066-\u2069]/g,"").trim();
 const items=w.__items.map(p=>{
   const id=clean(p.id);

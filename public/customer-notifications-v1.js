@@ -5,6 +5,8 @@ window.__ZWM_CUSTOMER_NOTIFICATIONS_V1__=true;
 const KEY="zwm:mouneh:session:v1";
 const CFG="/admin-config.js?v=20261006-notificationhardening1";
 const VERSION="20261007-storefrontstability1";
+const PROMPT_KEY="zwm:notification-reminder:v1";
+let authGeneration=0,authJob=null,verifiedToken="",enableJob=null,permissionNotice="",deviceEnabled=false,deviceKnown=false,deviceCheck=null;
 let cfg=null,user=null,rows=[];
 let bellRefreshInFlight=null,lastBellRefreshAt=0,lastOrderSignal="";
 const BELL_STALE_MS=60000;
@@ -46,8 +48,63 @@ const C={
  }
 };
 const tr=k=>(C[lang()]||C.en)[k]||k;
+const L=(en,ar,fr)=>lang()==="ar"?ar:lang()==="fr"?fr:en;
+function notificationSupport(){return !!(window.Notification&&"PushManager"in window&&"serviceWorker"in navigator)}
+function isAppleMobile(){return /iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+function installed(){return !!(navigator.standalone||window.matchMedia?.("(display-mode: standalone)").matches)}
+function snoozed(){try{return Number(localStorage.getItem(PROMPT_KEY)||0)>Date.now()}catch{return false}}
+function remindLater(){try{localStorage.setItem(PROMPT_KEY,String(Date.now()+7*86400000))}catch{};renderPermissionInvites()}
+function permissionEligible(){return !!user&&notificationSupport()&&Notification.permission!=="denied"&&!deviceEnabled&&deviceKnown}
+function renderPermissionInvites(){
+ const host=$('[data-account-panel="overview"]'),old=$("#zwmNotificationInvitation");
+ const show=!!host&&permissionEligible()&&!snoozed();
+ if(!show){old?.remove()}else if(!old){
+  const el=document.createElement("section");el.id="zwmNotificationInvitation";el.className="zwm-notification-invite account-card";
+  host.prepend(el);el.addEventListener("click",inviteAction);
+ }
+ const invite=$("#zwmNotificationInvitation");
+ if(invite)invite.innerHTML=inviteMarkup(true);
+ const bellInvite=$("#zwmBellInvitation");
+ if(bellInvite){bellInvite.hidden=!user||deviceEnabled||(!deviceKnown&&notificationSupport());bellInvite.innerHTML=bellInvite.hidden?"":inviteMarkup(false)}
+}
+function inviteMarkup(allowLater){
+ const supported=notificationSupport(),blocked=supported&&Notification.permission==="denied";
+ const title=L("Stay updated on your orders","تابع مستجدات طلباتك","Suivez vos commandes");
+ const detail=blocked?L("Notifications are blocked. You can allow them in your device or browser settings.","الإشعارات محظورة. يمكنك السماح بها من إعدادات الجهاز أو المتصفح.","Les notifications sont bloquées. Autorisez-les dans les réglages de votre appareil ou navigateur."):!supported?(isAppleMobile()&&!installed()?tr("ios"):tr("unsupported")):L("Know when your order is confirmed, prepared and on its way. No promotional alerts.","اعرف متى يتم تأكيد طلبك وتحضيره وإرساله للتوصيل. دون تنبيهات ترويجية.","Soyez informé de la confirmation, de la préparation et de la livraison de votre commande. Sans alertes promotionnelles.");
+ return '<div class="zwm-invite-heading"><span class="zwm-invite-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><div><strong>'+esc(title)+'</strong><p>'+esc(detail)+'</p></div></div>'+((supported&&!blocked)?'<div class="zwm-invite-actions"><button type="button" class="zwm-invite-primary" data-invite-enable '+(enableJob?"disabled":"")+'>'+esc(enableJob?L("Enabling…","جارٍ التفعيل…","Activation…"):L("Enable notifications","فعّل الإشعارات","Activer les notifications"))+'</button>'+(allowLater?'<button type="button" data-invite-later>'+esc(L("Not now","ليس الآن","Plus tard"))+'</button>':"")+'</div>':"")+'<p class="zwm-invite-feedback" role="status">'+esc(permissionNotice)+'</p>';
+}
+async function inviteAction(e){
+ if(e.target.closest("[data-invite-later]")){remindLater();return}
+ if(!e.target.closest("[data-invite-enable]"))return;
+ await enableNotifications();
+}
+async function enableNotifications(){
+ if(enableJob||!user)return enableJob;
+ permissionNotice="";
+ const generation=authGeneration,owner=user.id;
+ const job=(async()=>{try{
+   const device=await subscribe();
+   if(generation!==authGeneration||user?.id!==owner)return;
+   if(!device)throw Error("Subscription not confirmed");
+   deviceEnabled=true;deviceKnown=true;
+   permissionNotice=L("Notifications are on.","تم تفعيل الإشعارات.","Notifications activées.");
+ }catch{
+   if(generation!==authGeneration||user?.id!==owner)return;
+   permissionNotice=notificationSupport()&&Notification.permission==="denied"?tr("blocked"):L("Could not enable notifications. Please try again.","تعذّر تفعيل الإشعارات. حاول مجدداً.","Impossible d’activer les notifications. Réessayez.");
+ }})();
+ enableJob=job;renderPermissionInvites();
+ try{await job}finally{if(enableJob===job)enableJob=null;if(generation===authGeneration){renderPermissionInvites();const card=$("#zwmCustomerNotifications");if(card)renderCard(card).catch(()=>{});}}
+}
+async function checkDevice(){
+ if(!user)return;
+ if(deviceCheck)return deviceCheck;
+ const gen=authGeneration;
+ const job=(async()=>{try{const device=notificationSupport()&&Notification.permission==="granted"?await registeredDevice():null;if(gen===authGeneration){deviceEnabled=!!device;deviceKnown=true}}catch{if(gen===authGeneration)deviceKnown=false}})();
+ deviceCheck=job;try{await job}finally{if(deviceCheck===job)deviceCheck=null;if(gen===authGeneration)renderPermissionInvites()}
+}
 function settleSignedOut(){
- user=null;rows=[];lastBellRefreshAt=0;lastOrderSignal="";
+ authGeneration++;user=null;rows=[];lastBellRefreshAt=0;lastOrderSignal="";verifiedToken="";deviceEnabled=false;deviceKnown=false;permissionNotice="";deviceCheck=null;enableJob=null;bellRefreshInFlight=null;
+ $("#zwmNotificationInvitation")?.remove();$("#zwmCustomerNotifications")?.remove();$("#zwmCustomerNotificationBell")?.remove();
  const badge=$("#zwmCustomerNotificationBadge"),list=$("#zwmCustomerNotificationList"),popover=$("#zwmCustomerNotificationPopover");
  if(badge){badge.textContent="0";badge.hidden=true}
  if(list)list.innerHTML='<p class="zwm-notification-empty">'+esc(tr("empty"))+'</p>';
@@ -95,25 +152,32 @@ async function reg(){if(!("serviceWorker"in navigator))throw Error(tr("unsupport
 async function currentSub(){try{return(await reg()).pushManager.getSubscription()}catch{return null}}
 async function registeredDevice(){
  const s=await currentSub();if(!s)return null;
- const d=await api("push_subscriptions?select=id,endpoint,enabled,revoked_at,last_success_at&user_id=eq."+encodeURIComponent(user.id)+"&audience=eq.customer&endpoint=eq."+encodeURIComponent(s.endpoint)+"&enabled=eq.true&revoked_at=is.null&limit=1").catch(()=>[]);
+ if(!user)return null;
+ const d=await api("push_subscriptions?select=id,endpoint,enabled,revoked_at,last_success_at&user_id=eq."+encodeURIComponent(user.id)+"&audience=eq.customer&endpoint=eq."+encodeURIComponent(s.endpoint)+"&enabled=eq.true&revoked_at=is.null&limit=1");
  return d?.[0]||null;
 }
 async function subscribe(){
- if(!("Notification"in window)||!("PushManager"in window))throw Error(tr("unsupported"));
+ const owner=user?.id,generation=authGeneration;
+ if(!owner||!notificationSupport())throw Error(tr("unsupported"));
+ const valid=()=>generation===authGeneration&&user?.id===owner&&!!sess()?.access_token;
  if(Notification.permission==="denied")throw Error(tr("blocked"));
  if(Notification.permission!=="granted"&&await Notification.requestPermission()!=="granted")throw Error(tr("blocked"));
+ if(!valid())throw Error("Session changed");
  const registration=await reg();await navigator.serviceWorker.ready;
+ if(!valid())throw Error("Session changed");
  let sub=await registration.pushManager.getSubscription();
  let key=await api("rpc/zwm_push_public_key",{method:"POST",body:"{}"});
  if(!key){await new Promise(x=>setTimeout(x,700));key=await api("rpc/zwm_push_public_key",{method:"POST",body:"{}"})}
  if(!key)throw Error("Push temporarily unavailable");
  if(!sub)sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)});
+ if(!valid())throw Error("Session changed");
  const j=sub.toJSON();
  await api("push_subscriptions?on_conflict=endpoint,audience",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({
-  user_id:user.id,audience:"customer",endpoint:j.endpoint,p256dh:j.keys.p256dh,auth_key:j.keys.auth,
+  user_id:owner,audience:"customer",endpoint:j.endpoint,p256dh:j.keys.p256dh,auth_key:j.keys.auth,
   device_label:/iPhone/i.test(navigator.userAgent)?"iPhone":/iPad/i.test(navigator.userAgent)?"iPad":/Android/i.test(navigator.userAgent)?"Android":/Windows/i.test(navigator.userAgent)?"Windows PC":/Mac/i.test(navigator.userAgent)?"Mac":"Browser device",
   browser_label:(navigator.userAgent||"").slice(0,100),locale:lang(),enabled:true,revoked_at:null,last_used_at:new Date().toISOString()
  })});
+ if(!valid())throw Error("Session changed");
  return registeredDevice();
 }
 async function bootstrapPrefs(){
@@ -159,7 +223,9 @@ function iconFor(n){if(String(n.notification_type||"").startsWith("RETURN_"))ret
 function timeLabel(v){const t=new Date(v),s=Math.max(0,Math.floor((Date.now()-t.getTime())/1000));if(s<60)return tr("now");if(s<3600)return Math.floor(s/60)+(lang()==="ar"?" د":lang()==="fr"?" min":" min");if(s<86400)return Math.floor(s/3600)+(lang()==="ar"?" س":lang()==="fr"?" h":" h");return t.toLocaleDateString(lang()==="ar"?"ar-LB":lang()==="fr"?"fr-LB":"en-LB",{month:"short",day:"numeric"})}
 function safeRoute(route){try{const u=new URL(route||"/account",location.origin);return u.origin===location.origin?u.pathname+u.search+u.hash:"/account"}catch{return"/account"}}
 async function fetchNotifications(){
- const all=await api("notifications?select=*&user_id=eq."+encodeURIComponent(user.id)+"&audience=eq.customer&order=created_at.desc&limit=40");
+ const generation=authGeneration,owner=user.id;
+ const all=await api("notifications?select=*&user_id=eq."+encodeURIComponent(owner)+"&audience=eq.customer&order=created_at.desc&limit=40");
+ if(generation!==authGeneration||user?.id!==owner)return null;
  rows=(all||[]).filter(n=>n.notification_type!=="TEST_PUSH");
  return rows;
 }
@@ -169,9 +235,10 @@ async function refreshBell(force=false){
  if(!user)return;
  if(!force&&lastBellRefreshAt&&Date.now()-lastBellRefreshAt<BELL_STALE_MS)return;
  if(bellRefreshInFlight)return bellRefreshInFlight;
- bellRefreshInFlight=(async()=>{
+ const generation=authGeneration;
+ const job=(async()=>{
   try{
-   await fetchNotifications();
+   if(!await fetchNotifications()||generation!==authGeneration)return;
    lastBellRefreshAt=Date.now();
    const orderSignal=rows.filter(n=>n.notification_type==="ORDER_STATUS_CHANGED"||n.notification_type==="ORDER_ITEM_ATTENTION"||n.notification_type==="ORDER_CREATED").slice(0,8).map(n=>[n.id,n.created_at,n.metadata?.status].join(":")).join("|");
    if(lastOrderSignal&&orderSignal!==lastOrderSignal)document.dispatchEvent(new CustomEvent("zwm:customer-order-changed"));
@@ -181,33 +248,36 @@ async function refreshBell(force=false){
    if(list)list.innerHTML=rows.length?rows.slice(0,20).map(n=>'<button type="button" class="zwm-notification-item '+(!n.read_at?"is-unread":"")+'" data-customer-notification="'+n.id+'"><span class="zwm-notification-icon" aria-hidden="true">'+iconFor(n)+'</span><span class="zwm-notification-copy"><strong>'+esc(statusTitle(n))+'</strong><small>'+esc(timeLabel(n.created_at))+'</small></span>'+(!n.read_at?'<span class="zwm-unread-dot" aria-label="Unread"></span>':'')+'</button>').join(""):'<p class="zwm-notification-empty">'+esc(tr("empty"))+'</p>';
   }catch{}
  })();
- try{return await bellRefreshInFlight}finally{bellRefreshInFlight=null}
+ bellRefreshInFlight=job;
+ try{return await job}finally{if(bellRefreshInFlight===job)bellRefreshInFlight=null}
 }
 function bellShell(){
  const actions=$(".site-header .nav-actions")||$(".c6-nav-actions")||$(".commerce-header-actions")||$(".nav-actions");
  if(!actions)return;
  let bell=$("#zwmCustomerNotificationBell");
  if(bell&&bell.parentElement!==actions)actions.insertBefore(bell,actions.querySelector("#mounehRewardsButton,#mounehAccountButton,a[href^='/account'],a[href*='/account']")||null);
- if(bell)return;
+ if(bell){bell.setAttribute("aria-label",tr("notifications"));return}
  bell=document.createElement("button");
- bell.id="zwmCustomerNotificationBell";bell.className="zwm-customer-notification-bell";bell.type="button";bell.setAttribute("aria-label",tr("notifications"));
+ bell.id="zwmCustomerNotificationBell";bell.className="zwm-customer-notification-bell";bell.type="button";bell.setAttribute("aria-label",tr("notifications"));bell.setAttribute("aria-expanded","false");bell.setAttribute("aria-controls","zwmCustomerNotificationPopover");
  bell.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="zwmCustomerNotificationBadge" hidden>0</span>';
  const anchor=actions.querySelector("#mounehRewardsButton,#mounehAccountButton,a[href^='/account'],a[href*='/account']");
  actions.insertBefore(bell,anchor||null);
  let pop=$("#zwmCustomerNotificationPopover");
  if(!pop){
   pop=document.createElement("section");pop.id="zwmCustomerNotificationPopover";pop.className="zwm-notification-popover zwm-customer-notification-popover";pop.hidden=true;
-  pop.innerHTML='<header><strong>'+esc(tr("notifications"))+'</strong><button type="button" class="zwm-mark-all" data-customer-mark-all>'+esc(tr("markAll"))+'</button></header><div id="zwmCustomerNotificationList"></div>';
+  pop.innerHTML='<header><strong data-notification-title>'+esc(tr("notifications"))+'</strong><button type="button" class="zwm-mark-all" data-customer-mark-all>'+esc(tr("markAll"))+'</button><button type="button" class="zwm-notification-close" data-notification-close aria-label="'+esc(L("Close","إغلاق","Fermer"))+'">×</button></header><div id="zwmBellInvitation" class="zwm-notification-invite" hidden></div><div id="zwmCustomerNotificationList"></div>';
   document.body.appendChild(pop);
-  pop.addEventListener("click",e=>{if(e.target.closest("[data-customer-mark-all]")){markAll();return}const item=e.target.closest("[data-customer-notification]");if(!item)return;const n=rows.find(x=>x.id===item.dataset.customerNotification);if(n){markRead(n.id).catch(()=>{});location.href=safeRoute(n.route)}});
+  pop.addEventListener("click",e=>{if(e.target.closest("[data-notification-close]")){closeBell(true);return}if(e.target.closest("[data-invite-enable]")){inviteAction(e);return}if(e.target.closest("[data-customer-mark-all]")){markAll().catch(()=>{});return}const item=e.target.closest("[data-customer-notification]");if(!item)return;const n=rows.find(x=>x.id===item.dataset.customerNotification);if(n){markRead(n.id).catch(()=>{});location.href=safeRoute(n.route)}});
  }
- bell.addEventListener("click",e=>{e.stopPropagation();pop.hidden=!pop.hidden;if(!pop.hidden)refreshBell(true)});
+ bell.addEventListener("click",e=>{e.stopPropagation();if(!pop.hidden){closeBell();return}pop.hidden=false;bell.setAttribute("aria-expanded","true");renderPermissionInvites();refreshBell(true);checkDevice()});
  if(!document.documentElement.dataset.zwmCustomerNotificationDismissBound){
   document.documentElement.dataset.zwmCustomerNotificationDismissBound="1";
-  document.addEventListener("click",e=>{const p=$("#zwmCustomerNotificationPopover");if(p&&!p.hidden&&!e.target.closest("#zwmCustomerNotificationPopover")&&!e.target.closest("#zwmCustomerNotificationBell"))p.hidden=true});
+  document.addEventListener("click",e=>{const p=$("#zwmCustomerNotificationPopover");if(p&&!p.hidden&&!e.target.closest("#zwmCustomerNotificationPopover")&&!e.target.closest("#zwmCustomerNotificationBell"))closeBell()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#zwmCustomerNotificationPopover")?.hidden)closeBell(true)});
  }
  refreshBell();
 }
+function closeBell(focus=false){const pop=$("#zwmCustomerNotificationPopover"),bell=$("#zwmCustomerNotificationBell");if(pop)pop.hidden=true;if(bell){bell.setAttribute("aria-expanded","false");if(focus)bell.focus()}}
 async function testProduction(root){
  const help=$("[data-help]",root),device=await registeredDevice();
  if(!device)throw Error(lang()==="ar"?"فعّل الإشعارات على هذا الجهاز أولاً.":lang()==="fr"?"Activez d’abord les notifications sur cet appareil.":"Enable notifications on this device first.");
@@ -246,7 +316,7 @@ async function renderCard(root){
 async function cardAction(e){
  const root=e.currentTarget,help=$("[data-help]",root);
  try{
-  if(e.target.closest("[data-enable]")){help.textContent="";await subscribe();help.textContent=tr("enabled");await renderCard(root);await refreshBell()}
+  if(e.target.closest("[data-enable]")){const button=e.target.closest("[data-enable]");button.disabled=true;try{await enableNotifications();help.textContent=permissionNotice;await renderCard(root)}finally{button.disabled=false}return}
   if(e.target.closest("[data-test]"))await testProduction(root);
   const t=e.target.closest("[data-pref]");if(t)await api("notification_preferences?user_id=eq."+encodeURIComponent(user.id)+"&category=eq."+encodeURIComponent(t.dataset.pref),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({push_enabled:t.checked,updated_at:new Date().toISOString()})});
  }catch(err){help.textContent=err?.message||"Notification setup failed"}
@@ -255,34 +325,43 @@ function cardShell(){
  const host=$('[data-account-panel="profile"]');if(!host||$("#zwmCustomerNotifications"))return;
  const card=document.createElement("section");card.id="zwmCustomerNotifications";card.className="account-card zwm-account-notifications";
  card.innerHTML='<div class="zwm-customer-notification-head"><div><p class="account-eyebrow">'+esc(tr("notifications"))+'</p><h2>'+esc(tr("title"))+'</h2><p>'+esc(tr("copy"))+'</p></div><span class="zwm-customer-notification-state" data-state></span></div><div class="zwm-customer-notification-control"><div><strong>'+esc(tr("order"))+'</strong><small>'+esc(tr("orderHelp"))+'</small></div><label class="zwm-customer-switch"><input type="checkbox" data-pref="order_updates"><span aria-hidden="true"></span></label></div><div class="zwm-customer-notification-control"><div><strong>'+esc(tr("wholesale"))+'</strong><small>'+esc(tr("wholesaleHelp"))+'</small></div><label class="zwm-customer-switch"><input type="checkbox" data-pref="wholesale"><span aria-hidden="true"></span></label></div><div class="zwm-customer-notification-footer"><div class="zwm-notification-actions"><button class="account-primary" type="button" data-enable>'+esc(tr("enable"))+'</button><button type="button" data-test>'+esc(tr("test"))+'</button></div><p class="account-status" data-help></p></div><p class="zwm-customer-notification-note">'+esc(tr("note"))+'</p>';
- host.appendChild(card);card.addEventListener("click",cardAction);renderCard(card);
+ host.appendChild(card);card.addEventListener("click",cardAction);renderCard(card).catch(()=>{});
 }
 async function boot(){
  const accountPage=document.body.dataset.page==="account";
- await setup();if(!cfg)return;
- user=await me();if(!user)return;
- if(accountPage)await bootstrapPrefs();
- bellShell();if(accountPage)cardShell();
  let shellQueued=false;
  const refreshShell=()=>{
-  if(shellQueued)return;
-  shellQueued=true;
-  requestAnimationFrame(()=>{
-   shellQueued=false;
-   bellShell();
-   if(accountPage)cardShell();
-  });
+  if(shellQueued||!user)return;shellQueued=true;
+  requestAnimationFrame(()=>{shellQueued=false;if(!user)return;bellShell();if(accountPage)cardShell();renderPermissionInvites()});
  };
- const watchTargets=[
-  $(".site-header"),
-  accountPage?$('[data-account-panel="profile"]'):null
- ].filter(Boolean);
- watchTargets.forEach(target=>new MutationObserver(refreshShell).observe(target,{subtree:true,childList:true}));
+ async function syncAuth(){
+  const token=sess()?.access_token||"";
+  if(!token){if(user||authJob)settleSignedOut();return}
+  if(!cfg)await setup();if(!cfg)return;
+  if(user&&verifiedToken===token){refreshShell();return}
+  if(authJob?.token===token)return authJob.promise;
+  const generation=authGeneration,job={token,promise:null};
+  authJob=job;
+  job.promise=(async()=>{try{
+   const next=await me();if(generation!==authGeneration||authJob!==job||!sess()?.access_token)return;
+   if(!next){settleSignedOut();return}
+   if(user&&user.id!==next.id)settleSignedOut();
+   const first=!user;user=next;verifiedToken=sess()?.access_token||token;
+   if(first){bellShell();checkDevice();if(accountPage)bootstrapPrefs().catch(()=>{})}
+   refreshShell();refreshBell();
+  }catch{}finally{if(authJob===job)authJob=null}})();
+  return job.promise;
+ }
+ const header=$(".site-header"),account=$("#accountShell");
+ [header,account].filter(Boolean).forEach(target=>new MutationObserver(mutations=>{if(mutations.some(m=>Array.from(m.addedNodes).some(n=>n.nodeType===1&&!n.closest?.(".zwm-notification-invite,.zwm-account-notifications"))))refreshShell()}).observe(target,{subtree:true,childList:true}));
  window.addEventListener("zwm:auth-expired",settleSignedOut);
- window.addEventListener("storage",e=>{if(e.key===SESSION_KEY&&!session())settleSignedOut()});
- window.addEventListener("focus",()=>{if(!user)return;refreshBell();const card=$("#zwmCustomerNotifications");if(card)renderCard(card).catch(()=>{})});
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshBell()});
- setInterval(()=>{if(!document.hidden)refreshBell()},BELL_BACKGROUND_REFRESH_MS);
+ window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)syncAuth()});
+ document.addEventListener("zwm:account-updated",()=>syncAuth());
+ document.addEventListener("zwm:localechange",()=>{if(!user)return;const card=$("#zwmCustomerNotifications");card?.remove();const pop=$("#zwmCustomerNotificationPopover");if(pop){$("[data-notification-title]",pop).textContent=tr("notifications");$("[data-customer-mark-all]",pop).textContent=tr("markAll")}refreshShell();refreshBell(true)});
+ window.addEventListener("focus",()=>{syncAuth();if(!user)return;refreshBell();checkDevice();const card=$("#zwmCustomerNotifications");if(card)renderCard(card).catch(()=>{})});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncAuth();refreshBell()}});
+ setInterval(()=>{if(!document.hidden){syncAuth();refreshBell()}},BELL_BACKGROUND_REFRESH_MS);
+ await syncAuth();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(boot,0),{once:true});else setTimeout(boot,0);
 })();

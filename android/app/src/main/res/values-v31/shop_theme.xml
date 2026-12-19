@@ -1,0 +1,13 @@
+<resources>
+  <style name="ShopTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:windowBackground">@color/brand_cream</item>
+    <item name="android:windowSplashScreenBackground">@color/brand_cream</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/app_icon</item>
+    <item name="android:colorAccent">@color/brand_green</item>
+    <item name="android:statusBarColor">@color/brand_cream</item>
+    <item name="android:navigationBarColor">@color/brand_cream</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+  </style>
+</resources>

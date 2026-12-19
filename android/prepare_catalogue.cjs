@@ -34,3 +34,28 @@ if(items.length<200||new Set(items.map(p=>p.id)).size!==items.length)throw Error
 const categories=Object.fromEntries([...new Set(items.map(p=>p.category))].map(c=>[c,w.__nativeCategoryFr[c]||c]));
 fs.writeFileSync(path.join(out,"catalogue.json"),JSON.stringify({items,categories}));
 console.log("Prepared "+items.length+" offline discovery entries; no prices or stock bundled.");
+
+const raw=JSON.parse(read("products-data.js").split("const PRODUCTS_DATA=")[1].split("];")[0]+"]");
+const originals=new Map(raw.map(p=>[p.id,p]));
+const labels={};
+for(const item of items){
+ const source=originals.get(item.id);
+ if(!source)continue;
+ const entry={};
+ for(const [lang,key] of [["en","nameEn"],["ar","nameAr"],["fr","nameFr"]]){
+   if(item[lang]&&item[lang]!==source[key])entry[key]=[source[key]||"",item[lang]];
+ }
+ if(Object.keys(entry).length)labels[item.id]=entry;
+}
+fs.writeFileSync(path.join(out,"display-labels.json"),JSON.stringify(labels));
+
+const shots={};
+for(const p of w.__items){
+ for(const v of p.variants||[]){
+   const file=w.ZWM_PRODUCT_PHOTOS.sourceFor(p.id,v.id)?.url?.split("?")[0];
+   if(!file?.startsWith("/assets/harvest-2026/"))continue;
+   if(!/^[a-z0-9_-]+$/.test(v.id)||file.includes(".."))throw Error("Unsafe photo path");
+   shots[v.id]=file.slice(1);
+ }
+}
+fs.writeFileSync(path.join(out,"size-photos.json"),JSON.stringify(shots));

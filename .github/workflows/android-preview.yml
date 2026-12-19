@@ -35,6 +35,8 @@ jobs:
         run: node tests/android-native-preview-regression.cjs
       - name: Verify native catalogue and account data boundaries
         run: node tests/android-native-storefront-regression.cjs
+      - name: Compare catalogue labels, variant IDs and prices with website
+        run: node tests/android-commerce-parity.cjs
       - name: Unit test navigation recovery policy
         run: |
           mkdir -p /tmp/zwm-policy
@@ -44,11 +46,15 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Compile test APK and unsigned release bundle
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
+      - name: Report package sizes
+        run: stat --format='%n %s bytes' android/app/build/outputs/apk/debug/*.apk android/app/build/outputs/bundle/release/*.aab
       - uses: actions/upload-artifact@v4
         with:
-          name: android-native-commerce-2.1.0
+          name: android-native-commerce-2.2.1
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab

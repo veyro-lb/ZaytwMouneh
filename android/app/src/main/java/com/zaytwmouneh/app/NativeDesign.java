@@ -11,8 +11,8 @@ import java.util.HashMap;
 
 /** Shared native brand system. No remote fonts, webpages, or layout dependencies. */
 final class NativeDesign {
-    static final int GREEN=0xff12452b, DEEP=0xff103c26, CREAM=0xfff7f4ec, PAPER=0xfffffdf8, INK=0xff24372a,
-        MUTED=0xff657166, GOLD=0xffefc451, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5;
+    static final int GREEN=0xff0f4a20, DEEP=0xff082d13, CREAM=0xfff7f0e2, PAPER=0xfffffaf0, INK=0xff1b211a,
+        MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5;
     private static final HashMap<String,Typeface> fonts=new HashMap<>();
     private NativeDesign(){}
     static int dp(Context c,float v){return Math.round(c.getResources().getDisplayMetrics().density*v);}
@@ -27,7 +27,31 @@ final class NativeDesign {
         fonts.put(key,result);return result;
     }
     static boolean arabic(CharSequence t){if(t==null)return false;for(int i=0;i<t.length();i++){char c=t.charAt(i);if(c>=0x0600&&c<=0x06ff)return true;}return false;}
-    static void style(TextView v,boolean bold,boolean ar){v.setTypeface(font(bold,ar));v.setIncludeFontPadding(true);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
+    private static synchronized Typeface brand(Context c,String face,boolean bold){
+        String key=face+"-"+bold;
+        if(fonts.containsKey(key))return fonts.get(key);
+        try{
+            String file="native/fonts/"+face+".ttf";
+            Typeface result;
+            if(android.os.Build.VERSION.SDK_INT>=26&&!face.equals("display"))
+                result=new Typeface.Builder(c.getAssets(),file).setFontVariationSettings("'wght' "+(bold?700:400)).build();
+            else result=Typeface.createFromAsset(c.getAssets(),file);
+            if(result!=null){fonts.put(key,result);return result;}
+        }catch(RuntimeException ignored){}
+        return font(bold,face.equals("arabic"));
+    }
+    static void appear(View v){
+        if(android.os.Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        v.setAlpha(.74f);v.setTranslationY(dp(v.getContext(),5));
+        v.animate().alpha(1f).translationY(0).setDuration(165).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    static GradientDrawable wash(Context c,int start,int end,int radius){
+        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});
+        d.setCornerRadius(dp(c,radius));return d;
+    }
+    static void style(TextView v,boolean bold,boolean ar){boolean title=bold&&!ar&&v.getTextSize()/v.getResources().getDisplayMetrics().scaledDensity>=19.9f;
+        v.setTypeface(brand(v.getContext(),ar?"arabic":title?"display":"body",bold));
+        v.setIncludeFontPadding(false);if(!ar&&bold)v.setLetterSpacing(title?0:-.012f);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
     static GradientDrawable shape(Context c,int fill,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,radius));if(stroke!=0)d.setStroke(dp(c,1),stroke);return d;}
     static RippleDrawable ripple(Context c,int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(fill==GREEN||fill==DEEP?0x28ffffff:0x1b12452b),shape(c,fill,radius,stroke),null);}
     static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);r.run();});}

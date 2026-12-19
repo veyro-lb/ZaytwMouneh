@@ -76,13 +76,16 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
     private void gap(LinearLayout l,int n){l.addView(new View(this),new LinearLayout.LayoutParams(1,dp(n)));}
     private TextView button(String text,Runnable action,boolean primary){
-        TextView v=label(text,15,primary?Color.WHITE:GREEN,true);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(48));pad(v,12,8,12,8);NativeDesign.action(v,text,action,primary?GREEN:PAPER,14,primary?0:LINE);return v;
+        TextView v=label(text,15,primary?Color.WHITE:GREEN,true);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(48));pad(v,12,8,12,8);NativeDesign.action(v,text,action,primary?GREEN:PAPER,25,primary?0:LINE);return v;
     }
     private void addButton(LinearLayout l,String s,Runnable r,boolean primary){l.addView(button(s,r,primary),new LinearLayout.LayoutParams(-1,-2));gap(l,9);}
-    private LinearLayout card(LinearLayout l){LinearLayout c=col();pad(c,14,14,14,14);c.setBackground(shape(PAPER,17,true));l.addView(c,new LinearLayout.LayoutParams(-1,-2));gap(l,12);return c;}
-    private void heading(LinearLayout l,String s){l.addView(label(s,20,INK,true));gap(l,6);}
+    private LinearLayout card(LinearLayout l){LinearLayout c=col();pad(c,16,17,16,17);c.setElevation(dp(2));c.setBackground(shape(PAPER,21,true));l.addView(c,new LinearLayout.LayoutParams(-1,-2));gap(l,12);return c;}
+    private void heading(LinearLayout l,String s){l.addView(label(s,22,NativeDesign.DEEP,true));gap(l,9);}
     private void note(LinearLayout l,String s){if(s==null||s.trim().isEmpty())return;TextView v=label(s,14,MUTED,false);v.setLineSpacing(dp(2),1.08f);l.addView(v);gap(l,8);}
-    private EditText field(LinearLayout l,String hint,String initial,int type){l.addView(label(hint,13,INK,true));gap(l,5);EditText x=new EditText(this);x.setSingleLine(true);x.setTextSize(16);x.setInputType(type);x.setText(initial);x.setHint(hint);x.setTextColor(INK);x.setHintTextColor(MUTED);NativeDesign.style(x,false,language.equals("ar"));x.setBackground(shape(Color.WHITE,13,true));pad(x,12,7,12,7);x.setMinHeight(dp(49));l.addView(x,new LinearLayout.LayoutParams(-1,-2));gap(l,12);return x;}
+    private EditText field(LinearLayout l,String hint,String initial,int type){l.addView(label(hint,13,INK,true));gap(l,5);EditText x=new EditText(this);x.setSingleLine(true);x.setTextSize(16);x.setInputType(type);x.setText(initial);x.setHint(hint);x.setTextColor(INK);x.setHintTextColor(MUTED);NativeDesign.style(x,false,language.equals("ar"));android.graphics.drawable.StateListDrawable fieldStyle=new android.graphics.drawable.StateListDrawable();
+        GradientDrawable focused=shape(Color.WHITE,13,false);focused.setStroke(dp(2),GREEN);
+        fieldStyle.addState(new int[]{android.R.attr.state_focused},focused);
+        fieldStyle.addState(new int[]{},shape(Color.WHITE,13,true));x.setBackground(fieldStyle);x.setHint("");pad(x,12,7,12,7);x.setMinHeight(dp(49));l.addView(x,new LinearLayout.LayoutParams(-1,-2));gap(l,12);return x;}
     private String val(EditText x){return x.getText().toString().trim();}
     private void hideKeyboard(){View f=getCurrentFocus();if(f!=null)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(f.getWindowToken(),0);}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
@@ -92,23 +95,23 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private void screen(String title){
         hideKeyboard();if(page!=null)root.removeView(page);storefront.setVisibility(View.GONE);
         page=col();page.setBackgroundColor(CREAM);page.setLayoutDirection(language.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        LinearLayout bar=row();pad(bar,12,5,12,5);bar.setBackgroundColor(PAPER);
-        FrameLayout backButton=NativeDesign.iconButton(this,"back",t("Back","رجوع","Retour"),this::back,NativeDesign.SURFACE,GREEN);bar.addView(backButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView ttl=label(title,19,GREEN,true);ttl.setMaxLines(2);ttl.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(ttl,12,0,8,0);bar.addView(ttl,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout bar=row();pad(bar,12,5,12,5);bar.setBackgroundColor(NativeDesign.DEEP);
+        FrameLayout backButton=NativeDesign.iconButton(this,"back",t("Back","رجوع","Retour"),this::back,NativeDesign.DEEP,PAPER);bar.addView(backButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView ttl=label(title,21,PAPER,true);ttl.setMaxLines(2);ttl.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(ttl,12,0,8,0);bar.addView(ttl,new LinearLayout.LayoutParams(0,-2,1));
         pageBag=null;if(!route.equals("/basket")&&!route.equals("/checkout")){pageBag=new NativeDesign.CartButton(this,t("Basket","السلة","Panier"),()->openRoute("/basket"));pageBag.setCount(basketCount());bar.addView(pageBag,new LinearLayout.LayoutParams(dp(48),dp(48)));}else{TextView count=label(String.valueOf(basketCount()),14,GREEN,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(NativeDesign.SOFT,13,false));bar.addView(count,new LinearLayout.LayoutParams(dp(42),dp(42)));}
         page.addView(bar,new LinearLayout.LayoutParams(-1,dp(64)));page.addView(NativeDesign.divider(this));
         pageScroll=new ScrollView(this);pageScroll.setFillViewport(true);pageScroll.setVerticalScrollBarEnabled(false);body=col();pad(body,15,14,15,22);pageScroll.addView(body,new ScrollView.LayoutParams(-1,-2));page.addView(pageScroll,new LinearLayout.LayoutParams(-1,0,1));
-        footer=new LinearLayout(this){@Override protected void onMeasure(int w,int h){if(getChildCount()==0){setMeasuredDimension(MeasureSpec.getSize(w),0);return;}super.onMeasure(w,h);}};footer.setOrientation(LinearLayout.VERTICAL);pad(footer,15,10,15,10);footer.setBackgroundColor(PAPER);footer.setElevation(dp(3));page.addView(footer,new LinearLayout.LayoutParams(-1,-2));root.addView(page,new FrameLayout.LayoutParams(-1,-1));
+        footer=new LinearLayout(this){@Override protected void onMeasure(int w,int h){if(getChildCount()==0){setMeasuredDimension(MeasureSpec.getSize(w),0);return;}super.onMeasure(w,h);}};footer.setOrientation(LinearLayout.VERTICAL);pad(footer,15,10,15,10);footer.setBackgroundColor(PAPER);footer.setElevation(dp(3));page.addView(footer,new LinearLayout.LayoutParams(-1,-2));root.addView(page,new FrameLayout.LayoutParams(-1,-1));NativeDesign.appear(page);
     }
     private void loading(String title){screen(title);gap(body,36);LinearLayout c=card(body);c.setGravity(Gravity.CENTER_HORIZONTAL);pad(c,18,24,18,24);ProgressBar p=new ProgressBar(this);p.setIndeterminateTintList(ColorStateList.valueOf(GREEN));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(38),dp(38));lp.gravity=Gravity.CENTER;c.addView(p,lp);gap(c,12);TextView msg=label(t("Loading…","جارٍ التحميل…","Chargement…"),16,INK,true);msg.setGravity(Gravity.CENTER);c.addView(msg);}
     private FrameLayout icon(String name,String description,Runnable action,int fill,int color){return NativeDesign.iconButton(this,name,description,action,fill,color);}
-    private TextView goldButton(String value,Runnable action){TextView v=label(value,16,GREEN,true);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(51));pad(v,12,10,12,10);NativeDesign.action(v,value,action,GOLD,15,0);return v;}
+    private TextView goldButton(String value,Runnable action){TextView v=label(value,16,NativeDesign.DEEP,true);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(51));pad(v,12,10,12,10);NativeDesign.action(v,value,action,GOLD,26,0);return v;}
     private void infoRow(LinearLayout target,String title,String value,boolean strong){LinearLayout line=row();TextView name=label(title,strong?16:14,strong?INK:MUTED,strong);line.addView(name,new LinearLayout.LayoutParams(0,-2,1));TextView amount=label(value,strong?22:15,GREEN,true);amount.setGravity(Gravity.END);line.addView(amount,new LinearLayout.LayoutParams(-2,-2));target.addView(line,new LinearLayout.LayoutParams(-1,-2));}
     private void imageBanner(LinearLayout target,String asset,int height){
         ImageView v=new ImageView(this);v.setScaleType(ImageView.ScaleType.CENTER_CROP);v.setBackground(shape(NativeDesign.SURFACE,18,false));v.setClipToOutline(true);
         try(InputStream in=getAssets().open("native/"+asset)){v.setImageBitmap(BitmapFactory.decodeStream(in));target.addView(v,new LinearLayout.LayoutParams(-1,dp(height)));}catch(Exception ignored){}
     }
-    private void editorialHeader(String asset,String title,String subtitle){LinearLayout c=col();c.setBackground(shape(GREEN,20,false));c.setClipToOutline(true);if(asset!=null)imageBanner(c,asset,154);LinearLayout content=col();pad(content,17,15,17,17);content.addView(label(title,24,PAPER,true));if(subtitle!=null&&!subtitle.isEmpty()){gap(content,5);content.addView(label(subtitle,14,0xffe1e9d8,false));}c.addView(content);body.addView(c,new LinearLayout.LayoutParams(-1,-2));gap(body,17);}
+    private void editorialHeader(String asset,String title,String subtitle){LinearLayout c=col();c.setBackground(NativeDesign.wash(this,GREEN,NativeDesign.DEEP,22));c.setClipToOutline(true);if(asset!=null)imageBanner(c,asset,154);LinearLayout content=col();pad(content,17,15,17,17);content.addView(label(title,24,PAPER,true));if(subtitle!=null&&!subtitle.isEmpty()){gap(content,5);content.addView(label(subtitle,14,0xffe1e9d8,false));}c.addView(content);body.addView(c,new LinearLayout.LayoutParams(-1,-2));gap(body,17);}
     private ArrayAdapter<String> selectAdapter(List<String> values){return new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,values){
         private View styled(View v){if(v instanceof TextView){TextView t=(TextView)v;NativeDesign.style(t,false,language.equals("ar"));t.setTextColor(INK);t.setTextSize(14);t.setMinHeight(dp(48));}return v;}
         @Override public View getView(int pos,View convert,ViewGroup parent){return styled(super.getView(pos,convert,parent));}
@@ -237,7 +240,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private void renderBasket(Map<String,JSONObject> data){renderBasket(data,true);}
     private void renderBasket(Map<String,JSONObject> data,boolean verified){
         int position=pageScroll==null?0:pageScroll.getScrollY();if(basket.isEmpty()){basketScreen();return;}
-        screen(t("Your basket","سلتك","Votre panier"));long total=0;boolean all=verified,changed=false;
+        screen(t("Your basket","سلتك","Votre panier"));shoppingSteps(0);long total=0;boolean all=verified,changed=false;
         LinearLayout top=row();TextView count=label(basketCount()+" "+t("items","منتجات","articles"),19,INK,true);top.addView(count,new LinearLayout.LayoutParams(0,-2,1));TextView more=button(t("Keep shopping","تابع التسوّق","Continuer les achats"),()->openRoute("/shop"),false);more.setTextSize(12);pad(more,9,6,9,6);top.addView(more,new LinearLayout.LayoutParams(-2,-2));body.addView(top);gap(body,10);
         if(!verified){LinearLayout warning=card(body);heading(warning,t("You're offline","لا يوجد اتصال","Vous êtes hors ligne"));note(warning,t("Your saved basket is safe. Reconnect to verify current prices and availability before checkout.","سلتك محفوظة. اتصل بالإنترنت للتحقق من الأسعار والتوفر قبل إتمام الطلب.","Votre panier est conservé. Reconnectez-vous pour vérifier les prix et la disponibilité avant la commande."));addButton(warning,t("Check connection","تحقّق من الاتصال","Réessayer"),this::basketScreen,false);}
         for(Line l:new ArrayList<>(basket.values())){
@@ -291,6 +294,20 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private String[] editFields;
     private int[] editOptions;
     private void dropEdit(){editFields=null;editOptions=null;}
+    private void shoppingSteps(int active){
+        if(getResources().getConfiguration().screenHeightDp<600)return;
+        LinearLayout steps=row();
+        String[] titles={t("Basket","السلة","Panier"),t("Delivery","التوصيل","Livraison"),t("Review","المراجعة","Résumé")};
+        for(int i=0;i<3;i++){
+            LinearLayout step=col();
+            TextView caption=label((i<active?"✓ ":("0"+(i+1)+"  "))+titles[i],12,i==active?GREEN:MUTED,i==active);
+            caption.setGravity(Gravity.CENTER);step.addView(caption);gap(step,7);
+            View line=new View(this);line.setBackground(shape(i<=active?GREEN:LINE,3,false));
+            step.addView(line,new LinearLayout.LayoutParams(-1,dp(3)));
+            LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.setMarginEnd(dp(4));steps.addView(step,cell);
+        }
+        body.addView(steps);gap(body,16);
+    }
     private void checkoutForm(CheckoutData data){
         long sum=0;JSONArray lines=new JSONArray(),shippingLines=new JSONArray();
         if(basket.isEmpty()){basketScreen();return;}
@@ -300,7 +317,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             sum+=c*l.qty;lines.put(j("product_id",l.product,"variant_id",l.variant,"qty",l.qty,"unit_price",c/100.0,"subtotal",c*l.qty/100.0));shippingLines.put(j("product_id",l.product,"variant_id",l.variant,"name",p.optString("nameEn"),"size",v.optString("sizeEn"),"quantity",l.qty,"unit_price",c/100.0));
         }
         final long subtotal=sum;
-        screen(t("Checkout","إتمام الطلب","Commande"));LinearLayout progress=row();progress.addView(label(t("Basket","السلة","Panier")+"  ✓",13,GREEN,true),new LinearLayout.LayoutParams(0,-2,1));progress.addView(label(t("Delivery & payment","التوصيل والدفع","Livraison & paiement"),13,GREEN,true),new LinearLayout.LayoutParams(0,-2,2));body.addView(progress);gap(body,10);
+        screen(t("Checkout","إتمام الطلب","Commande"));shoppingSteps(1);
         LinearLayout reviewItems=card(body);heading(reviewItems,t("Your order","طلبك","Votre commande"));
         for(Line line:basket.values()){
             JSONObject item=data.products.get(line.product);

@@ -59,3 +59,27 @@ for variant,path in shots.items():
         image.thumbnail((1080,1350),Image.Resampling.LANCZOS)
         image.save(thumb/(variant+".webp"),"WEBP",quality=90,method=4)
 print("Prepared size-specific photos",len(shots))
+
+# Package the same type families as the website, including redistribution terms.
+from urllib.request import urlopen
+from urllib.parse import quote
+from time import sleep
+base="https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/"
+directory=out/"fonts"
+directory.mkdir(exist_ok=True)
+for family,filename,local in [
+    ("dmsans","DMSans[opsz,wght].ttf","body"),
+    ("dmserifdisplay","DMSerifDisplay-Regular.ttf","display"),
+    ("notokufiarabic","NotoKufiArabic[wght].ttf","arabic")
+]:
+    for resource,dest in [(filename,local+".ttf"),("OFL.txt",local+"-OFL.txt")]:
+        for attempt in range(3):
+            try:
+                with urlopen(base+family+"/"+quote(resource),timeout=25) as source:
+                    data=source.read()
+                if dest.endswith(".ttf") and data[:4]!=bytes([0,1,0,0]): raise ValueError(resource)
+                (directory/dest).write_bytes(data)
+                break
+            except OSError:
+                if attempt==2: raise
+                sleep(2)

@@ -28,6 +28,8 @@ jobs:
           /tmp/zwm-icons/bin/python android/prepare_assets.py
       - name: Check PWA and account-deletion routes
         run: node tests/android-pwa-regression.cjs
+      - name: Check standalone Android safety and recovery configuration
+        run: node tests/android-native-preview-regression.cjs
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
@@ -36,7 +38,7 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: android-preview
+          name: android-native-preview
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab

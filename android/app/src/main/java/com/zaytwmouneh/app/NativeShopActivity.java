@@ -33,7 +33,7 @@ public final class NativeShopActivity extends Activity {
     private Button retry;
     private ValueCallback<Uri[]> fileCallback;
     private String language = "en", retryUrl = HOME;
-    private boolean errorVisible, firstPaint, leaving;
+    private boolean errorVisible;
     private android.window.OnBackInvokedCallback backCallback;
 
     @Override public void onCreate(Bundle saved) {
@@ -45,7 +45,7 @@ public final class NativeShopActivity extends Activity {
             backCallback = this::navigateBack;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
-        startStore(HOME);
+        startStore(localized("/"));
     }
 
     private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
@@ -163,11 +163,11 @@ public final class NativeShopActivity extends Activity {
                 retryUrl=url; setLanguageFrom(Uri.parse(url)); progress.setVisibility(View.VISIBLE);
             }
             @Override public void onPageCommitVisible(WebView v,String url){
-                if(trusted(Uri.parse(url))&&!errorVisible) {firstPaint=true; hideFailure(); v.setVisibility(View.VISIBLE);}
+                if(trusted(Uri.parse(url))&&!errorVisible) {hideFailure(); v.setVisibility(View.VISIBLE);}
             }
             @Override public void onPageFinished(WebView v,String url){
                 progress.setVisibility(View.INVISIBLE);
-                CookieManager.getInstance().flush();
+                flushCookies();
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError reason){
                 if(request.isForMainFrame())connectionFailure();
@@ -217,7 +217,7 @@ public final class NativeShopActivity extends Activity {
         String scheme=u.getScheme(); if(scheme==null)return;
         if(!scheme.equals("https")&&!scheme.equals("mailto")&&!scheme.equals("tel")&&!scheme.equals("whatsapp"))return;
         new AlertDialog.Builder(this).setTitle(tr("Open external link?","فتح رابط خارجي؟","Ouvrir un lien externe ?"))
-            .setMessage(tr("This opens another app or your browser.","سيتم فتح تطبيق آخر أو المتصفح.","Un autre appareil ou votre navigateur va s’ouvrir."))
+            .setMessage(tr("This opens another app or your browser.","سيتم فتح تطبيق آخر أو المتصفح.","Une autre application ou votre navigateur va s’ouvrir."))
             .setNegativeButton(tr("Cancel","إلغاء","Annuler"),null)
             .setPositiveButton(tr("Open","فتح","Ouvrir"),(d,w)->openExternal(u)).show();
     }
@@ -254,7 +254,7 @@ public final class NativeShopActivity extends Activity {
     private void confirmNavigation(String url){
         if(web!=null&&web.getUrl()!=null&&web.getUrl().contains("/checkout")){
             new AlertDialog.Builder(this).setTitle(tr("Leave checkout?","مغادرة الدفع؟","Quitter la commande ?"))
-                .setMessage(tr("Unsaved details may be lost. Your basket is kept by the store.","قد تفقد التفاصيل غير المحفوظة. يحتفظ المتجر بالسلة.","Les détails non enregistrés peuvent être perdus. Le panier est conservé par la boutique."))
+                .setMessage(tr("Unsaved details may be lost. Your basket may remain saved by the store.","قد تفقد التفاصيل غير المحفوظة. قد تبقى السلة محفوظة في المتجر.","Les détails non enregistrés peuvent être perdus. Le panier peut rester enregistré par la boutique."))
                 .setNegativeButton(tr("Stay","البقاء","Rester"),null).setPositiveButton(tr("Continue","متابعة","Continuer"),(d,w)->startStore(url)).show();
         } else startStore(url);
     }
@@ -276,7 +276,7 @@ public final class NativeShopActivity extends Activity {
         finish();
     }
     @Override public void onBackPressed(){navigateBack();}
-    private void connectionFailure(){showFailure(tr("Let’s reconnect","لنعِد الاتصال","Reconnectons-nous"),tr("Check your internet connection, then try again. Your basket stays on your device.","تحقق من اتصال الإنترنت ثم حاول من جديد. تبقى سلتك على جهازك.","Vérifiez votre connexion puis réessayez. Votre panier reste sur votre appareil."));}
+    private void connectionFailure(){showFailure(tr("Let’s reconnect","لنعِد الاتصال","Reconnectons-nous"),tr("Check your internet connection, then try again. Your basket may still be saved on this device.","تحقق من اتصال الإنترنت ثم حاول من جديد. قد تبقى سلتك محفوظة على هذا الجهاز.","Vérifiez votre connexion puis réessayez. Votre panier peut rester enregistré sur cet appareil."));}
     private void showFailure(String heading,String copy){
         if(isFinishing())return;
         if(web!=null)web.setVisibility(View.INVISIBLE);
@@ -296,7 +296,7 @@ public final class NativeShopActivity extends Activity {
     }
     private void hideFailure(){errorVisible=false;if(failure!=null){content.removeView(failure);failure=null;}if(web!=null)web.setVisibility(View.VISIBLE);}
     private void destroyWeb(){
-        WebView old=web;web=null;if(old!=null){content.removeView(old);old.stopLoading();old.destroy();}
+        WebView old=web;web=null;if(old!=null){content.removeView(old);try{old.destroy();}catch(RuntimeException ignored){/* renderer already gone */}}
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
@@ -306,7 +306,8 @@ public final class NativeShopActivity extends Activity {
             fileCallback=null;
         }
     }
-    @Override protected void onPause(){super.onPause();if(web!=null)web.onPause();CookieManager.getInstance().flush();}
+    private void flushCookies(){if(web!=null)try{CookieManager.getInstance().flush();}catch(RuntimeException ignored){/* WebView unavailable */}}
+    @Override protected void onPause(){super.onPause();if(web!=null)web.onPause();flushCookies();}
     @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
     @Override protected void onDestroy(){
         if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);

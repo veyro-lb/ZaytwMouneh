@@ -17,7 +17,7 @@ def find(label,tap=True):
         if label=='EN' and not any(label in (n.get('text'),n.get('content-desc')) for n in root.iter('node')):
             shell('input','keyevent',4)
         for n in root.iter('node'):
-            if label in (n.get('text'),n.get('content-desc')):
+            if label in (n.get('text'),n.get('content-desc')) or (label.startswith('+  Add to cart ') and n.get('content-desc','').startswith(label)):
                 x,y,u,v=map(int,re.findall(r'\d+',n.get('bounds')))
                 if tap:shell('input','tap',(x+u)//2,(y+v)//2)
                 return
@@ -33,12 +33,13 @@ try:
     snap('home')
     find('Shop')
     snap('shop')
-    find('+  Add to cart')
+    find('+  Add to cart Extra Virgin Olive Oil')
     find('Increase Extra Virgin Olive Oil')
+    find('2',False)
     snap('two-units')
     find('Decrease Extra Virgin Olive Oil')
     find('Decrease Extra Virgin Olive Oil')
-    find('+  Add to cart',False)
+    find('+  Add to cart Extra Virgin Olive Oil',False)
     find('Search')
     time.sleep(1)
     shell('input','text','zaatar')

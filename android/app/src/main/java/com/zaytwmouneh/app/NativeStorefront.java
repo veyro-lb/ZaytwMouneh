@@ -354,7 +354,7 @@ final class NativeStorefront extends LinearLayout {
         boolean signed=memberStatus.equals("ready");
         if(points||signed){
             LinearLayout wallet=col();pad(wallet,16,17,16,17);wallet.setBackground(NativeDesign.wash(getContext(),GREEN,NativeDesign.DEEP,24));wallet.setElevation(dp(3));
-            wallet.addView(text(points&&signed?t("Your rewards balance","رصيد مكافآتك","Votre solde de récompenses"):t("Mouneh Points","نقاط المونة","Mouneh Points"),14,0xffdce5cd,true));space(wallet,9);
+            if(!points||signed)wallet.addView(text(points?t("Your rewards balance","رصيد مكافآتك","Votre solde de récompenses"):t("Mouneh Points","نقاط المونة","Mouneh Points"),14,0xffdce5cd,true));space(wallet,9);
             String balance=signed&&!memberData.isNull("balance")?memberData.optString("balance"):"—";
             if(signed){wallet.addView(text(balance,44,GOLD,true));}
             else{wallet.addView(text(t("Turn points into discounts","استبدل نقاطك بحسومات","Transformez vos points en réductions"),23,GOLD,true));}

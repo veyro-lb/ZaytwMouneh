@@ -44,7 +44,7 @@ final class NativeStorefront extends LinearLayout {
     private LinearLayout main, header, nav;
     private NativeDesign.CartButton basketBadge;
     private String sort="featured"; private HorizontalScrollView categoryRail; private TextView categoryButton;
-    private GridView list;
+    private ListView list;
     private String memberStatus="loading";
     private JSONObject memberData=new JSONObject();
     private boolean syncingCatalogue, liveCatalogue;
@@ -405,8 +405,8 @@ final class NativeStorefront extends LinearLayout {
         categoryRail=new HorizontalScrollView(getContext());categoryRail.setFillViewport(false);categoryRail.setHorizontalScrollBarEnabled(false);if(!compact)controls.addView(categoryRail,new LayoutParams(-1,-2));refreshCategoryChips();space(controls,5);
         LinearLayout filters=row();categoryButton=button(t("All categories","كل الفئات","Toutes les catégories"),this::chooseCategory,PAPER,GREEN);categoryButton.setTextSize(12);pad(categoryButton,10,5,10,5);categoryButton.setMinHeight(dp(44));categoryButton.setBackground(NativeDesign.ripple(getContext(),PAPER,12,LINE));categoryButton.setMaxLines(1);categoryButton.setEllipsize(android.text.TextUtils.TruncateAt.END);filters.addView(categoryButton,new LayoutParams(0,dp(44),1));
         resultLabel=text("",12,MUTED,false);resultLabel.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);pad(resultLabel,8,0,0,0);filters.addView(resultLabel,new LayoutParams(0,dp(44),1));controls.addView(filters,new LayoutParams(-1,dp(45)));space(controls,5);
-        list=new GridView(getContext());list.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);list.setNumColumns(columns());list.setHorizontalSpacing(dp(10));list.setVerticalSpacing(dp(10));list.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);pad(list,14,0,14,15);list.setClipToPadding(false);list.setVerticalScrollBarEnabled(false);list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        adapter=new ProductAdapter();list.setAdapter(adapter);list.setOnItemClickListener((a,v,pos,id)->{hideKeyboard();openProduct(filtered.get(pos));});main.addView(list,new LayoutParams(-1,0,1));
+        list=new ListView(getContext());list.setItemsCanFocus(true);list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));list.setDividerHeight(dp(10));pad(list,14,0,14,15);list.setClipToPadding(false);list.setVerticalScrollBarEnabled(false);list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        adapter=new ProductAdapter();list.setAdapter(adapter);main.addView(list,new LayoutParams(-1,0,1));
         if(!liveCatalogue){
             TextView retry=button(t("Refresh prices","تحديث الأسعار","Actualiser les prix"),()->{lastCatalogueRefresh=0;refreshCatalogue();},GOLD,GREEN);
             retry.setTag("retry");controls.addView(retry);
@@ -570,15 +570,39 @@ final class NativeStorefront extends LinearLayout {
         card.setBackground(NativeDesign.ripple(getContext(),PAPER,17,LINE));card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);card.setOnClickListener(v->{hideKeyboard();openProduct(p);});bindSize(card,p,(TextView)actions.getChildAt(0));
     }
     private final class ProductAdapter extends BaseAdapter{
-        public int getCount(){return filtered.size();}public Object getItem(int p){return filtered.get(p);}public long getItemId(int p){return filtered.get(p).id.hashCode();}
-        public View getView(int pos,View convert,android.view.ViewGroup parent){
-            Product p=filtered.get(pos);LinearLayout card=convert instanceof LinearLayout?(LinearLayout)convert:gridCard();
-            int screen=getResources().getDisplayMetrics().widthPixels;
-            int imageHeight=Math.max(dp(112),Math.min(dp(192),(screen-dp(18))/columns()-dp(26)));
-            bindCard(card,p,imageHeight);
-            card.setLayoutParams(new AbsListView.LayoutParams(-1,-2));return card;
+        private final int span=columns();
+        public int getCount(){return (filtered.size()+span-1)/span;}
+        public Object getItem(int p){return filtered.get(p*span);}
+        public long getItemId(int p){return p;}
+        public View getView(int pos,View recycled,ViewGroup parent){
+            LinearLayout line=recycled instanceof LinearLayout?(LinearLayout)recycled:row();
+            if(line.getChildCount()==0){
+                line.setGravity(Gravity.TOP);
+                line.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
+                for(int i=0;i<span;i++){
+                    LayoutParams cell=new LayoutParams(0,-2,1);
+                    if(i>0)cell.setMarginStart(dp(10));
+                    line.addView(gridCard(),cell);
+                }
+            }
+            int width=getResources().getDisplayMetrics().widthPixels;
+            int height=Math.max(dp(112),Math.min(dp(192),(width-dp(18))/span-dp(26)));
+            for(int i=0;i<span;i++){
+                int index=pos*span+i;
+                LinearLayout card=(LinearLayout)line.getChildAt(i);
+                if(index>=filtered.size()){card.setVisibility(INVISIBLE);continue;}
+                card.setVisibility(VISIBLE);
+                Product p=filtered.get(index);
+                String key=p.id+"|"+choice(p.id)+"|"+liveCatalogue+"|"+saved.contains(p.id);
+                if(card.getTag()!=p||!key.equals(((View)card.getChildAt(1)).getTag())){
+                    bindCard(card,p,height);
+                    card.setTag(p);card.getChildAt(1).setTag(key);
+                }
+            }
+            return line;
         }
     }
+
     private static final class LineIcon extends View{
         final String type;final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
         LineIcon(Context c,String type,int color){super(c);this.type=type;pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.8f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);}

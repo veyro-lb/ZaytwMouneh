@@ -55,6 +55,8 @@ try:
         shell('input','tap',200+side*110,button_y)
         return button_y
     button_y=left_button('+  Add to cart')
+    print('Tap height',button_y)
+    snap('first-add')
     find('View basket  (1)   ·   $12.00',False)
     left_button('+',1)
     find('View basket  (2)   ·   $24.00',False)

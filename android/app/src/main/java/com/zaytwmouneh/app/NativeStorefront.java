@@ -101,7 +101,7 @@ final class NativeStorefront extends LinearLayout {
         catalogueWorker.execute(()->{
             try{
                 Map<String,JSONObject> rows=NativeCatalogueSync.refresh(getContext());
-                post(()->{if(!isAttachedToWindow())return;applyLiveCatalogue(rows);syncingCatalogue=false;liveCatalogue=true;View retry=findViewWithTag("retry");if(retry!=null)retry.setVisibility(GONE);lastCatalogueRefresh=System.currentTimeMillis();if(tab.equals("shop")||tab.equals("search")){int pos=list==null?0:list.getFirstVisiblePosition();refreshCategoryChips();applyFilter();if(list!=null)list.setSelection(pos);}else if(isHome()&&getVisibility()==View.VISIBLE){int y=main.getChildCount()>0&&main.getChildAt(0) instanceof ScrollView?main.getChildAt(0).getScrollY():0;render();if(main.getChildCount()>0){View target=main.getChildAt(0);target.post(()->target.scrollTo(0,y));}}});
+                post(()->{syncingCatalogue=false;if(!isAttachedToWindow())return;applyLiveCatalogue(rows);liveCatalogue=true;View retry=findViewWithTag("retry");if(retry!=null)retry.setVisibility(GONE);lastCatalogueRefresh=System.currentTimeMillis();if(tab.equals("shop")||tab.equals("search")){int pos=list==null?0:list.getFirstVisiblePosition();refreshCategoryChips();applyFilter();if(list!=null)list.setSelection(pos);}else if(isHome()){int y=main.getChildCount()>0&&main.getChildAt(0) instanceof ScrollView?main.getChildAt(0).getScrollY():0;render();if(main.getChildCount()>0){View target=main.getChildAt(0);target.post(()->target.scrollTo(0,y));}}});
             }catch(Exception e){post(()->{syncingCatalogue=false;liveCatalogue=false;lastCatalogueRefresh=System.currentTimeMillis()-90000L;if(isHome()||list!=null){saveList();render();}});}
         });
     }

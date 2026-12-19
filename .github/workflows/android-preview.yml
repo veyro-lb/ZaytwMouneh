@@ -66,10 +66,16 @@ jobs:
         timeout-minutes: 10
         run: |
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          sudo chmod 666 /dev/kvm
-          sdkmanager "emulator" "system-images;android-31;default;x86_64" >/dev/null
-          echo no | avdmanager create avd -n shop -k "system-images;android-31;default;x86_64"
-          emulator -avd shop -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/shop.log 2>&1 &
+          sudo chown "$(id -un)" /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpulse0 libxkbcommon-x11-0 libxcb-cursor0 libnss3 libxcomposite1 libasound2t64
+          adb start-server
+          sdkmanager "emulator" "system-images;android-34;google_apis;x86_64" >/dev/null
+          echo no | avdmanager create avd -d pixel_5 -n shop -k "system-images;android-34;google_apis;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd shop -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 &
+          pid=$!
+          sleep 6
+          kill -0 "$pid"
           trap 'adb emu kill || true' EXIT
           timeout 180 adb wait-for-device
           for i in {1..90}; do

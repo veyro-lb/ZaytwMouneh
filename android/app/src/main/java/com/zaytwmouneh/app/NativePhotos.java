@@ -11,9 +11,28 @@ import java.util.concurrent.*;
 
 final class NativePhotos {
     private final JSONObject map;
+    private final File folder;
+    private File previewFile(String address)throws Exception{
+        byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest(address.getBytes("UTF-8"));
+        return new File(folder,android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP|android.util.Base64.URL_SAFE)+".webp");
+    }
+    private synchronized void remember(File dest,Bitmap image){
+        if(!folder.isDirectory()&&!folder.mkdirs())return;
+        File tmp=new File(folder,"writing.tmp");
+        try{
+            try(FileOutputStream out=new FileOutputStream(tmp)){
+                if(!image.compress(Bitmap.CompressFormat.WEBP,88,out))return;
+            }
+            if(!tmp.renameTo(dest))return;
+            File[] entries=folder.listFiles();if(entries==null)return;
+            java.util.Arrays.sort(entries,java.util.Comparator.comparingLong(File::lastModified).reversed());
+            long total=0;
+            for(File file:entries)if((total+=file.length())>24L*1024*1024)file.delete();
+        }catch(IOException ignored){}finally{tmp.delete();}
+    }
     private final ThreadPoolExecutor tasks=new ThreadPoolExecutor(2,2,0,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(32),new ThreadPoolExecutor.DiscardOldestPolicy());
     private final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>(22*1024*1024){protected int sizeOf(String k,Bitmap b){return b.getByteCount();}};
-    NativePhotos(Context context){JSONObject m=new JSONObject();try(InputStream in=context.getAssets().open("native/photo-map.json")){m=new JSONObject(NativeCatalogueSync.read(in));}catch(Exception ignored){}map=m;}
+    NativePhotos(Context context){folder=new File(context.getCacheDir(),"public-product-previews");JSONObject m=new JSONObject();try(InputStream in=context.getAssets().open("native/photo-map.json")){m=new JSONObject(NativeCatalogueSync.read(in));}catch(Exception ignored){}map=m;}
     void close(){tasks.shutdownNow();cache.evictAll();}
     static String safe(String raw){
         if(raw==null||raw.isEmpty())return "";
@@ -34,7 +53,21 @@ final class NativePhotos {
         if(bundled!=null)view.setImageBitmap(bundled);else view.setImageResource(android.R.drawable.ic_menu_gallery);
         if(url.isEmpty()||(!detail&&bundled!=null&&override.isEmpty()))return;
         Bitmap cached=cache.get(key);if(cached!=null){view.setImageBitmap(cached);return;}
-        final String address=url;tasks.execute(()->{try{Bitmap b=download(address,target);if(b!=null){cache.put(key,b);view.post(()->{if(key.equals(view.getTag()))view.setImageBitmap(b);});}}catch(Exception ignored){}});
+        final String address=url;
+        tasks.execute(()->{
+            try{
+                File file=detail?null:previewFile(address);
+                Bitmap result=null;
+                if(file!=null&&file.isFile()&&System.currentTimeMillis()-file.lastModified()<86400000L)
+                    result=BitmapFactory.decodeFile(file.getPath());
+                boolean fresh=result==null;
+                if(fresh)result=download(address,target);
+                if(result==null)return;
+                Bitmap ready=result;cache.put(key,ready);
+                view.post(()->{if(key.equals(view.getTag()))view.setImageBitmap(ready);});
+                if(fresh&&file!=null)remember(file,ready);
+            }catch(Exception ignored){}
+        });
     }
     private Bitmap download(String address,int target)throws Exception{
         HttpsURLConnection c=(HttpsURLConnection)new URL(address).openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(8000);

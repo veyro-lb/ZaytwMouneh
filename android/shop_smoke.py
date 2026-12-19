@@ -25,7 +25,7 @@ def start(w,h):
     shell('wm','size',f'{w}x{h}')
     shell('wm','density','320')
     shell('am','start','-W','-n',pkg+'/com.zaytwmouneh.app.NativeShopActivity')
-    time.sleep(5)
+    time.sleep(9)
 try:
     start(780,1688)
     snap('home')
@@ -34,6 +34,7 @@ try:
     find('Search')
     shell('input','text','zaatar')
     snap('search')
+    shell('input','keyevent','111')
     find('EN')
     find('العربية')
     find('الرئيسية')

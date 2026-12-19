@@ -19,3 +19,23 @@ assert(JSON.parse(read("android/app/src/main/assets/native/recipes.json")).lengt
 assert(Object.keys(JSON.parse(read("android/app/src/main/assets/native/photo-map.json"))).length>=200);
 for(const lang of ["en","ar","fr"])for(const doc of ["terms","privacy","account-deletion"])assert(read("android/app/src/main/assets/native/docs/"+doc+"-"+lang+".txt").length>500);
 console.log("PASS: live catalogue and variants, saved native basket, country restrictions, source-based recipes and legal content");
+
+const d=read(dir+"NativeDesign.java");
+assert(ui.includes("productRail")&&ui.includes("sortProducts")&&ui.includes("refreshCategoryChips"));
+assert(ui.includes("new android.app.Dialog")&&ui.includes("NativeDesign.CartButton"));
+assert(activity.includes("NativeDesign.CartButton")&&activity.includes("renderDocumentBlocks")&&activity.includes("editorialHeader"));
+assert(activity.includes("renderBasket(new LinkedHashMap<>(catalogue),false)"));
+assert(d.includes("/system/fonts/")&&d.includes("RippleDrawable")&&d.includes("CartButton"));
+const story=JSON.parse(read("android/app/src/main/assets/native/story.json"));
+for(const lang of ["en","ar","fr"]){
+ assert(story[lang].title.length>8&&story[lang].paragraphs.length>=4);
+ for(const slug of ["terms","privacy","account-deletion"]){
+  const blocks=JSON.parse(read("android/app/src/main/assets/native/docs/"+slug+"-"+lang+".json"));
+  assert(blocks.some(x=>x.kind==="title")&&blocks.every(x=>typeof x.text==="string"&&x.text.trim().length>0));
+  assert(blocks.map(x=>x.text).join(" ").length>500);
+ }
+}
+for(const img of ["hero.webp","story-shop.webp","story-shelves.webp","story-olives.webp","gift-hero.webp","recipe-hero.webp"]){
+ assert(fs.existsSync(path.join(root,"android/app/src/main/assets/native/"+img)),img);
+}
+console.log("PASS: shared native brand controls, image-led story, semantic legal pages, categories, sorting and offline-safe cart");

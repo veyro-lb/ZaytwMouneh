@@ -37,7 +37,9 @@ public final class NativeShopActivity extends Activity {
     private int webEntryIndex;
     private boolean memberSync, memberPageFinished;
     private int memberGeneration, guestObservations;
-    private long memberDeadline;
+    private long memberDeadline, authWatchDeadline;
+    private int authWatchGeneration;
+    private boolean authWatch;
     private ProgressBar progress;
     private TextView title, back, share, menu;
     private Button retry;
@@ -140,12 +142,14 @@ public final class NativeShopActivity extends Activity {
     }
     private String localized(String path){return HOME.substring(0,HOME.length()-1)+(language.equals("en")?"":"/"+language)+path;}
 
-    private void showNative(){
+    private void showNative(){showNative(true);}
+    private void showNative(boolean refreshMember){
+        authWatch=false;++authWatchGeneration;
         nativeVisible=true; ++navigationGeneration;
         hideFailure(); toolbar.setVisibility(View.GONE); progress.setVisibility(View.GONE);
         if(web!=null){web.setVisibility(View.GONE);web.onPause();}
         storefront.setLanguage(language);storefront.setVisibility(View.VISIBLE);storefront.bringToFront();
-        if(storefront.isMemberTab()){storefront.clearMember();requestMember();}
+        if(refreshMember&&storefront.isMemberTab()){storefront.clearMember();requestMember();}
     }
     private void hideNative(){
         cancelMemberSync();
@@ -217,17 +221,38 @@ public final class NativeShopActivity extends Activity {
         });}catch(RuntimeException e){finishMember("unavailable",null);}
     }
     private void startStore(String destination) {
+        final boolean watch=nativeVisible&&storefront!=null&&storefront.isMemberTab()&&memberRoute(destination)&&Uri.parse(destination).getQueryParameter("auth")!=null;
+        authWatch=watch;final int authGeneration=++authWatchGeneration;
+        authWatchDeadline=SystemClock.elapsedRealtime()+180000L;
         try {
             hideNative(); if (web == null) {createWebView();webEntryIndex=0;}
             retryUrl = trusted(Uri.parse(destination)) ? destination : HOME;
             beginNavigation(retryUrl);
             web.loadUrl(retryUrl);
+            if(watch)root.postDelayed(()->pollAuthReturn(authGeneration),1000);
         } catch(RuntimeException unavailable) {
             destroyWeb();
             recordDiagnostic("STARTUP");
             showFailure(tr("Unable to start the shop","تعذّر فتح المتجر","Impossible d’ouvrir la boutique"),
                 tr("Try again. If this continues, check that Android System WebView is up to date.","حاول مجدداً. إذا استمرت المشكلة، تأكد من تحديث Android System WebView.","Réessayez. Si le problème persiste, vérifiez Android System WebView."));
         }
+    }
+    private void pollAuthReturn(int generation){
+        if(!authWatch||generation!=authWatchGeneration||nativeVisible||isFinishing()||isDestroyed())return;
+        if(SystemClock.elapsedRealtime()>authWatchDeadline){authWatch=false;return;}
+        if(paused||web==null||!memberRoute(web.getUrl())){root.postDelayed(()->pollAuthReturn(generation),1000);return;}
+        WebView view=web;
+        try{view.evaluateJavascript(MEMBER_PROJECTION,raw->{
+            if(!authWatch||generation!=authWatchGeneration||nativeVisible||view!=web||!memberRoute(view.getUrl()))return;
+            try{
+                Object decoded=new JSONTokener(raw==null?"null":raw).nextValue();
+                JSONObject data=decoded instanceof String?new JSONObject((String)decoded):null;
+                if(data!=null&&"ready".equals(data.optString("status"))&&!paused){
+                    authWatch=false;showNative(false);storefront.setMember("ready",data);return;
+                }
+            }catch(Exception ignored){}
+            root.postDelayed(()->pollAuthReturn(generation),900);
+        });}catch(RuntimeException e){authWatch=false;}
     }
     private void beginNavigation(String url) {
         ++navigationGeneration; failedGeneration = -1; pageCommitted = false;
@@ -430,7 +455,7 @@ public final class NativeShopActivity extends Activity {
                 case 2: confirmNavigation(retryUrl); return true;
                 case 3: languagePicker(); return true;
                 case 4: openExternal(Uri.parse(HOME));return true;
-                case 5: new AlertDialog.Builder(this).setTitle("Zayt w Mouneh").setMessage(tr("Android preview 1.3.0. Email login, shopping and file upload require device testing. Google sign-in and push are not yet integrated.","نسخة أندرويد التجريبية 1.3.0. يحتاج تسجيل الدخول والتسوّق ورفع الملفات إلى الاختبار. لم يتم دمج Google والإشعارات بعد.","Aperçu Android 1.3.0. Connexion e-mail, achats et fichiers à tester. Google et notifications non intégrés.")+"\n\n"+tr("Last diagnostic","آخر تشخيص","Dernier diagnostic")+": "+lastDiagnostic).setPositiveButton("OK",null).show();return true;
+                case 5: new AlertDialog.Builder(this).setTitle("Zayt w Mouneh").setMessage(tr("Android preview 1.3.1. Email login, shopping and file upload require device testing. Google sign-in and push are not yet integrated.","نسخة أندرويد التجريبية 1.3.1. يحتاج تسجيل الدخول والتسوّق ورفع الملفات إلى الاختبار. لم يتم دمج Google والإشعارات بعد.","Aperçu Android 1.3.1. Connexion e-mail, achats et fichiers à tester. Google et notifications non intégrés.")+"\n\n"+tr("Last diagnostic","آخر تشخيص","Dernier diagnostic")+": "+lastDiagnostic).setPositiveButton("OK",null).show();return true;
             }return false;
         });popup.show();
     }
@@ -499,6 +524,6 @@ public final class NativeShopActivity extends Activity {
     @Override protected void onDestroy(){
         if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
-        cancelMemberSync();if(storefront!=null)storefront.dispose();destroyWeb();super.onDestroy();
+        authWatch=false;++authWatchGeneration;cancelMemberSync();if(storefront!=null)storefront.dispose();destroyWeb();super.onDestroy();
     }
 }

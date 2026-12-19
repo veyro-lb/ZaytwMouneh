@@ -299,7 +299,7 @@ final class NativeStorefront extends LinearLayout {
     private void applyFilter(){
         if(adapter==null)return;String[] terms=normalize(query).split(" ");filtered.clear();
         for(Product p:products){if(!selectedCategory.isEmpty()&&!selectedCategory.equals(p.category))continue;String hay=p.search+" "+normalize(categoryName(p.category));boolean match=true;for(String term:terms)if(!hay.contains(term)){match=false;break;}if(match)filtered.add(p);}
-        filtered.sort((a,b)->{int c=Integer.compare(rank(a.category),rank(b.category));return c!=0?c:a.name(lang).compareToIgnoreCase(b.name(lang));});adapter.notifyDataSetChanged();resultLabel.setText(filtered.isEmpty()?t("No matches","لا توجد نتائج","Aucun résultat"):(filtered.size()+" "+t("products","منتج","produits")+(liveCatalogue?"":t(" · offline"," · دون اتصال"," · hors ligne"))));
+        filtered.sort((a,b)->{int c=Integer.compare(rank(a.category),rank(b.category));return c!=0?c:a.name(lang).compareToIgnoreCase(b.name(lang));});adapter.notifyDataSetChanged();resultLabel.setText(filtered.isEmpty()?t("No matches","لا توجد نتائج","Aucun résultat"):(filtered.size()+" "+t("products","منتج","produits")));
     }
     private LinearLayout productRow(Product p){
         LinearLayout l=row();pad(l,10,9,10,9);l.setBackground(shape(PAPER,14,0));ImageView picture=image("thumbs/"+p.id+".webp",ImageView.ScaleType.FIT_CENTER);l.addView(picture,new LayoutParams(dp(66),dp(66)));

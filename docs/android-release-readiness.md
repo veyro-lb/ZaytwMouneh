@@ -1,7 +1,7 @@
 # Zayt w Mouneh Android release preparation
 
 ## Architecture and scope
-The app uses a Trusted Web Activity (TWA) and the existing live website, not a second storefront or database. Android launch URL: https://zaytwmouneh.com/. PWA identity and existing /account launch URL are preserved. Proposed package: com.zaytwmouneh.app (confirm before first Play upload; package identity is permanent). Debug builds use .debug and are not production releases. API 36, min SDK 23. No new payment SDK, native tracking SDK, subscription or hosting.
+The app uses a Trusted Web Activity (TWA) and the existing live website, not a second storefront or database. Android launch URL: https://zaytwmouneh.com/. PWA identity and existing /account launch URL are preserved. Proposed package: com.zaytwmouneh.app (confirm before first Play upload; package identity is permanent). Debug builds use .debug and are not production releases. API 36, min SDK 24 (Android 7.0; required by the browser helper). No new payment SDK, native tracking SDK, subscription or hosting.
 
 ## Build and signing
 Run the Android preview GitHub Actions workflow or use Java 17, Gradle 8.13, Android SDK 36 and Pillow 11.3.0 locally:

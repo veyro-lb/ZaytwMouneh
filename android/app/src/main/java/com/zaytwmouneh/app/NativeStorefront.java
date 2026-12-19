@@ -181,12 +181,12 @@ final class NativeStorefront extends LinearLayout {
     void showProductPhoto(ImageView v,String id,JSONObject p,boolean detail){String asset="thumbs/"+id+".webp";
         Bitmap cached=images.get(asset);
         if(cached!=null||(p!=null&&(p.optBoolean("photoRemoved")))){
-            photos.show(v,id,p,cached,detail);return;
+            photos.show(v,id,p,cached,detail,lang);return;
         }
         Object ticket=new Object();v.setTag(ticket);v.setImageDrawable(null);
         previews.execute(()->{
             Bitmap local=productBitmap(id);
-            v.post(()->{if(v.getTag()==ticket&&!previews.isShutdown())photos.show(v,id,p,local,detail);});
+            v.post(()->{if(v.getTag()==ticket&&!previews.isShutdown())photos.show(v,id,p,local,detail,lang);});
         });}
     private Product product(String id){for(Product p:products)if(p.id.equals(id))return p;return null;}
     private void openProduct(Product p){saveList();host.openRoute("/product/"+p.id);}
@@ -412,6 +412,16 @@ final class NativeStorefront extends LinearLayout {
             retry.setTag("retry");controls.addView(retry);
         }
         applyFilter();if(lastIndex>0)list.setSelectionFromTop(lastIndex,lastTop);categoryButton.setText(selectedCategory.isEmpty()?t("All categories ↓","كل الفئات ↓","Toutes les catégories ↓"):categoryName(selectedCategory)+" ↓");
+        field.setOnEditorActionListener((input,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;
+            hideKeyboard();input.clearFocus();return true;
+        });
+        if(tab.equals("search")&&query.isEmpty())field.post(()->{
+            if(field.isAttachedToWindow()&&field.isShown()){
+                field.requestFocus();
+                ((InputMethodManager)getContext().getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
         field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){query=s.toString();lastIndex=0;lastTop=0;applyFilter();if(list!=null)list.setSelection(0);}public void afterTextChanged(Editable e){}});
         field.setOnEditorActionListener((v,action,event)->{hideKeyboard();return true;});
     }

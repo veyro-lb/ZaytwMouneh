@@ -45,12 +45,27 @@ final class NativePhotos {
             if("debsy.shop".equals(host)&&path.startsWith("/api/media/debsy/"))return raw;
         }catch(Exception ignored){}return "";
     }
-    void show(ImageView view,String id,JSONObject product,Bitmap bundled,boolean detail){
+    private final java.util.Map<String,Bitmap> labels=new java.util.HashMap<>();
+    private Bitmap missing(String language){
+        Bitmap existing=labels.get(language);if(existing!=null)return existing;
+        Bitmap label=Bitmap.createBitmap(480,480,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(label);canvas.drawColor(0xfff2f3e9);
+        Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
+        brush.setColor(0xffdfe7cf);canvas.drawCircle(240,192,80,brush);
+        brush.setColor(0xff355939);brush.setStrokeWidth(7);brush.setStyle(Paint.Style.STROKE);
+        Path leaf=new Path();leaf.moveTo(200,231);leaf.quadTo(196,155,281,150);
+        leaf.quadTo(282,233,200,231);leaf.close();canvas.drawPath(leaf,brush);
+        canvas.drawLine(195,237,254,178,brush);
+        brush.setStyle(Paint.Style.FILL);brush.setTextAlign(Paint.Align.CENTER);brush.setTextSize(30);
+        canvas.drawText("ar".equals(language)?"الصورة غير متوفرة":"fr".equals(language)?"Photo indisponible":"Photo unavailable",240,329,brush);
+        labels.put(language,label);return label;
+    }
+    void show(ImageView view,String id,JSONObject product,Bitmap bundled,boolean detail,String language){
         boolean removed=product!=null&&product.optBoolean("photoRemoved");JSONObject image=product==null?null:product.optJSONObject("image");String override=product==null?"":image!=null?image.optString("url"):product.optString("image","");
-        if(removed){view.setTag("");view.setImageResource(android.R.drawable.ic_menu_gallery);return;}
+        if(removed){view.setTag("");view.setImageBitmap(missing(language));return;}
         String url=safe(override);if(url.isEmpty())url=safe(map.optString(id));
         int target=detail?1080:512;String key=url+"#"+target;view.setTag(key);
-        if(bundled!=null)view.setImageBitmap(bundled);else view.setImageResource(android.R.drawable.ic_menu_gallery);
+        if(bundled!=null)view.setImageBitmap(bundled);else view.setImageBitmap(missing(language));
         if(url.isEmpty()||(!detail&&bundled!=null&&override.isEmpty()))return;
         Bitmap cached=cache.get(key);if(cached!=null){view.setImageBitmap(cached);return;}
         final String address=url;

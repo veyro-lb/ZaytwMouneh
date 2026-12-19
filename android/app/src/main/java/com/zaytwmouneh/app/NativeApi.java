@@ -88,6 +88,15 @@ final class NativeApi {
         }
         return session.getString("access_token");
     }
+    synchronized String enquire(JSONObject payload)throws Exception{
+        JSONObject result=request("/rest/v1/rpc/submit_wholesale_enquiry","POST",obj("p",payload),signed()?token():null);
+        String id=result.optString("result","");
+        if(result.isNull("result")||id.isEmpty()||id.equals("false"))throw new IOException("Missing receipt");
+        return id;
+    }
+    synchronized void google(String idToken,String nonce)throws Exception{
+        saveSession(request("/auth/v1/token?grant_type=id_token","POST",obj("provider","google","id_token",idToken,"nonce",nonce),null));
+    }
     synchronized void signIn(String email,String password)throws Exception{
         saveSession(request("/auth/v1/token?grant_type=password","POST",obj("email",email,"password",password),null));
     }

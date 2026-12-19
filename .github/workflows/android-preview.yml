@@ -23,8 +23,11 @@ jobs:
           gradle-version: '8.13'
       - name: Prepare existing brand artwork
         run: |
-          python3 -m pip install --user Pillow==11.3.0
-          python3 android/prepare_assets.py
+          python3 -m venv /tmp/zwm-icons
+          /tmp/zwm-icons/bin/pip install Pillow==11.3.0
+          /tmp/zwm-icons/bin/python android/prepare_assets.py
+      - name: Check PWA and account-deletion routes
+        run: node tests/android-pwa-regression.cjs
       - name: Install Android 36 SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Compile test APK and unsigned release bundle

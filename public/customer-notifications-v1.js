@@ -63,9 +63,9 @@ function renderPermissionInvites(){
   host.prepend(el);el.addEventListener("click",inviteAction);
  }
  const invite=$("#zwmNotificationInvitation");
- if(invite)invite.innerHTML=inviteMarkup(true);
+ if(invite){const markup=inviteMarkup(true);if(invite.dataset.rendered!==markup){invite.innerHTML=markup;invite.dataset.rendered=markup}}
  const bellInvite=$("#zwmBellInvitation");
- if(bellInvite){bellInvite.hidden=!user||deviceEnabled||(!deviceKnown&&notificationSupport());bellInvite.innerHTML=bellInvite.hidden?"":inviteMarkup(false)}
+ if(bellInvite){bellInvite.hidden=!user||deviceEnabled||(!deviceKnown&&notificationSupport());const markup=bellInvite.hidden?"":inviteMarkup(false);if(bellInvite.dataset.rendered!==markup){bellInvite.innerHTML=markup;bellInvite.dataset.rendered=markup}}
 }
 function inviteMarkup(allowLater){
  const supported=notificationSupport(),blocked=supported&&Notification.permission==="denied";
@@ -99,7 +99,7 @@ async function checkDevice(){
  if(!user)return;
  if(deviceCheck)return deviceCheck;
  const gen=authGeneration;
- const job=(async()=>{try{const device=notificationSupport()&&Notification.permission==="granted"?await registeredDevice():null;if(gen===authGeneration){deviceEnabled=!!device;deviceKnown=true}}catch{if(gen===authGeneration)deviceKnown=false}})();
+ const job=(async()=>{try{const device=notificationSupport()&&Notification.permission==="granted"?await registeredDevice():null;if(gen===authGeneration){deviceEnabled=!!device;deviceKnown=true;if(device&&device.locale!==lang())api("push_subscriptions?id=eq."+encodeURIComponent(device.id)+"&user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({locale:lang()})}).catch(()=>{})}}catch{if(gen===authGeneration)deviceKnown=false}})();
  deviceCheck=job;try{await job}finally{if(deviceCheck===job)deviceCheck=null;if(gen===authGeneration)renderPermissionInvites()}
 }
 function settleSignedOut(){
@@ -148,12 +148,19 @@ async function me(retry=true){
  return r.ok?r.json():null;
 }
 function b64(s){const p="=".repeat((4-s.length%4)%4),raw=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
-async function reg(){if(!("serviceWorker"in navigator))throw Error(tr("unsupported"));return navigator.serviceWorker.register("/admin-sw.js?v="+VERSION,{scope:"/",updateViaCache:"none"})}
+async function reg(){
+ if(!("serviceWorker"in navigator))throw Error(tr("unsupported"));
+ const existing=await navigator.serviceWorker.getRegistration("/");
+ return existing||navigator.serviceWorker.register("/admin-sw.js",{scope:"/",updateViaCache:"none"});
+}
+async function readyWorker(){
+ let timer;try{return await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Worker unavailable")),REQUEST_TIMEOUT_MS)})])}finally{clearTimeout(timer)}
+}
 async function currentSub(){try{return(await reg()).pushManager.getSubscription()}catch{return null}}
 async function registeredDevice(){
  const s=await currentSub();if(!s)return null;
  if(!user)return null;
- const d=await api("push_subscriptions?select=id,endpoint,enabled,revoked_at,last_success_at&user_id=eq."+encodeURIComponent(user.id)+"&audience=eq.customer&endpoint=eq."+encodeURIComponent(s.endpoint)+"&enabled=eq.true&revoked_at=is.null&limit=1");
+ const d=await api("push_subscriptions?select=id,endpoint,enabled,revoked_at,last_success_at,locale&user_id=eq."+encodeURIComponent(user.id)+"&audience=eq.customer&endpoint=eq."+encodeURIComponent(s.endpoint)+"&enabled=eq.true&revoked_at=is.null&limit=1");
  return d?.[0]||null;
 }
 async function subscribe(){
@@ -163,7 +170,7 @@ async function subscribe(){
  if(Notification.permission==="denied")throw Error(tr("blocked"));
  if(Notification.permission!=="granted"&&await Notification.requestPermission()!=="granted")throw Error(tr("blocked"));
  if(!valid())throw Error("Session changed");
- const registration=await reg();await navigator.serviceWorker.ready;
+ await reg();const registration=await readyWorker();
  if(!valid())throw Error("Session changed");
  let sub=await registration.pushManager.getSubscription();
  let key=await api("rpc/zwm_push_public_key",{method:"POST",body:"{}"});
@@ -314,7 +321,7 @@ async function testProduction(root){
 }
 async function renderCard(root){
  const badge=$("[data-state]",root),enable=$("[data-enable]",root),test=$("[data-test]",root),help=$("[data-help]",root);
- const unsupported=!window.Notification||!("PushManager"in window)||!("serviceWorker"in navigator);
+ const unsupported=!notificationSupport();
  const denied=!unsupported&&Notification.permission==="denied";
  const generation=authGeneration;
  const device=unsupported||denied?null:await registeredDevice().catch(()=>null);
@@ -325,7 +332,7 @@ async function renderCard(root){
  enable.hidden=unsupported||denied||!!device;
  test.disabled=!device;
  test.setAttribute("aria-disabled",String(!device));
- if(/iPhone|iPad/i.test(navigator.userAgent)&&!matchMedia("(display-mode: standalone)").matches&&!device)help.textContent=tr("ios");
+ if(isAppleMobile()&&!installed()&&!device)help.textContent=tr("ios");
  const prefs=await api("notification_preferences?select=*&user_id=eq."+encodeURIComponent(user.id));
  if(generation!==authGeneration||!root.isConnected)return;
  const prefMap=new Map((prefs||[]).map(x=>[x.category,x]));
@@ -356,8 +363,8 @@ async function boot(){
  };
  async function syncAuth(){
   const token=sess()?.access_token||"";
-  if(!token){if(user||authJob)settleSignedOut();return}
-  if(!cfg)await setup();if(!cfg)return;
+  if(!token){if(user||authJob)settleSignedOut();authJob=null;return}
+  if(!cfg)await setup();if(!cfg||!sess()?.access_token)return;
   if(user&&verifiedToken===token){refreshShell();return}
   if(authJob?.token===token)return authJob.promise;
   const generation=authGeneration,job={token,promise:null};
@@ -377,7 +384,7 @@ async function boot(){
  window.addEventListener("zwm:auth-expired",settleSignedOut);
  window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)syncAuth()});
  document.addEventListener("zwm:account-updated",()=>syncAuth());
- document.addEventListener("zwm:localechange",()=>{if(!user)return;const card=$("#zwmCustomerNotifications");card?.remove();const pop=$("#zwmCustomerNotificationPopover");if(pop){$("[data-notification-title]",pop).textContent=tr("notifications");$("[data-customer-mark-all]",pop).textContent=tr("markAll")}refreshShell();refreshBell(true)});
+ document.addEventListener("zwm:localechange",()=>{if(!user)return;const card=$("#zwmCustomerNotifications");card?.remove();const pop=$("#zwmCustomerNotificationPopover");if(pop){$("[data-notification-title]",pop).textContent=tr("notifications");$("[data-customer-mark-all]",pop).textContent=tr("markAll")}refreshShell();refreshBell(true);checkDevice()});
  window.addEventListener("focus",()=>{syncAuth();if(!user)return;refreshBell();checkDevice();const card=$("#zwmCustomerNotifications");if(card)renderCard(card).catch(()=>{})});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncAuth();refreshBell()}});
  setInterval(()=>{if(!document.hidden){syncAuth();refreshBell()}},BELL_BACKGROUND_REFRESH_MS);

@@ -29,8 +29,8 @@ jobs:
       - name: Check PWA and account-deletion routes
         run: node tests/android-pwa-regression.cjs
       - uses: android-actions/setup-android@v3
-      - name: Install Android 36 SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Compile test APK and unsigned release bundle
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease

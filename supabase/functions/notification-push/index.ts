@@ -85,6 +85,45 @@ const copy:any={
 function content(n:any){
   const l=["en","ar","fr"].includes(n.locale)?n.locale:"en";
   const c=copy[l],m=n.metadata||{};
+  // Customer copy only. Keep owner messages, routing, deduplication and dispatch unchanged.
+  if(n.audience==="customer"){
+    const messages:Record<string,Record<string,[string,string]>>={
+      en:{
+        received:["Thank you for your order","We’ve received your order. We’ll keep you updated."],
+        confirmed:["Your order is confirmed","Thank you for choosing Zayt w Mouneh."],
+        preparing:["We’re preparing your order","Your pantry favourites are being prepared with care."],
+        out_for_delivery:["Your order is on its way","Open your account to follow the latest delivery update."],
+        delivered:["Enjoy your mouneh!","Your order has been delivered. Thank you for shopping with us."],
+        cancelled:["Your order was cancelled","Open your account for details, or contact us for help."],
+        attention:["An update needs your attention","Please open your order for more details."],
+        test:["You’re all set","Notifications are working on this device."]
+      },
+      ar:{
+        received:["شكراً لطلبك","استلمنا طلبك وسنبقيك على اطلاع بالمستجدات."],
+        confirmed:["تم تأكيد طلبك","شكراً لاختيارك زيت ومونة."],
+        preparing:["نحضّر طلبك بعناية","نعمل على تجهيز منتجات المونة التي اخترتها."],
+        out_for_delivery:["طلبك في الطريق إليك","افتح حسابك لمتابعة آخر مستجدات التوصيل."],
+        delivered:["صحتين!","تم تسليم طلبك. شكراً لتسوّقك معنا."],
+        cancelled:["تم إلغاء طلبك","افتح حسابك للاطلاع على التفاصيل أو تواصل معنا للمساعدة."],
+        attention:["تحديث يحتاج إلى متابعتك","يرجى فتح طلبك للاطلاع على التفاصيل."],
+        test:["أصبحت جاهزاً لتلقي الإشعارات","الإشعارات تعمل على هذا الجهاز."]
+      },
+      fr:{
+        received:["Merci pour votre commande","Nous avons reçu votre commande et vous tiendrons informé."],
+        confirmed:["Votre commande est confirmée","Merci d’avoir choisi Zayt w Mouneh."],
+        preparing:["Nous préparons votre commande","Vos produits préférés sont préparés avec soin."],
+        out_for_delivery:["Votre commande est en route","Suivez les dernières informations de livraison dans votre compte."],
+        delivered:["Bonne dégustation !","Votre commande a été livrée. Merci de votre confiance."],
+        cancelled:["Votre commande a été annulée","Consultez votre compte ou contactez-nous pour obtenir de l’aide."],
+        attention:["Une mise à jour nécessite votre attention","Consultez votre commande pour plus de détails."],
+        test:["Tout est prêt","Les notifications fonctionnent sur cet appareil."]
+      }
+    };
+    const key=n.notification_type==="TEST_PUSH"?"test":n.notification_type==="ORDER_CREATED"?"received":n.notification_type==="ORDER_ITEM_ATTENTION"?"attention":n.notification_type==="ORDER_STATUS_CHANGED"?String(m.status||""):"";
+    const message=Object.prototype.hasOwnProperty.call(messages[l],key)?messages[l][key]:null;
+    if(message)return {title:message[0],body:message[1]};
+  }
+
   if(n.notification_type==="TEST_PUSH"){return {title:l==="ar"?"الإشعارات تعمل ✅":l==="fr"?"Les notifications fonctionnent ✅":"Notifications are working ✅",body:l==="ar"?"هذا إشعار تجريبي من زيت ومونة.":l==="fr"?"Ceci est une notification test de Zayt w Mouneh.":"This is a test notification from Zayt w Mouneh."};}
   const returnType=String(n.notification_type||"").startsWith("RETURN_");
   if(returnType){

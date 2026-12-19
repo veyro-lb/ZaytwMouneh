@@ -1026,7 +1026,13 @@
     localBusinessSchema();
     bindOrderMemory();
     bindRecipeButtons(document);
-    new MutationObserver(function(muts){if(muts.some(function(m){return m.attributeName==="lang"||m.attributeName==="dir"}))setTimeout(refreshLanguage,0)}).observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
+    // Coalesce locale mutations before rebuilding premium sections.
+    var languageRefreshTimer=null;
+    new MutationObserver(function(muts){
+      if(!muts.some(function(m){return m.attributeName==="lang"||m.attributeName==="dir"}))return;
+      if(languageRefreshTimer!==null)return;
+      languageRefreshTimer=setTimeout(function(){languageRefreshTimer=null;refreshLanguage()},0);
+    }).observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
   }
 
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);

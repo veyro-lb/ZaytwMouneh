@@ -15,7 +15,7 @@ function stylesAt(width){
  const result=flatten(d.window.document.styleSheets[0].cssRules);d.window.close();return result;
 }
 (async()=>{
-for(const width of [320,375,390,430,700,768,980,1280])for(const language of ['en','ar']){
+for(const width of [320,375,390,430,700,768,980,1280])for(const language of ['en','ar','fr']){
  const dom=new JSDOM('<html lang="'+language+'" dir="'+(language==='ar'?'rtl':'ltr')+'"><head><style></style></head><body data-page="account"><div id="accountShell"></div></body></html>',{url:'https://store.example/account#overview',runScripts:'outside-only'});
  const w=dom.window,d=w.document;
  const member={name:'Test Customer',balance:75,tier:'olive',annual_spend:75,phone:'0000000'};
@@ -29,9 +29,10 @@ for(const width of [320,375,390,430,700,768,980,1280])for(const language of ['en
   w.eval(fs.readFileSync('public/account.js','utf8'));
   const columns=w.getComputedStyle(d.querySelector('.account-layout')).gridTemplateColumns;
   if(baseline){if(width===390&&language==='en')console.log('Baseline at 390px:',columns);continue}
-  assert.equal(columns,width<=980?'minmax(0,1fr)':'280px minmax(0,1fr)',width+' '+language);
+  assert.equal(columns,width<=980?'minmax(0,1fr)':'240px minmax(0,1fr)',width+' '+language);
   if(width<=700){
-   assert.equal(w.getComputedStyle(d.querySelector('.account-tabs')).gridTemplateColumns,'minmax(0,1fr)');
+   assert.equal(w.getComputedStyle(d.querySelector('.account-tabs')).gridTemplateColumns,'repeat(2,minmax(0,1fr))','compact two-column mobile navigation');
+   for(const button of d.querySelectorAll('.account-tabs button'))assert(parseFloat(w.getComputedStyle(button).minHeight)>=44,'account navigation needs a 44px target');
    assert.equal(w.getComputedStyle(d.querySelector('.account-side')).position,'static');
    assert.equal(w.getComputedStyle(d.querySelector('.account-identity')).display,'flex');
    assert.equal(w.getComputedStyle(d.querySelector('.account-hero')).flexDirection,'column');

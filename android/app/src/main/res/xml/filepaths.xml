@@ -1,0 +1,4 @@
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="twa_splash" path="twa_splash/" />
+    <files-path name="twa_splash_files" path="twa_splash/" />
+</paths>

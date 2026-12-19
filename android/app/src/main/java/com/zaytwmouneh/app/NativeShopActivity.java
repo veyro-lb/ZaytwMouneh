@@ -12,6 +12,8 @@ import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -33,7 +35,10 @@ public final class NativeShopActivity extends Activity {
     private Button retry;
     private ValueCallback<Uri[]> fileCallback;
     private String language = "en", retryUrl = HOME;
-    private boolean errorVisible;
+    private boolean errorVisible, pageCommitted, paused;
+    private int navigationGeneration, failedGeneration = -1;
+    private long lastRendererRecovery = -1;
+    private String activeMainUrl = HOME, lastDiagnostic = "OK";
     private android.window.OnBackInvokedCallback backCallback;
 
     @Override public void onCreate(Bundle saved) {
@@ -123,14 +128,61 @@ public final class NativeShopActivity extends Activity {
     private void startStore(String destination) {
         try {
             if (web == null) createWebView();
-            hideFailure();
-            progress.setVisibility(View.VISIBLE);
             retryUrl = trusted(Uri.parse(destination)) ? destination : HOME;
+            beginNavigation(retryUrl);
             web.loadUrl(retryUrl);
         } catch(RuntimeException unavailable) {
             destroyWeb();
+            recordDiagnostic("STARTUP");
             showFailure(tr("Unable to start the shop","تعذّر فتح المتجر","Impossible d’ouvrir la boutique"),
                 tr("Try again. If this continues, check that Android System WebView is up to date.","حاول مجدداً. إذا استمرت المشكلة، تأكد من تحديث Android System WebView.","Réessayez. Si le problème persiste, vérifiez Android System WebView."));
+        }
+    }
+    private void beginNavigation(String url) {
+        ++navigationGeneration; failedGeneration = -1; pageCommitted = false;
+        activeMainUrl = url; retryUrl = url;
+        hideFailure(); progress.setProgress(0); progress.setVisibility(View.VISIBLE);
+    }
+    private boolean currentMain(WebView view, String url) {
+        return view == web && RecoveryPolicy.sameRequest(activeMainUrl, url);
+    }
+    private void recordDiagnostic(String code) {
+        lastDiagnostic = code;
+        // Codes only: no customer URLs, tokens, form contents or account information.
+        Log.w("ZwmPreview", code);
+    }
+    private void queueMainFailure(WebView view, String url, String code, boolean tls, boolean server) {
+        if (!currentMain(view, url) || pageCommitted || failedGeneration == navigationGeneration) return;
+        final int generation = navigationGeneration;
+        failedGeneration = generation;
+        recordDiagnostic(code);
+        root.postDelayed(() -> {
+            if (isFinishing() || isDestroyed() || view != web || generation != navigationGeneration || pageCommitted) return;
+            if (tls) showFailure(tr("Secure connection unavailable","الاتصال الآمن غير متاح","Connexion sécurisée indisponible"),
+                tr("The shop could not establish a secure connection. Please try again later.","تعذّر الاتصال بالمتجر بشكل آمن. حاول مجدداً لاحقاً.","Impossible d’établir une connexion sécurisée. Réessayez plus tard."));
+            else if (server) showFailure(tr("Shop temporarily unavailable","المتجر غير متاح مؤقتاً","Boutique temporairement indisponible"),
+                tr("The shop could not respond. Please try again shortly.","لم يتمكن المتجر من الاستجابة. حاول مجدداً بعد قليل.","La boutique n’a pas répondu. Réessayez dans un instant."));
+            else connectionFailure();
+        }, 450);
+    }
+    private void rendererFailure(WebView view, boolean crashed) {
+        if (view != web) return;
+        ++navigationGeneration;
+        final int generation = navigationGeneration;
+        final String destination = retryUrl;
+        if(fileCallback!=null){try{fileCallback.onReceiveValue(null);}catch(RuntimeException ignored){}fileCallback=null;}
+        destroyWeb();
+        recordDiagnostic(crashed ? "RENDER-CRASH" : "RENDER-STOPPED");
+        long now = SystemClock.elapsedRealtime();
+        final boolean auto = !paused && RecoveryPolicy.safePublicPage(destination) && RecoveryPolicy.canRecover(lastRendererRecovery, now);
+        showFailure(tr("The shop needs to reload","يحتاج المتجر إلى إعادة التحميل","La boutique doit se recharger"),
+            auto ? tr("Reopening the shop now…","نعيد فتح المتجر الآن…","Réouverture de la boutique…") : tr("The Android page process stopped. Try again or open the catalogue.","توقفت صفحة التطبيق. حاول مجدداً أو افتح الكتالوج.","Le processus de la page Android s’est arrêté. Réessayez ou ouvrez le catalogue."));
+        if (auto) {
+            lastRendererRecovery = now;
+            root.postDelayed(() -> {
+                if(!paused && !isFinishing() && !isDestroyed() && web == null && errorVisible && generation == navigationGeneration)
+                    startStore(RecoveryPolicy.isHome(destination) ? localized("/shop") : destination);
+            }, 650);
         }
     }
     @SuppressWarnings("SetJavaScriptEnabled")
@@ -144,6 +196,8 @@ public final class NativeShopActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setSupportMultipleWindows(false); s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setMediaPlaybackRequiresUserGesture(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setOffscreenPreRaster(false);
         s.setSupportZoom(true); s.setBuiltInZoomControls(true); s.setDisplayZoomControls(false);
         if(Build.VERSION.SDK_INT>=26)s.setSafeBrowsingEnabled(true);
         CookieManager.getInstance().setAcceptCookie(true);
@@ -151,6 +205,7 @@ public final class NativeShopActivity extends Activity {
         // No addJavascriptInterface, no token injection, no custom CA or SSL bypass.
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req){
+                if(v != web) return true;
                 if(!req.isForMainFrame())return false;
                 Uri u=req.getUrl();
                 if(trusted(u))return false;
@@ -159,33 +214,47 @@ public final class NativeShopActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap bitmap) {
+                if(v != web) return;
                 if(!trusted(Uri.parse(url))){v.stopLoading();if(isOAuth(Uri.parse(url)))oauthNotice();return;}
-                retryUrl=url; setLanguageFrom(Uri.parse(url)); progress.setVisibility(View.VISIBLE);
+                beginNavigation(url); setLanguageFrom(Uri.parse(url));
+            }
+            @Override public void doUpdateVisitedHistory(WebView v,String url,boolean reload){
+                if(v == web && trusted(Uri.parse(url)) && pageCommitted && !errorVisible) {
+                    activeMainUrl=url; retryUrl=url; setLanguageFrom(Uri.parse(url));
+                }
             }
             @Override public void onPageCommitVisible(WebView v,String url){
-                if(trusted(Uri.parse(url))&&!errorVisible) {hideFailure(); v.setVisibility(View.VISIBLE);}
+                if(currentMain(v,url) && trusted(Uri.parse(url)) && failedGeneration != navigationGeneration) {
+                    pageCommitted=true; hideFailure();
+                }
             }
             @Override public void onPageFinished(WebView v,String url){
-                progress.setVisibility(View.INVISIBLE);
-                flushCookies();
+                if(currentMain(v,url)) progress.setVisibility(View.INVISIBLE);
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError reason){
-                if(request.isForMainFrame())connectionFailure();
+                if(!request.isForMainFrame() || !currentMain(v,request.getUrl().toString())) return;
+                if(RecoveryPolicy.isAborted(reason.getDescription())) {
+                    progress.setVisibility(View.INVISIBLE); return;
+                }
+                int code=reason.getErrorCode();
+                queueMainFailure(v,request.getUrl().toString(),"WEB-"+Math.abs(code),code==ERROR_FAILED_SSL_HANDSHAKE,false);
             }
             @Override public void onReceivedHttpError(WebView v,WebResourceRequest request,WebResourceResponse response){
-                if(request.isForMainFrame()&&response.getStatusCode()>=500)connectionFailure();
+                int status=response.getStatusCode();
+                if(request.isForMainFrame()&&(status>=500||status==429))
+                    queueMainFailure(v,request.getUrl().toString(),"HTTP-"+status,false,true);
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError error){
                 handler.cancel();
-                showFailure(tr("Secure connection unavailable","الاتصال الآمن غير متاح","Connexion sécurisée indisponible"),
-                    tr("Please check your connection and try again.","تحقق من الاتصال وحاول مجدداً.","Vérifiez votre connexion et réessayez."));
+                // Block invalid certificate resources without covering an otherwise working page.
+                queueMainFailure(v,error.getUrl(),"TLS",true,false);
             }
             @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail detail){
-                destroyWeb(); connectionFailure(); return true;
+                rendererFailure(v, detail.didCrash()); return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
-            @Override public void onProgressChanged(WebView v,int value){if(!errorVisible){progress.setProgress(value);progress.setVisibility(value>=100?View.INVISIBLE:View.VISIBLE);}}
+            @Override public void onProgressChanged(WebView v,int value){if(v==web&&!errorVisible){progress.setProgress(value);progress.setVisibility(value>=100?View.INVISIBLE:View.VISIBLE);}}
             @Override public void onPermissionRequest(PermissionRequest req){req.deny();}
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params) {
                 if(!trusted(Uri.parse(view.getUrl()==null?"":view.getUrl()))) {callback.onReceiveValue(null);return true;}
@@ -247,7 +316,7 @@ public final class NativeShopActivity extends Activity {
                 case 2: confirmNavigation(retryUrl); return true;
                 case 3: languagePicker(); return true;
                 case 4: openExternal(Uri.parse(HOME));return true;
-                case 5: new AlertDialog.Builder(this).setTitle("Zayt w Mouneh").setMessage(tr("Android preview 1.1.0. Email login, shopping and file upload require device testing. Google sign-in and push are not yet integrated.","نسخة أندرويد التجريبية 1.1.0. يحتاج تسجيل الدخول والتسوّق ورفع الملفات إلى الاختبار. لم يتم دمج Google والإشعارات بعد.","Aperçu Android 1.1.0. Connexion e-mail, achats et fichiers à tester. Google et notifications non intégrés.")).setPositiveButton("OK",null).show();return true;
+                case 5: new AlertDialog.Builder(this).setTitle("Zayt w Mouneh").setMessage(tr("Android preview 1.1.1. Email login, shopping and file upload require device testing. Google sign-in and push are not yet integrated.","نسخة أندرويد التجريبية 1.1.1. يحتاج تسجيل الدخول والتسوّق ورفع الملفات إلى الاختبار. لم يتم دمج Google والإشعارات بعد.","Aperçu Android 1.1.1. Connexion e-mail, achats et fichiers à tester. Google et notifications non intégrés.")+"\n\n"+tr("Last diagnostic","آخر تشخيص","Dernier diagnostic")+": "+lastDiagnostic).setPositiveButton("OK",null).show();return true;
             }return false;
         });popup.show();
     }
@@ -276,7 +345,7 @@ public final class NativeShopActivity extends Activity {
         finish();
     }
     @Override public void onBackPressed(){navigateBack();}
-    private void connectionFailure(){showFailure(tr("Let’s reconnect","لنعِد الاتصال","Reconnectons-nous"),tr("Check your internet connection, then try again. Your basket may still be saved on this device.","تحقق من اتصال الإنترنت ثم حاول من جديد. قد تبقى سلتك محفوظة على هذا الجهاز.","Vérifiez votre connexion puis réessayez. Votre panier peut rester enregistré sur cet appareil."));}
+    private void connectionFailure(){showFailure(tr("Let’s reconnect","لنعِد الاتصال","Reconnectons-nous"),tr("The page could not load. Try again or return to the catalogue.","تعذّر تحميل الصفحة. حاول مجدداً أو عد إلى الكتالوج.","La page n’a pas pu se charger. Réessayez ou retournez au catalogue."));}
     private void showFailure(String heading,String copy){
         if(isFinishing())return;
         if(web!=null)web.setVisibility(View.INVISIBLE);
@@ -290,8 +359,9 @@ public final class NativeShopActivity extends Activity {
         TextView p=label(copy,15,MUTED,false);p.setGravity(Gravity.CENTER);p.setPadding(0,0,0,dp(16));failure.addView(p,new LinearLayout.LayoutParams(-1,-2));
         retry=new Button(this);retry.setAllCaps(false);retry.setText(tr("Try again","حاول مجدداً","Réessayer"));retry.setTextColor(Color.WHITE);retry.setBackgroundTintList(ColorStateList.valueOf(GREEN));retry.setMinHeight(dp(48));
         retry.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);startStore(retryUrl);});failure.addView(retry,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView home=action(tr("Return to shop","العودة إلى المتجر","Retour à la boutique"),tr("Return to shop","العودة إلى المتجر","Retour à la boutique"),()->startStore(localized("/")));
+        TextView home=action(tr("Open catalogue","فتح الكتالوج","Ouvrir le catalogue"),tr("Open catalogue","فتح الكتالوج","Ouvrir le catalogue"),()->startStore(localized("/shop")));
         home.setTextSize(14);failure.addView(home,new LinearLayout.LayoutParams(-1,dp(48)));
+        TextView diagnostic=label(tr("Support code","رمز الدعم","Code d’assistance")+": "+lastDiagnostic,12,MUTED,false);diagnostic.setGravity(Gravity.CENTER);failure.addView(diagnostic,new LinearLayout.LayoutParams(-1,-2));
         content.addView(failure,new FrameLayout.LayoutParams(-1,-1));
     }
     private void hideFailure(){errorVisible=false;if(failure!=null){content.removeView(failure);failure=null;}if(web!=null)web.setVisibility(View.VISIBLE);}
@@ -307,8 +377,8 @@ public final class NativeShopActivity extends Activity {
         }
     }
     private void flushCookies(){if(web!=null)try{CookieManager.getInstance().flush();}catch(RuntimeException ignored){/* WebView unavailable */}}
-    @Override protected void onPause(){super.onPause();if(web!=null)web.onPause();flushCookies();}
-    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
+    @Override protected void onPause(){paused=true;super.onPause();if(web!=null)web.onPause();flushCookies();}
+    @Override protected void onResume(){super.onResume();paused=false;if(web!=null)web.onResume();}
     @Override protected void onDestroy(){
         if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}

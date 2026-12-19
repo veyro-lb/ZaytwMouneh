@@ -278,11 +278,11 @@ final class NativeStorefront extends LinearLayout {
         cover.addView(real,art);
         View shade=new View(getContext());
         GradientDrawable.Orientation direction=wide?(lang.equals("ar")?GradientDrawable.Orientation.RIGHT_LEFT:GradientDrawable.Orientation.LEFT_RIGHT):GradientDrawable.Orientation.BOTTOM_TOP;
-        shade.setBackground(new GradientDrawable(direction,wide?new int[]{NativeDesign.DEEP,NativeDesign.DEEP,0x10082d13,0}:new int[]{NativeDesign.DEEP,0xf5082d13,0x63082d13,0,0}));
+        shade.setBackground(new GradientDrawable(direction,wide?new int[]{NativeDesign.DEEP,NativeDesign.DEEP,0x10082d13,0}:new int[]{NativeDesign.DEEP,0xf9082d13,0x9f082d13,0x08082d13,0}));
         cover.addView(shade,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout hc=col();pad(hc,20,wide?24:143,20,19);hc.setGravity(Gravity.BOTTOM|Gravity.START);
-        TextView headline=text(t("Village-made mouneh, with love and care.","مونة بلدية محضّرة بكل عناية ومحبة","La mouneh du village, faite avec amour."),lang.equals("ar")?22:28,PAPER,true);headline.setLineSpacing(0,1.01f);
-        TextView sub=text(t("LEBANON   /   SINCE 2006","لبنان   /   منذ ٢٠٠٦","LIBAN   /   DEPUIS 2006"),11,GOLD,true);if(!lang.equals("ar"))sub.setLetterSpacing(.11f);hc.addView(sub);space(hc,7);hc.addView(headline);space(hc,12);
+        TextView headline=text(t("Village-made mouneh, with love and care.","مونة بلدية محضّرة بكل عناية ومحبة","La mouneh du village, faite avec amour."),lang.equals("ar")?22:28,PAPER,true);headline.setLineSpacing(0,1.01f);headline.setShadowLayer(dp(4),0,dp(1),0x99000000);
+        TextView sub=text(t("LEBANON   /   SINCE 2006","لبنان   /   منذ ٢٠٠٦","LIBAN   /   DEPUIS 2006"),11,GOLD,true);if(!lang.equals("ar"))sub.setLetterSpacing(.11f);sub.setBackground(shape(0xf5082d13,15,0));pad(sub,10,4,10,4);hc.addView(sub,new LayoutParams(-2,-2));space(hc,7);hc.addView(headline);space(hc,12);
         hc.addView(button(t("Shop now","تسوّق الآن","Acheter"),()->showCatalogue(""),GOLD,NativeDesign.DEEP),new LayoutParams(dp(144),dp(48)));
         cover.addView(hc,new FrameLayout.LayoutParams(wide?dp(getResources().getConfiguration().screenWidthDp*.46f):-1,-2,Gravity.START|Gravity.BOTTOM));
         cover.setMinimumHeight(dp(wide?230:320));cover.setElevation(dp(2));body.addView(cover,new LayoutParams(-1,-2));space(body,16);
@@ -354,10 +354,12 @@ final class NativeStorefront extends LinearLayout {
         boolean signed=memberStatus.equals("ready");
         if(points||signed){
             LinearLayout wallet=col();pad(wallet,16,17,16,17);wallet.setBackground(NativeDesign.wash(getContext(),GREEN,NativeDesign.DEEP,24));wallet.setElevation(dp(3));
-            wallet.addView(text(points?t("Your rewards balance","رصيد مكافآتك","Votre solde de récompenses"):t("Mouneh Points","نقاط المونة","Mouneh Points"),14,0xffdce5cd,true));space(wallet,9);
+            wallet.addView(text(points&&signed?t("Your rewards balance","رصيد مكافآتك","Votre solde de récompenses"):t("Mouneh Points","نقاط المونة","Mouneh Points"),14,0xffdce5cd,true));space(wallet,9);
             String balance=signed&&!memberData.isNull("balance")?memberData.optString("balance"):"—";
-            wallet.addView(text(balance,44,GOLD,true));space(wallet,5);
-            String subtitle=signed?t("Points available","نقاط متاحة","Points disponibles"):memberStatus.equals("loading")?t("Checking your account…","جارٍ التحقّق من حسابك…","Vérification de votre compte…"):t("Sign in to see your balance","سجّل الدخول لمعرفة رصيدك","Connectez-vous pour voir votre solde");
+            if(signed){wallet.addView(text(balance,44,GOLD,true));}
+            else{wallet.addView(text(t("Turn points into discounts","استبدل نقاطك بحسومات","Transformez vos points en réductions"),23,GOLD,true));}
+            space(wallet,7);
+            String subtitle=signed?t("Points available","نقاط متاحة","Points disponibles"):memberStatus.equals("loading")?t("Checking your account…","جارٍ التحقّق من حسابك…","Vérification de votre compte…"):t("Sign in to check your balance and redeem rewards.","سجّل الدخول لمعرفة رصيدك واستبدال نقاطك.","Connectez-vous pour consulter votre solde et utiliser vos points.");
             wallet.addView(text(subtitle,13,0xffe1e5c9,false));
             body.addView(wallet,new LayoutParams(-1,-2));space(body,13);
         }

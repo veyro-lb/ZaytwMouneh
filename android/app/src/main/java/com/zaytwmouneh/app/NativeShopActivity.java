@@ -294,7 +294,8 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private String[] editFields;
     private int[] editOptions;
     private void dropEdit(){editFields=null;editOptions=null;}
-    private void shoppingSteps(int active){
+    private void shoppingSteps(int active){shoppingSteps(body,active);}
+    private void shoppingSteps(LinearLayout parent,int active){
         if(getResources().getConfiguration().screenHeightDp<600)return;
         LinearLayout steps=row();
         String[] titles={t("Basket","السلة","Panier"),t("Delivery","التوصيل","Livraison"),t("Review","المراجعة","Résumé")};
@@ -306,7 +307,27 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             step.addView(line,new LinearLayout.LayoutParams(-1,dp(3)));
             LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.setMarginEnd(dp(4));steps.addView(step,cell);
         }
-        body.addView(steps);gap(body,16);
+        parent.addView(steps);gap(parent,16);
+    }
+    private void orderReview(String title,String summary,Runnable submit){
+        Dialog dialog=new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout panel=col();panel.setBackground(shape(PAPER,22,false));pad(panel,18,20,18,14);
+        panel.setLayoutDirection(language.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
+        shoppingSteps(panel,2);heading(panel,title);
+        ScrollView scroll=new ScrollView(this);
+        TextView copy=label(summary,15,INK,false);copy.setLineSpacing(dp(4),1);pad(copy,0,4,0,12);scroll.addView(copy);
+        panel.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
+        gap(panel,8);
+        panel.addView(goldButton(title,()->{dialog.dismiss();submit.run();}));
+        gap(panel,8);
+        panel.addView(button(t("Edit details","تعديل التفاصيل","Modifier les informations"),dialog::dismiss,false));
+        dialog.setContentView(panel);dialog.show();
+        Window w=dialog.getWindow();
+        if(w!=null){
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            w.setLayout(Math.min(dp(510),getResources().getDisplayMetrics().widthPixels-dp(26)),WindowManager.LayoutParams.WRAP_CONTENT);
+        }
     }
     private void checkoutForm(CheckoutData data){
         long sum=0;JSONArray lines=new JSONArray(),shippingLines=new JSONArray();
@@ -431,7 +452,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                 String payCode=payIds.get(payment.getSelectedItemPosition());payload=j("kind",isGift?"gift":"order","checkout_version",1,"request_id",id,"claim_token",claim,"customer_name",n,"customer_phone",ph,"customer_email",em,"area",val(area),"delivery",address,"notes",val(notes),"language",language,"payment_method",payCode,"terms_accepted",true,"terms_version",data.config.optString("terms_version","2026-10-04-native-commerce-v1"),"wallet_id",selectedWallet.optString("id"),"items",lines,"extra",extra,"session_id","");
                 msg=(isGift?t("Gift for ","هدية إلى ","Cadeau pour ")+to+" · "+tel+"\n":"")+quote.getText()+"\n"+val(area)+", "+val(street)+", "+val(building)+"\n"+payNames.get(payment.getSelectedItemPosition())+"\n"+t("This places a real order with the shop.","سيتم إرسال طلب حقيقي إلى المتجر.","Cette action passe une vraie commande.");
             }
-            JSONObject pending=j("id",id,"saveAddress",!foreign&&remember.isChecked(),"firstAddress",data.addresses.length()==0,"shipping",foreign,"payload",payload,"owner",api==null?"":api.userId());confirm(foreign?t("Send shipping request?","إرسال طلب الشحن؟","Envoyer la demande ?"):t("Place order?","تأكيد الطلب؟","Confirmer la commande ?"),msg,()->submitPending(pending,false));
+            JSONObject pending=j("id",id,"saveAddress",!foreign&&remember.isChecked(),"firstAddress",data.addresses.length()==0,"shipping",foreign,"payload",payload,"owner",api==null?"":api.userId());orderReview(foreign?t("Send shipping request?","إرسال طلب الشحن؟","Envoyer la demande ?"):t("Place order?","تأكيد الطلب؟","Confirmer la commande ?"),msg,()->submitPending(pending,false));
         });
     }
     private String claimToken(){byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);StringBuilder hex=new StringBuilder();for(byte b:bytes)hex.append(String.format(Locale.US,"%02x",b&255));return hex.toString();}

@@ -88,7 +88,18 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         fieldStyle.addState(new int[]{},shape(Color.WHITE,13,true));x.setBackground(fieldStyle);x.setHint("");pad(x,12,7,12,7);x.setMinHeight(dp(49));l.addView(x,new LinearLayout.LayoutParams(-1,-2));gap(l,12);return x;}
     private String val(EditText x){return x.getText().toString().trim();}
     private void hideKeyboard(){View f=getCurrentFocus();if(f!=null)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(f.getWindowToken(),0);}
-    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    private TextView feedback;
+    private void toast(String s){
+        if(root==null||disposed)return;
+        if(feedback!=null)root.removeView(feedback);
+        TextView notice=label(s,14,PAPER,true);feedback=notice;
+        notice.setGravity(Gravity.CENTER);notice.setBackground(shape(NativeDesign.DEEP,22,false));
+        notice.setElevation(dp(9));pad(notice,18,11,18,11);
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        lp.setMargins(dp(16),dp(66),dp(16),0);root.addView(notice,lp);
+        NativeDesign.appear(notice);notice.announceForAccessibility(s);
+        notice.postDelayed(()->{root.removeView(notice);if(feedback==notice)feedback=null;},2600);
+    }
     private void error(String s){new AlertDialog.Builder(this).setTitle(t("Please check","يرجى التحقق","Veuillez vérifier")).setMessage(s).setPositiveButton(android.R.string.ok,null).show();}
     private String problem(Exception e){return t("We couldn't complete that request. Check your connection and try again.","تعذّر إكمال الطلب. تحقق من الاتصال وحاول مجدداً.","Impossible de terminer la demande. Vérifiez votre connexion et réessayez.");}
     private void confirm(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton(android.R.string.cancel,null).setPositiveButton(t("Confirm","تأكيد","Confirmer"),(d,w)->action.run()).show();}
@@ -103,7 +114,29 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         pageScroll=new ScrollView(this);pageScroll.setFillViewport(true);pageScroll.setVerticalScrollBarEnabled(false);body=col();pad(body,15,14,15,22);pageScroll.addView(body,new ScrollView.LayoutParams(-1,-2));page.addView(pageScroll,new LinearLayout.LayoutParams(-1,0,1));
         footer=new LinearLayout(this){@Override protected void onMeasure(int w,int h){if(getChildCount()==0){setMeasuredDimension(MeasureSpec.getSize(w),0);return;}super.onMeasure(w,h);}};footer.setOrientation(LinearLayout.VERTICAL);pad(footer,15,10,15,10);footer.setBackgroundColor(PAPER);footer.setElevation(dp(3));page.addView(footer,new LinearLayout.LayoutParams(-1,-2));root.addView(page,new FrameLayout.LayoutParams(-1,-1));NativeDesign.appear(page);
     }
-    private void loading(String title){screen(title);gap(body,36);LinearLayout c=card(body);c.setGravity(Gravity.CENTER_HORIZONTAL);pad(c,18,24,18,24);ProgressBar p=new ProgressBar(this);p.setIndeterminateTintList(ColorStateList.valueOf(GREEN));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(38),dp(38));lp.gravity=Gravity.CENTER;c.addView(p,lp);gap(c,12);TextView msg=label(t("Loading…","جارٍ التحميل…","Chargement…"),16,INK,true);msg.setGravity(Gravity.CENTER);c.addView(msg);}
+    private void loading(String title){
+        screen(title);LinearLayout block=card(body);
+        TextView hint=label(t("Loading…","جارٍ التحميل…","Chargement…"),15,GREEN,true);
+        hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);block.addView(hint);
+        for(int i=0;i<3;i++){
+            gap(block,14);LinearLayout line=row();View square=new View(this);square.setBackground(shape(NativeDesign.SOFT,14,false));
+            line.addView(square,new LinearLayout.LayoutParams(dp(62),dp(62)));
+            LinearLayout copy=col();pad(copy,12,0,12,0);
+            for(int w:new int[]{-1,108}){
+                View strip=new View(this);strip.setBackground(shape(NativeDesign.SURFACE,7,false));
+                copy.addView(strip,new LinearLayout.LayoutParams(w<0?-1:dp(w),dp(14)));gap(copy,7);
+            }
+            line.addView(copy,new LinearLayout.LayoutParams(0,-2,1));block.addView(line);
+        }
+        if(Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled()){
+            android.animation.ObjectAnimator fade=android.animation.ObjectAnimator.ofFloat(block,"alpha",1f,.55f);
+            fade.setDuration(760);fade.setRepeatMode(android.animation.ValueAnimator.REVERSE);fade.setRepeatCount(9);
+            block.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){}
+                public void onViewDetachedFromWindow(View v){fade.cancel();}
+            });fade.start();
+        }
+    }
     private FrameLayout icon(String name,String description,Runnable action,int fill,int color){return NativeDesign.iconButton(this,name,description,action,fill,color);}
     private TextView goldButton(String value,Runnable action){TextView v=label(value,16,NativeDesign.DEEP,true);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(51));pad(v,12,10,12,10);NativeDesign.action(v,value,action,GOLD,26,0);return v;}
     private void infoRow(LinearLayout target,String title,String value,boolean strong){LinearLayout line=row();TextView name=label(title,strong?16:14,strong?INK:MUTED,strong);line.addView(name,new LinearLayout.LayoutParams(0,-2,1));TextView amount=label(value,strong?22:15,GREEN,true);amount.setGravity(Gravity.END);line.addView(amount,new LinearLayout.LayoutParams(-2,-2));target.addView(line,new LinearLayout.LayoutParams(-1,-2));}
@@ -246,7 +279,14 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         String category=storefront.categoryName(p.optString("category"));TextView tag=label(category,12,GREEN,true);pad(tag,10,4,10,4);tag.setBackground(shape(NativeDesign.SOFT,12,false));LinearLayout.LayoutParams tagP=new LinearLayout.LayoutParams(-2,-2);body.addView(tag,tagP);gap(body,6);
         body.addView(label(pn(p),25,INK,true));gap(body,7);
         JSONArray variants=arr(p,"variants");ArrayList<JSONObject> available=new ArrayList<>();for(int i=0;i<variants.length();i++){JSONObject v=variants.optJSONObject(i);if(v!=null&&!v.optString("id").isEmpty()&&cents(v)>0&&safeProduct(p))available.add(v);}
-        if(available.isEmpty()){note(body,t("Contact us for availability or a custom size.","تواصل معنا لمعرفة التوفر أو الأحجام الخاصة.","Contactez-nous pour la disponibilité ou un format spécifique."));addButton(body,t("Contact shop","اتصل بالمتجر","Contacter la boutique"),()->openRoute("/contact"),true);return;}
+        if(available.isEmpty()){
+            if("out_of_stock".equals(p.optString("availability"))||"coming_soon".equals(p.optString("availability"))){
+                android.content.SharedPreferences prefs=getSharedPreferences("shop_lists",MODE_PRIVATE);
+                CheckBox watch=toggle(body,t("Show me when it’s back in the app","أعلمني عند توفره داخل التطبيق","Me prévenir dans l’appli au retour en stock"));
+                watch.setChecked(prefs.getBoolean("watch:"+id,false));
+                watch.setOnCheckedChangeListener((b,on)->prefs.edit().putBoolean("watch:"+id,on).apply());
+            }
+            note(body,t("Contact us for availability or a custom size.","تواصل معنا لمعرفة التوفر أو الأحجام الخاصة.","Contactez-nous pour la disponibilité ou un format spécifique."));addButton(body,t("Contact shop","اتصل بالمتجر","Contacter la boutique"),()->openRoute("/contact"),true);return;}
         TextView amount=label(money(cents(available.get(0))),26,GREEN,true);body.addView(amount);TextView per=label("",14,MUTED,false);body.addView(per);gap(body,13);
         LinearLayout c=card(body);heading(c,t("Choose your size","اختر الحجم","Choisissez votre format"));RadioGroup group=new RadioGroup(this);group.setOrientation(RadioGroup.VERTICAL);final int[] selected={0},quantity={1};ArrayList<RadioButton> radios=new ArrayList<>();
         TextView add=goldButton("",()->{JSONObject v=available.get(selected[0]);Line l=new Line(id,v.optString("id"),quantity[0],cents(v));Line old=basket.get(l.key());if(old==null&&basket.size()>=100){error(t("Your basket is full.","السلة ممتلئة.","Votre panier est plein."));return;}if(old!=null){if(old.qty+quantity[0]>99){error(t("Maximum quantity is 99.","الكمية القصوى 99.","Quantité maximale : 99."));return;}l.qty=old.qty+l.qty;}basket.put(l.key(),l);saveBasket();toast(t("Added to your basket","تمت الإضافة إلى السلة","Ajouté au panier"));});
@@ -254,8 +294,53 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         Runnable update=()->{if(id.equals("extra-virgin-olive-oil"))storefront.showSizePhoto(big,id,p,available.get(selected[0]).optString("id"),true);long n=cents(available.get(selected[0]));amount.setText(money(n));per.setText(unitPrice(available.get(selected[0])));per.setVisibility(per.length()==0?View.GONE:View.VISIBLE);String text=t("Add to basket","أضف إلى السلة","Ajouter au panier")+" · "+money(n*quantity[0]);add.setText(text);add.setContentDescription(text);for(int i=0;i<radios.size();i++)radios.get(i).setBackground(NativeDesign.ripple(this,i==selected[0]?NativeDesign.SOFT:PAPER,12,i==selected[0]?GREEN:LINE));};
         for(int i=0;i<available.size();i++){JSONObject v=available.get(i);RadioButton b=new RadioButton(this);b.setId(i+100);b.setText(size(v)+"  ·  "+money(cents(v)));NativeDesign.style(b,true,language.equals("ar"));b.setTextColor(INK);b.setTextSize(15);b.setButtonTintList(ColorStateList.valueOf(GREEN));b.setMinHeight(dp(50));pad(b,10,5,10,5);RadioGroup.LayoutParams lp=new RadioGroup.LayoutParams(-1,-2);lp.bottomMargin=dp(7);group.addView(b,lp);radios.add(b);}c.addView(group);for(int k=0;k<available.size();k++)if(available.get(k).optString("id").equals(storefront.choice(id)))selected[0]=k;
         group.check(100+selected[0]);group.setOnCheckedChangeListener((g,idv)->{if(idv>=100&&idv<100+available.size()){selected[0]=idv-100;storefront.choose(id,available.get(selected[0]).optString("id"));update.run();}});
+        if("extra-virgin-olive-oil".equals(id)&&available.size()>1){
+            HorizontalScrollView gallery=new HorizontalScrollView(this);gallery.setHorizontalScrollBarEnabled(false);
+            LinearLayout shots=row();gallery.addView(shots);
+            for(int i=0;i<available.size();i++){
+                final int idx=i;
+                JSONObject variant=available.get(i);LinearLayout tile=col();pad(tile,5,3,5,3);
+                tile.setGravity(Gravity.CENTER_HORIZONTAL);
+                ImageView thumb=picture(id,62,variant.optString("id"));tile.addView(thumb,new LinearLayout.LayoutParams(dp(66),dp(62)));
+                tile.addView(label(size(variant),12,GREEN,true));
+                tile.setOnClickListener(v->group.check(100+idx));
+                shots.addView(tile);
+            }
+            visual.addView(gallery,1);
+            GestureDetector slides=new GestureDetector(this,new GestureDetector.SimpleOnGestureListener(){
+                public boolean onDown(MotionEvent e){return true;}
+                public boolean onSingleTapUp(MotionEvent e){big.performClick();return true;}
+                public boolean onFling(MotionEvent a,MotionEvent b,float x,float y){
+                    if(a==null||Math.abs(x)<Math.abs(y)||Math.abs(a.getX()-b.getX())<dp(40))return false;
+                    int count=available.size();
+                    group.check(100+(selected[0]+((x<0)!=language.equals("ar")?1:count-1))%count);return true;
+                }
+            });
+            big.setOnTouchListener((v,e)->slides.onTouchEvent(e));
+        }
         LinearLayout q=row();q.addView(label(t("Quantity","الكمية","Quantité"),16,INK,true),new LinearLayout.LayoutParams(0,-2,1));TextView counter=label("1",18,INK,true);counter.setGravity(Gravity.CENTER);LinearLayout stepper=row();stepper.setBackground(shape(NativeDesign.SURFACE,14,true));FrameLayout minus=icon("minus",t("Decrease quantity","تقليل الكمية","Diminuer la quantité"),()->{if(quantity[0]>1){quantity[0]--;counter.setText(""+quantity[0]);update.run();}},NativeDesign.SURFACE,GREEN);stepper.addView(minus,new LinearLayout.LayoutParams(dp(44),dp(46)));stepper.addView(counter,new LinearLayout.LayoutParams(dp(40),dp(46)));stepper.addView(icon("plus",t("Increase quantity","زيادة الكمية","Augmenter la quantité"),()->{if(quantity[0]<99){quantity[0]++;counter.setText(""+quantity[0]);update.run();}},NativeDesign.SURFACE,GREEN),new LinearLayout.LayoutParams(dp(44),dp(46)));q.addView(stepper);c.addView(q);
         String desc=localized(p,"description","");if(!desc.isEmpty()){LinearLayout about=card(body);heading(about,t("About this product","عن المنتج","À propos du produit"));note(about,desc);}
+        for(String key:new String[]{"ingredients","storage"}){
+            String copy=localized(p,key,"");
+            if(!copy.trim().isEmpty()){
+                LinearLayout info=card(body);
+                heading(info,key.equals("ingredients")?t("Ingredients","المكونات","Ingrédients"):t("Storage","طريقة الحفظ","Conservation"));
+                paragraphs(info,copy);
+            }
+        }
+        JSONArray recipes=recipeData();
+        for(int i=0;i<recipes.length();i++){
+            JSONObject recipe=recipes.optJSONObject(i);if(recipe==null)continue;
+            JSONArray ingredients=arr(recipe,"ingredients");boolean matches=false;
+            for(int k=0;k<ingredients.length();k++){
+                JSONArray entry=ingredients.optJSONArray(k);
+                if(entry!=null&&id.equals(entry.optString(2))){matches=true;break;}
+            }
+            if(matches){
+                LinearLayout inspiration=card(body);heading(inspiration,t("Cook with this","وصفة بهذا المنتج","Idée recette"));
+                addButton(inspiration,localized(recipe,"title",recipe.optString("id")),()->openRoute("/recipes/"+recipe.optString("id")),false);break;
+            }
+        }
         storefront.related(body,p);footer.addView(add,new LinearLayout.LayoutParams(-1,-2));gap(footer,6);footer.addView(viewBag,new LinearLayout.LayoutParams(-1,-2));update.run();
     }
     private void basketScreen(){
@@ -615,9 +700,53 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o==null)continue;LinearLayout c=card(body);heading(c,o.optString("reference"));note(c,o.optString("status")+" · "+money(Math.round(o.optDouble("total",0)*100)));addButton(c,t("Order details","تفاصيل الطلب","Détails de la commande"),()->orderDetail(o.optString("reference")),false);}
         addButton(body,t("Link last guest order","ربط آخر طلب زائر","Lier la dernière commande invité"),()->confirm(t("Link an order?","ربط طلب؟","Lier une commande ?"),t("Only link the last guest order if it belongs to you.","اربط آخر طلب زائر فقط إذا كان يخصّك.","Ne liez la dernière commande invité que si elle vous appartient."),()->{loading(t("Linking order","ربط الطلب","Association de commande"));work(()->{NativeApi a1=client();JSONObject r=a1.readSecure("last_receipt");if(r==null||r.optString("claim_token").length()<64)throw new IOException("No guest receipt");return a1.rpc("mouneh_api","claim",j("reference",r.optString("reference"),"claim_token",r.optString("claim_token")),true);},x->accountPage("/account#orders"),e->failed(t("My orders","طلباتي","Mes commandes"),e,()->accountPage("/account#orders")));}),false);
     }
+    private void repeatOrder(JSONArray items){
+        String title=t("Buy again","اشترِ مجدداً","Acheter à nouveau");
+        loading(title);
+        work(()->currentCatalogue(true),data->{
+            screen(title);
+            LinkedHashMap<String,Line> eligible=new LinkedHashMap<>();
+            int skipped=0;
+            for(int i=0;i<items.length();i++){
+                JSONObject item=items.optJSONObject(i);if(item==null){skipped++;continue;}
+                String id=item.optString("product_id",item.optString("productId","")),sku=item.optString("variant_id",item.optString("variantId",""));
+                JSONObject p=data.get(id),v=variant(p,sku);
+                int qty=item.optInt("qty",0);
+                if(v==null||qty<1||qty>99){skipped++;continue;}
+                Line line=new Line(id,sku,qty,cents(v));
+                Line current=basket.get(line.key()),prev=eligible.get(line.key());
+                if(prev!=null)line.qty+=prev.qty;
+                if(line.qty+(current==null?0:current.qty)>99||current!=null&&current.lastCents!=line.lastCents){skipped++;continue;}
+                eligible.put(line.key(),line);
+            }
+            HashSet<String> keys=new HashSet<>(basket.keySet());keys.addAll(eligible.keySet());
+            if(keys.size()>100||eligible.isEmpty()){
+                note(body,t("No matching items can be added. Check current sizes and availability.","تعذّر إضافة المنتجات. تحقق من الأحجام والتوفر.","Aucun article à ajouter. Vérifiez les formats disponibles."));
+                addButton(body,t("Shop","المتجر","Boutique"),()->openRoute("/shop"),true);return;
+            }
+            if(skipped>0)note(body,t("Unavailable or changed lines skipped: ","عدد المنتجات المستبعدة: ","Lignes non reprises : ")+skipped);
+            long total=0;
+            for(Line l:eligible.values()){
+                JSONObject p=data.get(l.product);
+                total+=l.lastCents*l.qty;
+                note(body,pn(p)+" · "+size(variant(p,l.variant))+" × "+l.qty+"    "+money(l.lastCents*l.qty));
+            }
+            footer.addView(goldButton(t("Add to basket","أضف إلى السلة","Ajouter au panier")+" · "+money(total),()->{
+                for(Line l:eligible.values()){
+                    Line old=basket.get(l.key());if(old!=null)l.qty+=old.qty;basket.put(l.key(),l);
+                }
+                saveBasket();openRoute("/basket");
+            }));
+        },e->failed(title,e,()->repeatOrder(items)));
+    }
     private void orderDetail(String ref){
         loading(t("Order details","تفاصيل الطلب","Détails de la commande"));work(()->client().rpc("zwm_checkout","detail",j("reference",ref),true),o->{
             screen(t("Order details","تفاصيل الطلب","Détails de la commande"));heading(body,ref);note(body,o.optString("status"));JSONArray items=arr(o,"items");for(int i=0;i<items.length();i++){JSONObject x=items.optJSONObject(i);if(x!=null)note(body,x.optString("name")+" · "+x.optString("size")+" × "+x.optInt("qty"));}heading(body,t("Total","الإجمالي","Total")+" "+money(Math.round(o.optDouble("total",0)*100)));
+            if(items.length()>0)addButton(body,t("Buy again","اشترِ مجدداً","Acheter à nouveau"),()->repeatOrder(items),true);
+            addButton(body,t("Ask about this order","استفسر عن الطلب","Question sur la commande"),()->{
+                String message=t("Hello, I have a question about order ","مرحباً، لدي سؤال عن الطلب ","Bonjour, j’ai une question sur la commande ")+ref;
+                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/96181581230?text="+Uri.encode(message))));}catch(Exception e){whatsappShop();}
+            },false);
             if(o.optBoolean("can_cancel"))addButton(body,t("Cancel order","إلغاء الطلب","Annuler la commande"),()->confirm(t("Cancel this order?","إلغاء هذا الطلب؟","Annuler cette commande ?"),ref,()->{loading(t("Cancelling order","إلغاء الطلب","Annulation"));work(()->client().rpc("zwm_checkout","cancel",j("reference",ref,"reason","Customer requested"),true),r->accountPage("/account#orders"),e->failed(t("Order details","تفاصيل الطلب","Détails de la commande"),e,()->orderDetail(ref)));}),false);
         },e->failed(t("Order details","تفاصيل الطلب","Détails de la commande"),e,()->orderDetail(ref)));
     }

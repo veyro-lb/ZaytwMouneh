@@ -405,7 +405,7 @@ final class NativeStorefront extends LinearLayout {
         categoryRail=new HorizontalScrollView(getContext());categoryRail.setFillViewport(false);categoryRail.setHorizontalScrollBarEnabled(false);if(!compact)controls.addView(categoryRail,new LayoutParams(-1,-2));refreshCategoryChips();space(controls,5);
         LinearLayout filters=row();categoryButton=button(t("All categories","كل الفئات","Toutes les catégories"),this::chooseCategory,PAPER,GREEN);categoryButton.setTextSize(12);pad(categoryButton,10,5,10,5);categoryButton.setMinHeight(dp(44));categoryButton.setBackground(NativeDesign.ripple(getContext(),PAPER,12,LINE));categoryButton.setMaxLines(1);categoryButton.setEllipsize(android.text.TextUtils.TruncateAt.END);filters.addView(categoryButton,new LayoutParams(0,dp(44),1));
         resultLabel=text("",12,MUTED,false);resultLabel.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);pad(resultLabel,8,0,0,0);filters.addView(resultLabel,new LayoutParams(0,dp(44),1));controls.addView(filters,new LayoutParams(-1,dp(45)));space(controls,5);
-        list=new GridView(getContext());list.setNumColumns(columns());list.setHorizontalSpacing(dp(10));list.setVerticalSpacing(dp(10));list.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);pad(list,14,0,14,15);list.setClipToPadding(false);list.setVerticalScrollBarEnabled(false);list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        list=new GridView(getContext());list.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);list.setNumColumns(columns());list.setHorizontalSpacing(dp(10));list.setVerticalSpacing(dp(10));list.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);pad(list,14,0,14,15);list.setClipToPadding(false);list.setVerticalScrollBarEnabled(false);list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         adapter=new ProductAdapter();list.setAdapter(adapter);list.setOnItemClickListener((a,v,pos,id)->{hideKeyboard();openProduct(filtered.get(pos));});main.addView(list,new LayoutParams(-1,0,1));
         if(!liveCatalogue){
             TextView retry=button(t("Refresh prices","تحديث الأسعار","Actualiser les prix"),()->{lastCatalogueRefresh=0;refreshCatalogue();},GOLD,GREEN);
@@ -567,7 +567,7 @@ final class NativeStorefront extends LinearLayout {
         ImageView picture=(ImageView)card.getChildAt(0);picture.setLayoutParams(new LayoutParams(-1,imageHeight));if(!p.id.equals("extra-virgin-olive-oil")||!liveCatalogue||!NativeShopActivity.safeProduct(p.live)||p.live.optJSONArray("variants")==null)showProductPhoto(picture,p.id,p.live,false);
         ((TextView)card.getChildAt(2)).setText(p.name(lang));((TextView)card.getChildAt(3)).setText(categoryName(p.category));LinearLayout actions=(LinearLayout)card.getChildAt(4);
         heart((TextView)actions.getChildAt(1),p);
-        card.setBackground(NativeDesign.ripple(getContext(),PAPER,17,LINE));card.setOnClickListener(v->{hideKeyboard();openProduct(p);});bindSize(card,p,(TextView)actions.getChildAt(0));
+        card.setBackground(NativeDesign.ripple(getContext(),PAPER,17,LINE));card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);card.setOnClickListener(v->{hideKeyboard();openProduct(p);});bindSize(card,p,(TextView)actions.getChildAt(0));
     }
     private final class ProductAdapter extends BaseAdapter{
         public int getCount(){return filtered.size();}public Object getItem(int p){return filtered.get(p);}public long getItemId(int p){return filtered.get(p).id.hashCode();}

@@ -33,13 +33,29 @@ try:
     snap('home')
     find('Shop')
     snap('shop')
-    find('+  Add to cart Extra Virgin Olive Oil')
-    find('Increase Extra Virgin Olive Oil')
-    find('2',False)
+    # Use the visible Add row to locate the left card even on GridView builds
+    # where the selected first child is absent from the accessibility dump.
+    find('+  Add to cart',False)
+    def left_button(symbol,side=0):
+        shell('uiautomator','dump','/sdcard/ui.xml')
+        tree=ET.fromstring(shell('cat','/sdcard/ui.xml'))
+        hits=[list(map(int,re.findall(r'\d+',n.get('bounds')))) for n in tree.iter('node') if n.get('text')==symbol]
+        if hits:
+            x,y,u,v=min(hits,key=lambda r:(r[1],r[0]))
+            if x<390 or not side:
+                shell('input','tap',(x+u)//2 if x<390 else 780-(x+u)//2,(y+v)//2)
+                return (y+v)//2
+        shell('input','tap',200+side*110,button_y)
+        return button_y
+    button_y=left_button('+  Add to cart')
+    find('View basket  (1)   ·   $12.00',False)
+    left_button('+',1)
+    find('View basket  (2)   ·   $24.00',False)
     snap('two-units')
-    find('Decrease Extra Virgin Olive Oil')
-    find('Decrease Extra Virgin Olive Oil')
-    find('+  Add to cart Extra Virgin Olive Oil',False)
+    left_button('−',-1)
+    find('View basket  (1)   ·   $12.00',False)
+    left_button('−',-1)
+    find('+  Add to cart',False)
     find('Search')
     time.sleep(1)
     shell('input','text','zaatar')

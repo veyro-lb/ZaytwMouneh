@@ -13,7 +13,7 @@ class NativeText(HTMLParser):
     def handle_starttag(self,tag,attrs):
         a=dict(attrs); classes=a.get("class","").split()
         if tag=="main": self.main=True
-        skip=(not self.main or (self.stack and self.stack[-1][1]) or tag in ("script","style","svg","form","button","select","nav","template") or "hidden" in a or any(c.startswith("only-") and c!="only-"+self.lang for c in classes) or (tag=="article" and a.get("lang") in ("en","ar","fr") and a.get("lang")!=self.lang))
+        skip=(not self.main or (self.stack and self.stack[-1][1]) or tag in ("script","style","svg","form","button","select","nav","template") or ("hidden" in a and not (tag=="article" and a.get("lang")==self.lang)) or any(c.startswith("only-") and c!="only-"+self.lang for c in classes) or (tag=="article" and a.get("lang") in ("en","ar","fr") and a.get("lang")!=self.lang))
         if tag not in ("br","img","input","hr","meta","link","source","area","wbr","embed","param","col"): self.stack.append((tag,skip))
         if not skip and tag in ("h1","h2","h3","h4","p","li","br","section","article","tr"): self.parts.append("\n")
     def handle_endtag(self,tag):

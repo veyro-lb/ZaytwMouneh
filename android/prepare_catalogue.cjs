@@ -18,8 +18,9 @@ const items=w.__items.map(p=>{
   const id=clean(p.id);
   if(!/^[a-z0-9][a-z0-9_-]{0,99}$/.test(id))throw Error("Invalid product ID");
   const photo=w.ZWM_PRODUCT_PHOTOS.sourceFor(id)?.url||"";
-  const asset=photo.split("?")[0].replace(/^\//,"");
-  if(asset && (!asset.startsWith("assets/")||asset.includes("..")||asset.includes(":")))throw Error("Unexpected artwork path");
+  const candidate=photo.split("?")[0].replace(/^\//,"");
+  // External supplier artwork is not downloaded. Product remains browsable with a neutral placeholder.
+  const asset=candidate.startsWith("assets/")&&!candidate.includes("..")&&!candidate.includes(":")?candidate:"";
   return {id,category:clean(p.category),en:clean(p.nameEn),ar:clean(p.nameAr),fr:clean(p.nameFr||w.__nativeProductFr(p.nameEn)||p.nameEn),aliases:[clean(p.original),...(p.searchAliases||[]).map(clean)].filter(Boolean),asset};
 });
 if(items.length<200||new Set(items.map(p=>p.id)).size!==items.length)throw Error("Catalogue incomplete or duplicate IDs");

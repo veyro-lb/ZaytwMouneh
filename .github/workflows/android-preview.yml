@@ -27,6 +27,7 @@ jobs:
           /tmp/zwm-icons/bin/pip install Pillow==11.3.0
           /tmp/zwm-icons/bin/python android/prepare_assets.py
           node android/prepare_catalogue.cjs
+          python3 android/prepare_native_content.py
           /tmp/zwm-icons/bin/python android/prepare_native_photos.py
       - name: Check PWA and account-deletion routes
         run: node tests/android-pwa-regression.cjs
@@ -47,7 +48,7 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: android-native-storefront-1.3.1
+          name: android-native-commerce-2.0.0
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab

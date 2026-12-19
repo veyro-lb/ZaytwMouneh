@@ -19,16 +19,18 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Lightweight Android-native browsing; purchasing stays on the verified existing store. */
+/** Native Android shop and account tabs, connected to the shared commerce service. */
 final class NativeStorefront extends LinearLayout {
     interface Host {
         void openRoute(String route);
         void chooseLanguage();
         void loadMember();
         void nativeSectionChanged();
+        int basketCount();
     }
     private static final int GREEN=0xff12452b, CREAM=0xfff8f5ed, PAPER=0xfffffdf7, INK=0xff24372a, MUTED=0xff647167, GOLD=0xffecc253, LINE=0xffe5e5da;
     private final Host host;
+    private final NativePhotos photos;
     private final ArrayList<Product> products=new ArrayList<>(), filtered=new ArrayList<>();
     private final ArrayList<String> categories=new ArrayList<>();
     private final JSONObject frenchCategories;
@@ -37,6 +39,7 @@ final class NativeStorefront extends LinearLayout {
     };
     private String lang, tab="home", selectedCategory="", query="";
     private LinearLayout main, header, nav;
+    private TextView basketBadge;
     private GridView list;
     private String memberStatus="loading";
     private JSONObject memberData=new JSONObject();
@@ -52,16 +55,17 @@ final class NativeStorefront extends LinearLayout {
         final String id, category, en, ar, fr, search;
         final String availability;
         final double[] price;
+        final JSONObject live;
         Product(JSONObject p) {
             id=p.optString("id"); category=p.optString("category"); en=p.optString("en");
             ar=p.optString("ar",en).replaceAll("[\\u202A-\\u202E\\u2066-\\u2069]",""); fr=p.optString("fr",en);
             search=normalize(en+" "+ar+" "+fr+" "+id+" "+category+" "+p.optJSONArray("aliases"));
-            availability=p.optString("availability","");price=NativeCatalogueSync.price(p.optJSONObject("live"));
+            availability=p.optString("availability","");live=p.optJSONObject("live");price=NativeCatalogueSync.price(live);
         }
         String name(String l){return l.equals("ar")&&!ar.isEmpty()?ar:l.equals("fr")&&!fr.isEmpty()?fr:en;}
     }
     NativeStorefront(Context context,Host controller,String language) {
-        super(context);host=controller;lang=language;
+        super(context);host=controller;lang=language;photos=new NativePhotos(context);
         setOrientation(VERTICAL);setBackgroundColor(CREAM);
         JSONObject data=new JSONObject(),fr=new JSONObject();
         try(InputStream in=context.getAssets().open("native/catalogue.json")) {
@@ -80,13 +84,13 @@ final class NativeStorefront extends LinearLayout {
         frenchCategories=fr;Collections.sort(categories);
         showHome();
     }
-    void dispose(){catalogueWorker.shutdownNow();images.evictAll();}
+    void dispose(){catalogueWorker.shutdownNow();images.evictAll();photos.close();}
     boolean isMemberTab(){return tab.equals("account")||tab.equals("points");}
     void showMember(boolean points){tab=points?"points":"account";memberStatus="loading";memberData=new JSONObject();render();host.loadMember();}
     void clearMember(){memberStatus="loading";memberData=new JSONObject();if(isMemberTab())render();}
     void setMember(String state,JSONObject data){memberStatus=state;memberData=data==null?new JSONObject():data;if(isMemberTab())render();}
     private void refreshMember(){memberStatus="loading";memberData=new JSONObject();render();host.loadMember();}
-    private void refreshCatalogue(){
+    void refreshCatalogue(){
         if(syncingCatalogue||System.currentTimeMillis()-lastCatalogueRefresh<120000L)return;
         syncingCatalogue=true;
         catalogueWorker.execute(()->{
@@ -138,6 +142,10 @@ final class NativeStorefront extends LinearLayout {
     private ImageView image(String file,ImageView.ScaleType scale){
         ImageView v=new ImageView(getContext());v.setScaleType(scale);v.setImageBitmap(bitmap(file));v.setBackground(shape(CREAM,12,0));v.setClipToOutline(true);v.setContentDescription(null);return v;
     }
+    String productName(String id){Product p=product(id);return p==null?id:p.name(lang);}
+    void updateBasketBadge(){if(basketBadge!=null){int count=host.basketCount();basketBadge.setText(count==0?"":String.valueOf(count));basketBadge.setVisibility(count==0?View.GONE:View.VISIBLE);}}
+    Bitmap productBitmap(String id){return bitmap("thumbs/"+id+".webp");}
+    void showProductPhoto(ImageView v,String id,JSONObject p,boolean detail){photos.show(v,id,p,productBitmap(id),detail);}
     private Product product(String id){for(Product p:products)if(p.id.equals(id))return p;return null;}
     private void openProduct(Product p){saveList();host.openRoute("/product/"+p.id);}
     private void saveList(){if(list!=null){lastIndex=list.getFirstVisiblePosition();View v=list.getChildAt(0);lastTop=v==null?0:v.getTop();}}
@@ -158,9 +166,9 @@ final class NativeStorefront extends LinearLayout {
         TextView brand=text(t("Zayt w Mouneh","زيت ومونة","Zayt w Mouneh"),16,GREEN,true);pad(brand,5,0,3,0);brand.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.setMaxLines(1);
         header.addView(brand,new LayoutParams(0,dp(44),1));
         TextView language=button(lang.toUpperCase(Locale.ROOT),host::chooseLanguage,CREAM,GREEN);header.addView(language,new LayoutParams(dp(41),dp(44)));
-        LinearLayout bag=row();bag.setGravity(Gravity.CENTER);bag.addView(new LineIcon(getContext(),"bag",GREEN),new LayoutParams(dp(24),dp(24)));
-        click(bag,t("Basket","السلة","Panier"),()->open("/checkout"),CREAM,14);
-        LayoutParams bagParams=new LayoutParams(dp(41),dp(44));bagParams.setMarginStart(dp(8));header.addView(bag,bagParams);
+        LinearLayout bag=row();bag.setGravity(Gravity.CENTER);bag.addView(new LineIcon(getContext(),"bag",GREEN),new LayoutParams(dp(19),dp(19)));basketBadge=text("",10,GREEN,true);bag.addView(basketBadge);updateBasketBadge();
+        click(bag,t("Basket","السلة","Panier"),()->open("/basket"),CREAM,14);
+        LayoutParams bagParams=new LayoutParams(dp(51),dp(44));bagParams.setMarginStart(dp(8));header.addView(bag,bagParams);
         addView(header,new LayoutParams(-1,dp(62)));
         main=col();main.setBackgroundColor(CREAM);addView(main,new LayoutParams(-1,0,1));
         if(isHome())home();else if(isMemberTab())member();else catalogue();
@@ -315,7 +323,7 @@ final class NativeStorefront extends LinearLayout {
             Product p=filtered.get(pos);
             LinearLayout l=convert instanceof LinearLayout?(LinearLayout)convert:gridCard();
             ImageView picture=(ImageView)l.getChildAt(0);Bitmap thumb=bitmap("thumbs/"+p.id+".webp");
-            if(thumb!=null)picture.setImageBitmap(thumb);else picture.setImageResource(R.drawable.app_icon);
+            photos.show(picture,p.id,p.live,thumb,false);
             ((TextView)l.getChildAt(2)).setText(p.name(lang));((TextView)l.getChildAt(3)).setText(productPrice(p));
             l.setContentDescription(p.name(lang)+" "+productPrice(p));l.setLayoutParams(new AbsListView.LayoutParams(-1,dp(212)));return l;
         }

@@ -58,7 +58,7 @@ final class NativeCatalogueSync {
             String status=payload.optString("status",row.optString("action").equals("hide")?"hidden":"live");
             if(payload.optBoolean("deleted")||status.equals("hidden")||status.equals("draft")){live.remove(id);continue;}
             JSONObject p=live.get(id);if(p==null)p=new JSONObject();
-            for(String name:new String[]{"nameEn","nameAr","nameFr","category","original","variants","availability"})if(payload.has(name))p.put(name,payload.get(name));
+            for(String name:new String[]{"nameEn","nameAr","nameFr","category","original","variants","availability","image","photoRemoved"})if(payload.has(name))p.put(name,payload.get(name));
             p.put("id",id);live.put(id,p);
         }
         // The repository's catalogue runtime merges these historic aliases into canonical IDs.

@@ -11,9 +11,11 @@ assert(ui.includes("new GridView")&&ui.includes("showNavigationMenu")&&!ui.inclu
 assert(ui.includes("showMember(true)")&&ui.includes("showMember(false)")&&ui.includes("if(liveCatalogue&&p.price!=null)"));
 assert(sync.includes('setRequestMethod("GET")')&&sync.includes("setInstanceFollowRedirects(false)")&&sync.includes("extractProducts"));
 assert(!sync.includes("evaluateJavascript")&&!sync.includes("Authorization")&&!sync.includes("access_token"));
-assert(activity.includes("MEMBER_PROJECTION")&&activity.includes("memberRoute(view.getUrl())")&&activity.includes("getState()"));
-const projection=activity.slice(activity.indexOf("private static final String MEMBER_PROJECTION"),activity.indexOf("private void pollMember"));
-assert(!/authUser|access_token|refresh_token|password|email|address|localStorage/.test(projection));
-assert(activity.includes('handler.cancel()')&&!activity.includes('handler.proceed()'));
-assert(!/\.addJavascriptInterface\s*\(/.test(activity));
-console.log("PASS: native grid and menu, offline catalogue without prices, public read-only refresh, origin-constrained account summary, no credential export");
+assert(activity.includes("currentCatalogue(true)")&&activity.includes("c!=l.lastCents")&&activity.includes("renderProduct")&&activity.includes("renderBasket"));
+const codes=activity.match(/countryCodes=\("([^"]+)"\)/)[1].split(" ");
+for(const blocked of ["AX","IL","LB"])assert(!codes.includes(blocked));
+assert(codes.includes("FR")&&codes.includes("US")&&codes.includes("AE"));
+assert(JSON.parse(read("android/app/src/main/assets/native/recipes.json")).length>=25);
+assert(Object.keys(JSON.parse(read("android/app/src/main/assets/native/photo-map.json"))).length>=200);
+for(const lang of ["en","ar","fr"])for(const doc of ["terms","privacy","account-deletion"])assert(read("android/app/src/main/assets/native/docs/"+doc+"-"+lang+".txt").length>500);
+console.log("PASS: live catalogue and variants, saved native basket, country restrictions, source-based recipes and legal content");

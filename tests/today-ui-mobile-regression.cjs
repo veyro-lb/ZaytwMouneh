@@ -50,7 +50,7 @@ assert(customerNotifications.includes('WHOLESALE_STATUS_CHANGED'),"Customer Whol
 assert(customerNotifications.includes('data-pref="wholesale"'),"Customer Wholesale push preference missing");
 assert(adminNotifications.includes('b.id="zwmNotificationBell"'),"Admin notification bell missing");
 assert(adminNotifications.includes('notification_test_status'),"Admin production notification delivery verification missing");
-assert(siteRuntime.includes('CUSTOMER_NOTIFICATIONS_VERSION = "20261007-storefrontstability1"'),"Site runtime must request the stabilized notification assets");
+assert(siteRuntime.includes('CUSTOMER_NOTIFICATIONS_VERSION = "20261219-customer-polish1"'),"Site runtime must request the stabilized notification assets");
 assert(!siteRuntime.includes('new MutationObserver(check).observe(document.body,{childList:true,subtree:true})'),"Site runtime must not observe the entire customer body subtree");
 assert(!siteRuntime.includes('observer.observe(document.documentElement,{subtree:true,childList:true})'),"Returns navigation must not observe the entire document subtree");
 assert(!customerNotifications.includes('obs.observe(document.body,{subtree:true,childList:true})'),"Customer notifications must not observe the entire body subtree");
@@ -58,11 +58,11 @@ assert(!customerNotifications.includes('obs.observe(document.body,{subtree:true,
 assert(read("wholesale.html").includes("/wholesale-v1.css?v=20261010-launchreview4"),"Wholesale CSS cache token stale");
 assert.match(read("admin.html"),/admin-wholesale\.css\?v=\d{8}-[a-z0-9-]+/,"Admin Wholesale CSS must carry a versioned asset URL");
 assert.match(read("admin.html"),/admin-wholesale\.js\?v=\d{8}-[a-z0-9-]+/,"Admin Wholesale JS must carry a versioned asset URL");
-assert(read("account.html").includes("/notifications-v1.css?v=20261006-mobileaudit1"),"Customer notification CSS cache token stale");
+assert(read("account.html").includes("/notifications-v1.css?v=20261219-customer-polish1"),"Customer notification CSS cache token stale");
 assert(read("admin-config.js").includes("/notifications-v1.css?v=20261006-mobileaudit1"),"Admin notification CSS loader cache token stale");
 assert(read("admin-config.js").includes("/admin-notifications-v1.js?v=20261006-transactionalemail1"),"Admin notification JS cache token stale");
 assert.match(read("admin.html"),/admin-config\.js\?v=\d{8}-[a-z0-9-]+/,"Admin config must carry a versioned asset URL");
-assert(read("account.html").includes("/customer-notifications-v1.js?v=20261006-transactionalemail1"),"Customer notification JS cache token stale");
+assert(read("account.html").includes("/customer-notifications-v1.js?v=20261219-customer-polish1"),"Customer notification JS cache token stale");
 for(const file of ["account.html","product.html","gift.html","shop.html","recipes.html"]){
   assert(read(file).includes("/conversion-v1.css?v=20261010-launchreview3"),file+" conversion CSS cache token stale");
 }

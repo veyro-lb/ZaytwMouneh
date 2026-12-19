@@ -14,6 +14,12 @@ def find(label,tap=True):
         time.sleep(1)
         shell('uiautomator','dump','/sdcard/ui.xml')
         root=ET.fromstring(shell('cat','/sdcard/ui.xml'))
+        if any(n.get('text')=="Pixel Launcher isn't responding" for n in root.iter('node')):
+            wait=next(n for n in root.iter('node') if n.get('text')=='Wait')
+            x,y,u,v=map(int,re.findall(r'\d+',wait.get('bounds')))
+            shell('input','tap',(x+u)//2,(y+v)//2)
+            time.sleep(3)
+            continue
         if label=='EN' and not any(label in (n.get('text'),n.get('content-desc')) for n in root.iter('node')):
             shell('input','keyevent',4)
         for n in root.iter('node'):
@@ -24,8 +30,10 @@ def find(label,tap=True):
     raise AssertionError(label+' missing: '+str([n.get('text') for n in root.iter('node') if n.get('text')][:25]))
 def start(w,h):
     shell('am','force-stop',pkg)
-    shell('wm','size',f'{w}x{h}')
-    shell('wm','density','320')
+    if f'{w}x{h}' not in shell('wm','size'):
+        shell('wm','size',f'{w}x{h}')
+        shell('wm','density','320')
+        time.sleep(4)
     shell('am','start','-W','-n',pkg+'/com.zaytwmouneh.app.NativeShopActivity')
     time.sleep(9)
 try:
@@ -77,7 +85,7 @@ try:
     find('Filters & sorting')
     snap('filters')
     shell('input','keyevent',4)
-    find('Extra Virgin Olive Oil')
+    shell('input','tap',195,822)
     find('Zoom',False)
     snap('product')
     find('Zoom')

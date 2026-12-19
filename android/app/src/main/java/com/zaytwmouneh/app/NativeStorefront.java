@@ -85,7 +85,8 @@ final class NativeStorefront extends LinearLayout {
         frenchCategories=fr;Collections.sort(categories);
         showHome();
     }
-    void dispose(){catalogueWorker.shutdownNow();images.evictAll();photos.close();}
+    private final java.util.concurrent.ThreadPoolExecutor previews=new java.util.concurrent.ThreadPoolExecutor(2,2,0,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.ArrayBlockingQueue<>(64),new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+    void dispose(){previews.shutdownNow();catalogueWorker.shutdownNow();images.evictAll();photos.close();}
     boolean isMemberTab(){return tab.equals("account")||tab.equals("points");}
     void showMember(boolean points){tab=points?"points":"account";memberStatus="loading";memberData=new JSONObject();render();host.loadMember();}
     void clearMember(){memberStatus="loading";memberData=new JSONObject();if(isMemberTab())render();}
@@ -141,12 +142,21 @@ final class NativeStorefront extends LinearLayout {
         try(InputStream in=getContext().getAssets().open("native/"+file)){b=BitmapFactory.decodeStream(in);if(b!=null)images.put(file,b);return b;}catch(IOException ignored){return null;}
     }
     private ImageView image(String file,ImageView.ScaleType scale){
-        ImageView v=new ImageView(getContext());v.setScaleType(scale);v.setImageBitmap(bitmap(file));v.setBackground(shape(CREAM,12,0));v.setClipToOutline(true);v.setContentDescription(null);return v;
+        ImageView v=new ImageView(getContext());v.setScaleType(scale);if(!file.isEmpty())v.setImageBitmap(bitmap(file));v.setBackground(shape(CREAM,12,0));v.setClipToOutline(true);v.setContentDescription(null);return v;
     }
     String productName(String id){Product p=product(id);return p==null?id:p.name(lang);}
     void updateBasketBadge(){if(basketBadge!=null)basketBadge.setCount(host.basketCount());}
     Bitmap productBitmap(String id){return bitmap("thumbs/"+id+".webp");}
-    void showProductPhoto(ImageView v,String id,JSONObject p,boolean detail){photos.show(v,id,p,productBitmap(id),detail);}
+    void showProductPhoto(ImageView v,String id,JSONObject p,boolean detail){String asset="thumbs/"+id+".webp";
+        Bitmap cached=images.get(asset);
+        if(cached!=null||(p!=null&&(p.optBoolean("photoRemoved")||!p.optString("image","").isEmpty()))){
+            photos.show(v,id,p,cached,detail);return;
+        }
+        Object ticket=new Object();v.setTag(ticket);v.setImageResource(R.drawable.app_icon);
+        previews.execute(()->{
+            Bitmap local=productBitmap(id);
+            v.post(()->{if(v.getTag()==ticket&&!previews.isShutdown())photos.show(v,id,p,local,detail);});
+        });}
     private Product product(String id){for(Product p:products)if(p.id.equals(id))return p;return null;}
     private void openProduct(Product p){saveList();host.openRoute("/product/"+p.id);}
     private void saveList(){if(list!=null){lastIndex=list.getFirstVisiblePosition();View v=list.getChildAt(0);lastTop=v==null?0:v.getTop();}}
@@ -348,8 +358,9 @@ final class NativeStorefront extends LinearLayout {
     private String productPrice(Product p){if(liveCatalogue&&p.price!=null){String value=String.format(Locale.US,"$%.2f",p.price[0]);return value;}if(liveCatalogue&&!p.availability.isEmpty()&&!p.availability.equals("in_stock"))return t("Check availability","تحقّق من التوفّر","Vérifier la disponibilité");return t("View product","عرض المنتج","Voir le produit");}
     private final Map<String,String> choices=new HashMap<>();
     String choice(String id){return choices.getOrDefault(id,"");}
-    void choose(String id,String variant){choices.put(id,variant);}
+    void choose(String id,String variant){choices.put(id,variant);if(adapter!=null)adapter.notifyDataSetChanged();}
     private void bindSize(LinearLayout card,Product p,TextView price){
+        price.setText(productPrice(p));
         TextView size=(TextView)card.getChildAt(3);
         size.setOnClickListener(null);size.setClickable(false);size.setFocusable(false);
         size.setText(categoryName(p.category));size.setBackground(null);
@@ -388,7 +399,7 @@ final class NativeStorefront extends LinearLayout {
     }
     private void bindCard(LinearLayout card,Product p,int imageHeight){
         ImageView picture=(ImageView)card.getChildAt(0);picture.setLayoutParams(new LayoutParams(-1,imageHeight));showProductPhoto(picture,p.id,p.live,false);
-        ((TextView)card.getChildAt(2)).setText(p.name(lang));((TextView)card.getChildAt(3)).setText(categoryName(p.category));LinearLayout actions=(LinearLayout)card.getChildAt(4);((TextView)actions.getChildAt(0)).setText(productPrice(p));
+        ((TextView)card.getChildAt(2)).setText(p.name(lang));((TextView)card.getChildAt(3)).setText(categoryName(p.category));LinearLayout actions=(LinearLayout)card.getChildAt(4);
         View plus=actions.getChildAt(1);plus.setContentDescription(t("Choose size for ","اختر الحجم لـ ","Choisir un format pour ")+p.name(lang));plus.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);openProduct(p);});
         card.setBackground(NativeDesign.ripple(getContext(),PAPER,17,LINE));card.setOnClickListener(v->{hideKeyboard();openProduct(p);});bindSize(card,p,(TextView)actions.getChildAt(0));
     }

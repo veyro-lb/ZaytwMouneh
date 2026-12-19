@@ -50,6 +50,30 @@ final class NativeCatalogueSync {
         if(products.length()<100||overrides.length()>=1000)throw new IOException("Incomplete catalogue");
         LinkedHashMap<String,JSONObject> live=new LinkedHashMap<>();
         for(int i=0;i<products.length();i++){JSONObject p=products.getJSONObject(i);String id=p.optString("id");if(validId(id))live.put(id,p);}
+        // Match the website before applying newer CMS rows. Never override renamed items.
+        try(InputStream in=context.getAssets().open("native/display-labels.json")){
+            JSONObject labels=new JSONObject(read(in));
+            for(JSONObject product:live.values()){
+                JSONObject entry=labels.optJSONObject(product.optString("id"));if(entry==null)continue;
+                for(String name:new String[]{"nameEn","nameAr","nameFr"}){
+                    JSONArray pair=entry.optJSONArray(name);
+                    if(pair!=null&&product.optString(name,"").equals(pair.optString(0)))product.put(name,pair.getString(1));
+                }
+            }
+        }
+        for(String[] ids:new String[][]{{"barly-flour","barley-flour"},{"bezer-el-kettan","bezer-al-ketan"}}){
+            JSONObject source=live.get(ids[0]),target=live.get(ids[1]);
+            if(source==null||target==null)continue;
+            JSONArray primary=target.getJSONArray("variants"),other=source.getJSONArray("variants");
+            HashSet<String> known=new HashSet<>();
+            for(int k=0;k<primary.length();k++)known.add(primary.getJSONObject(k).getString("id"));
+            for(int k=0;k<other.length();k++){
+                JSONObject variant=other.getJSONObject(k);
+                if(known.add(variant.getString("id")))primary.put(variant);
+            }
+            live.remove(ids[0]);
+        }
+        if(live.containsKey("secar-nabat"))live.remove("sekar-nabet");
         HashSet<String> seen=new HashSet<>();
         for(int i=0;i<overrides.length();i++){
             JSONObject row=overrides.optJSONObject(i);if(row==null)continue;String id=row.optString("product_id");
@@ -58,18 +82,14 @@ final class NativeCatalogueSync {
             String status=payload.optString("status",row.optString("action").equals("hide")?"hidden":"live");
             if(payload.optBoolean("deleted")||status.equals("hidden")||status.equals("draft")){live.remove(id);continue;}
             JSONObject p=live.get(id);if(p==null)p=new JSONObject();
-            for(String name:new String[]{"nameEn","nameAr","nameFr","category","original","variants","availability","image","photoRemoved"})if(payload.has(name))p.put(name,payload.get(name));
+            for(String name:new String[]{"nameEn","nameAr","nameFr","descriptionEn","descriptionAr","descriptionFr","category","original","variants","availability","image","photoRemoved"})if(payload.has(name))p.put(name,payload.get(name));
             p.put("id",id);live.put(id,p);
         }
-        // The repository's catalogue runtime merges these historic aliases into canonical IDs.
-        for(String alias:new String[]{"barly-flour","bezer-el-kettan","sekar-nabet"})live.remove(alias);
         return live;
     }
     static boolean validId(String id){return id!=null&&id.matches("[a-z0-9][a-z0-9_-]{0,99}");}
     static double[] price(JSONObject p){
         if(p==null||!"in_stock".equals(p.optString("availability","in_stock")))return null;
-        // These two alias merges can change the canonical variant set. Use live product detail instead.
-        if(Arrays.asList("barley-flour","bezer-al-ketan").contains(p.optString("id")))return null;
         JSONArray variants=p.optJSONArray("variants");if(variants==null)return null;
         double min=Double.POSITIVE_INFINITY,max=0;
         for(int i=0;i<variants.length();i++){JSONObject v=variants.optJSONObject(i);if(v==null||v.optBoolean("quoteOnly")||v.isNull("price"))continue;

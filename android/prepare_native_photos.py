@@ -43,3 +43,19 @@ for name,asset in {
     with Image.open(source) as im:
         image=ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"),(720,420),Image.Resampling.LANCZOS,centering=(0.5,0.5))
         image.save(out/name,"WEBP",quality=78,method=4)
+
+# Use the website's own variant artwork. WebP supports older Android devices.
+shots=json.loads((out/"size-photos.json").read_text())
+for variant,path in shots.items():
+    source=(pub/path).resolve()
+    if not source.is_relative_to(pub.resolve()): raise ValueError("Invalid photo")
+    if source.suffix == ".avif":
+        from PIL import features
+        if not features.check("avif"):
+            import subprocess, io
+            source=io.BytesIO(subprocess.check_output(["convert", str(source), "png:-"]))
+    with Image.open(source) as im:
+        image=ImageOps.exif_transpose(im).convert("RGBA")
+        image.thumbnail((1080,1350),Image.Resampling.LANCZOS)
+        image.save(thumb/(variant+".webp"),"WEBP",quality=90,method=4)
+print("Prepared size-specific photos",len(shots))

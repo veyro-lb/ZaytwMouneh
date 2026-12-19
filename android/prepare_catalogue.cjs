@@ -48,3 +48,14 @@ for(const item of items){
  if(Object.keys(entry).length)labels[item.id]=entry;
 }
 fs.writeFileSync(path.join(out,"display-labels.json"),JSON.stringify(labels));
+
+const shots={};
+for(const p of w.__items){
+ for(const v of p.variants||[]){
+   const file=w.ZWM_PRODUCT_PHOTOS.sourceFor(p.id,v.id)?.url?.split("?")[0];
+   if(!file?.startsWith("/assets/harvest-2026/"))continue;
+   if(!/^[a-z0-9_-]+$/.test(v.id)||file.includes(".."))throw Error("Unsafe photo path");
+   shots[v.id]=file.slice(1);
+ }
+}
+fs.writeFileSync(path.join(out,"size-photos.json"),JSON.stringify(shots));

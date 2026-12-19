@@ -147,6 +147,21 @@ final class NativeStorefront extends LinearLayout {
     String productName(String id){Product p=product(id);return p==null?id:p.name(lang);}
     void updateBasketBadge(){if(basketBadge!=null)basketBadge.setCount(host.basketCount());}
     Bitmap productBitmap(String id){return bitmap("thumbs/"+id+".webp");}
+    void showSizePhoto(ImageView view,String id,JSONObject p,String variant,boolean detail){
+        if("extra-virgin-olive-oil".equals(id)&&variant.startsWith(id+"-")&&NativeCatalogueSync.validId(variant)
+            &&(p==null||!p.optBoolean("photoRemoved"))){
+            if(variant.equals(view.getTag()))return;
+            view.setTag(variant);view.setImageResource(R.drawable.app_icon);
+            previews.execute(()->{
+                Bitmap selected=productBitmap(variant);
+                view.post(()->{
+                    if(!variant.equals(view.getTag())||previews.isShutdown())return;
+                    if(selected!=null)view.setImageBitmap(selected);
+                    else showProductPhoto(view,id,p,detail);
+                });
+            });
+        }else showProductPhoto(view,id,p,detail);
+    }
     void showProductPhoto(ImageView v,String id,JSONObject p,boolean detail){String asset="thumbs/"+id+".webp";
         Bitmap cached=images.get(asset);
         if(cached!=null||(p!=null&&(p.optBoolean("photoRemoved")||!p.optString("image","").isEmpty()))){
@@ -216,7 +231,7 @@ final class NativeStorefront extends LinearLayout {
         hero.addView(hc,new LayoutParams(-1,-2));body.addView(hero,new LayoutParams(-1,-2));space(body,21);
 
         Product oil=product("extra-virgin-olive-oil");if(oil!=null){
-            LinearLayout feature=row();pad(feature,12,12,12,12);feature.setBackground(shape(0xffe7eee2,20,0));ImageView photo=image("",ImageView.ScaleType.FIT_CENTER);showProductPhoto(photo,oil.id,oil.live,false);feature.addView(photo,new LayoutParams(dp(106),dp(125)));
+            LinearLayout feature=row();pad(feature,12,12,12,12);feature.setBackground(shape(0xffe5edda,20,0));ImageView photo=image("",ImageView.ScaleType.FIT_CENTER);showProductPhoto(photo,oil.id,oil.live,false);feature.addView(photo,new LayoutParams(dp(106),dp(125)));
             LinearLayout details=col();pad(details,13,0,0,0);details.setGravity(Gravity.CENTER_VERTICAL);details.addView(text(t("Extra virgin olive oil","زيت زيتون بكر ممتاز","Huile d’olive vierge extra"),19,GREEN,true));space(details,4);details.addView(text(t("Discover our olive oil collection.","اكتشف مجموعة زيت الزيتون.","Découvrez notre sélection."),12,MUTED,false));space(details,7);details.addView(button(t("Shop olive oil","تسوّق الزيت","Voir les huiles"),()->showCatalogue("Olive Oil"),GREEN,Color.WHITE));feature.addView(details,new LayoutParams(0,-2,1));body.addView(feature,new LayoutParams(-1,-2));space(body,23);
         }
         ArrayList<Product> festive=selectProducts("festive-gift-box-10","festive-gift-box-12","festive-gift-box-25");if(!festive.isEmpty()){sectionTitle(body,t("Festive gift boxes","صناديق الهدايا","Coffrets cadeaux"),t("See gifts","الهدايا","Voir les cadeaux"),()->open("/gift"));productRail(body,festive);space(body,24);}
@@ -226,7 +241,7 @@ final class NativeStorefront extends LinearLayout {
 
         sectionTitle(body,t("Pantry favourites","من مفضّلات المونة","Les favoris de la mouneh"),t("Shop all","تسوّق الكل","Tout voir"),()->showCatalogue(""));
         productRail(body,selectProducts("oak-honey","makdous-el-beqaa-seda","zaatar-baladi-extra"));space(body,22);
-        LinearLayout points=row();pad(points,14,14,14,14);points.setBackground(shape(GREEN,18,0));FrameLayout leaf=new FrameLayout(getContext());leaf.setBackground(shape(0xff326746,16,0));leaf.addView(new NativeDesign.Icon(getContext(),"points",GOLD),new FrameLayout.LayoutParams(dp(29),dp(29),Gravity.CENTER));points.addView(leaf,new LayoutParams(dp(48),dp(48)));LinearLayout copy=col();pad(copy,11,0,8,0);copy.addView(text(t("Mouneh Points","نقاط المونة","Mouneh Points"),17,PAPER,true));copy.addView(text(t("Earn points and discover your rewards.","اجمع النقاط واكتشف مكافآتك.","Cumulez des points et découvrez vos récompenses."),12,0xffd4e2d0,false));points.addView(copy,new LayoutParams(0,-2,1));points.addView(new NativeDesign.Icon(getContext(),"chevron",PAPER),new LayoutParams(dp(20),dp(20)));click(points,t("Mouneh Points","نقاط المونة","Mouneh Points"),()->showMember(true),GREEN,18);body.addView(points,new LayoutParams(-1,-2));space(body,16);
+        LinearLayout points=row();pad(points,14,14,14,14);points.setBackground(shape(0xff713d32,18,0));FrameLayout leaf=new FrameLayout(getContext());leaf.setBackground(shape(0xff326746,16,0));leaf.addView(new NativeDesign.Icon(getContext(),"points",GOLD),new FrameLayout.LayoutParams(dp(29),dp(29),Gravity.CENTER));points.addView(leaf,new LayoutParams(dp(48),dp(48)));LinearLayout copy=col();pad(copy,11,0,8,0);copy.addView(text(t("Mouneh Points","نقاط المونة","Mouneh Points"),17,PAPER,true));copy.addView(text(t("Earn points and discover your rewards.","اجمع النقاط واكتشف مكافآتك.","Cumulez des points et découvrez vos récompenses."),12,0xffd4e2d0,false));points.addView(copy,new LayoutParams(0,-2,1));points.addView(new NativeDesign.Icon(getContext(),"chevron",PAPER),new LayoutParams(dp(20),dp(20)));click(points,t("Mouneh Points","نقاط المونة","Mouneh Points"),()->showMember(true),GREEN,18);body.addView(points,new LayoutParams(-1,-2));space(body,16);
     }
     private ArrayList<Product> selectProducts(String... ids){ArrayList<Product> out=new ArrayList<>();for(String id:ids){Product p=product(id);if(p!=null)out.add(p);}return out;}
     private void sectionTitle(LinearLayout body,String title,String action,Runnable tap){LinearLayout h=row();TextView name=text(title,20,INK,true);h.addView(name,new LayoutParams(0,-2,1));TextView link=text(action,12,GREEN,true);pad(link,5,8,0,8);link.setGravity(Gravity.END);link.setMinHeight(dp(44));link.setOnClickListener(v->tap.run());h.addView(link,new LayoutParams(-2,-2));body.addView(h);space(body,7);}
@@ -377,8 +392,9 @@ final class NativeStorefront extends LinearLayout {
             String cost=String.format(Locale.US,"$%.2f",amount/100.0);
             ids.add(id);names.add(name);prices.add(cost);labels.add(name+"   ·   "+cost);
         }
-        if(ids.isEmpty())return;
+        if(ids.isEmpty()){showProductPhoto((ImageView)card.getChildAt(0),p.id,p.live,false);return;}
         int current=Math.max(0,ids.indexOf(choice(p.id)));
+        if(p.id.equals("extra-virgin-olive-oil"))showSizePhoto((ImageView)card.getChildAt(0),p.id,p.live,ids.get(current),false);
         price.setText(prices.get(current));size.setTextColor(GREEN);
         size.setText(names.get(current)+(ids.size()>1?"  ▾":""));
         if(ids.size()==1)return;
@@ -398,7 +414,7 @@ final class NativeStorefront extends LinearLayout {
         FrameLayout plus=NativeDesign.iconButton(getContext(),"plus",t("Choose size and add","اختر الحجم وأضف","Choisir un format et ajouter"),()->{},GREEN,Color.WHITE);actions.addView(plus,new LayoutParams(dp(48),dp(48)));card.addView(actions,new LayoutParams(-1,dp(54)));return card;
     }
     private void bindCard(LinearLayout card,Product p,int imageHeight){
-        ImageView picture=(ImageView)card.getChildAt(0);picture.setLayoutParams(new LayoutParams(-1,imageHeight));showProductPhoto(picture,p.id,p.live,false);
+        ImageView picture=(ImageView)card.getChildAt(0);picture.setLayoutParams(new LayoutParams(-1,imageHeight));if(!liveCatalogue||!p.id.equals("extra-virgin-olive-oil")||p.price==null)showProductPhoto(picture,p.id,p.live,false);
         ((TextView)card.getChildAt(2)).setText(p.name(lang));((TextView)card.getChildAt(3)).setText(categoryName(p.category));LinearLayout actions=(LinearLayout)card.getChildAt(4);
         View plus=actions.getChildAt(1);plus.setContentDescription(t("Choose size for ","اختر الحجم لـ ","Choisir un format pour ")+p.name(lang));plus.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);openProduct(p);});
         card.setBackground(NativeDesign.ripple(getContext(),PAPER,17,LINE));card.setOnClickListener(v->{hideKeyboard();openProduct(p);});bindSize(card,p,(TextView)actions.getChildAt(0));

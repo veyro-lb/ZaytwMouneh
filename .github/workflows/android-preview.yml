@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   preview:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +28,7 @@ jobs:
           /tmp/zwm-icons/bin/python android/prepare_assets.py
       - name: Check PWA and account-deletion routes
         run: node tests/android-pwa-regression.cjs
+      - uses: android-actions/setup-android@v3
       - name: Install Android 36 SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Compile test APK and unsigned release bundle

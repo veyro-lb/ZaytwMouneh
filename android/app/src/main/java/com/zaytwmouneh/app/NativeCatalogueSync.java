@@ -18,6 +18,14 @@ final class NativeCatalogueSync {
         return new String(result.toByteArray(),StandardCharsets.UTF_8);
     }
     private static String get(String address,String key)throws Exception{
+        try{return readPublic(address,key);}
+        catch(IOException first){
+            if(Thread.currentThread().isInterrupted())throw first;
+            Thread.sleep(800);
+            return readPublic(address,key);
+        }
+    }
+    private static String readPublic(String address,String key)throws Exception{
         URL url=new URL(address);if(!"https".equals(url.getProtocol()))throw new IOException("HTTPS required");
         HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
         c.setInstanceFollowRedirects(false);c.setConnectTimeout(6500);c.setReadTimeout(8000);c.setUseCaches(false);

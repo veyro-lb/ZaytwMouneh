@@ -32,6 +32,13 @@ try:
     start(780,1688)
     snap('home')
     find('Shop')
+    for attempt in range(3):
+        try:
+            find('+  Add to cart',False)
+            break
+        except AssertionError:
+            find('Refresh prices')
+            time.sleep(6)
     snap('shop')
     # Use the visible Add row to locate the left card even on GridView builds
     # where the selected first child is absent from the accessibility dump.

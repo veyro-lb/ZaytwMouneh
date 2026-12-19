@@ -30,6 +30,9 @@
 /checkout /checkout.html 200
 /order /order.html 200
 /account /account.html 200
+/account-deletion /account-deletion.html 200
+/ar/account-deletion /account-deletion.html 200
+/fr/account-deletion /account-deletion.html 200
 /admin /admin.html 200
 
 # Canonical duplicate legal routes

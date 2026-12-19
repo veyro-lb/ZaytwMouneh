@@ -26,8 +26,19 @@ jobs:
           python3 -m venv /tmp/zwm-icons
           /tmp/zwm-icons/bin/pip install Pillow==11.3.0
           /tmp/zwm-icons/bin/python android/prepare_assets.py
+          node android/prepare_catalogue.cjs
+          /tmp/zwm-icons/bin/python android/prepare_native_photos.py
       - name: Check PWA and account-deletion routes
         run: node tests/android-pwa-regression.cjs
+      - name: Check standalone Android safety and recovery configuration
+        run: node tests/android-native-preview-regression.cjs
+      - name: Verify native catalogue and account data boundaries
+        run: node tests/android-native-storefront-regression.cjs
+      - name: Unit test navigation recovery policy
+        run: |
+          mkdir -p /tmp/zwm-policy
+          javac -d /tmp/zwm-policy android/app/src/main/java/com/zaytwmouneh/app/RecoveryPolicy.java tests/RecoveryPolicyTest.java
+          java -cp /tmp/zwm-policy com.zaytwmouneh.app.RecoveryPolicyTest
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
@@ -36,7 +47,7 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: android-preview
+          name: android-native-storefront-1.3.1
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab

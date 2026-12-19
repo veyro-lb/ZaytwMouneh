@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Zayt w Mouneh</string>
-    <string name="asset_statements" translatable="false">[{&quot;relation&quot;:[&quot;delegate_permission/common.handle_all_urls&quot;],&quot;target&quot;:{&quot;namespace&quot;:&quot;web&quot;,&quot;site&quot;:&quot;https://zaytwmouneh.com&quot;}}]</string>
+    <string name="asset_statements" translatable="false">[{\&quot;relation\&quot;:[\&quot;delegate_permission/common.handle_all_urls\&quot;],\&quot;target\&quot;:{\&quot;namespace\&quot;:\&quot;web\&quot;,\&quot;site\&quot;:\&quot;https://zaytwmouneh.com\&quot;}}]</string>
     <color name="brand_green">#0F4A20</color>
     <color name="brand_cream">#F7F4EC</color>
 </resources>

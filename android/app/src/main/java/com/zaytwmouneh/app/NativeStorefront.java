@@ -316,7 +316,7 @@ final class NativeStorefront extends LinearLayout {
     }
     private int rank(String c){int i=Arrays.asList("Olive Oil","Honey","Mouneh","Spices","Olives","Pickles","Sweets + Candy").indexOf(c);return i<0?10:i;}
     private String productPrice(Product p){if(liveCatalogue&&p.price!=null){String value=String.format(Locale.US,"$%.2f",p.price[0]);return p.price[1]>p.price[0]?t("From ","من ","Dès ")+value:value;}if(liveCatalogue&&!p.availability.isEmpty()&&!p.availability.equals("in_stock"))return t("Check availability","تحقّق من التوفّر","Vérifier la disponibilité");return t("View product","عرض المنتج","Voir le produit");}
-    private LinearLayout gridCard(){LinearLayout card=col();pad(card,9,9,9,9);card.setBackground(shape(PAPER,16,0));ImageView image=image("",ImageView.ScaleType.FIT_CENTER);card.addView(image,new LayoutParams(-1,dp(126)));space(card,7);TextView name=text("",14,INK,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.TOP);card.addView(name,new LayoutParams(-1,dp(36)));TextView price=text("",14,GREEN,true);card.addView(price,new LayoutParams(-1,dp(25)));return card;}
+    private LinearLayout gridCard(){LinearLayout card=col();pad(card,9,9,9,9);card.setBackground(shape(PAPER,16,0));ImageView image=image("",ImageView.ScaleType.FIT_CENTER);card.addView(image,new LayoutParams(-1,dp(126)));space(card,7);TextView name=text("",14,INK,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.TOP);card.addView(name,new LayoutParams(-1,dp(36)));LinearLayout actions=row();TextView price=text("",13,GREEN,true);actions.addView(price,new LayoutParams(0,dp(40),1));TextView plus=button("+",()->{},GREEN,0xffffffff);plus.setContentDescription(t("Choose size and add","اختر الحجم وأضف","Choisir un format et ajouter"));actions.addView(plus,new LayoutParams(dp(40),dp(40)));card.addView(actions,new LayoutParams(-1,dp(40)));return card;}
     private final class ProductAdapter extends BaseAdapter{
         public int getCount(){return filtered.size();}public Object getItem(int p){return filtered.get(p);}public long getItemId(int p){return filtered.get(p).id.hashCode();}
         public View getView(int pos,View convert,android.view.ViewGroup parent){
@@ -324,8 +324,8 @@ final class NativeStorefront extends LinearLayout {
             LinearLayout l=convert instanceof LinearLayout?(LinearLayout)convert:gridCard();
             ImageView picture=(ImageView)l.getChildAt(0);Bitmap thumb=bitmap("thumbs/"+p.id+".webp");
             photos.show(picture,p.id,p.live,thumb,false);
-            ((TextView)l.getChildAt(2)).setText(p.name(lang));((TextView)l.getChildAt(3)).setText(productPrice(p));
-            l.setContentDescription(p.name(lang)+" "+productPrice(p));l.setLayoutParams(new AbsListView.LayoutParams(-1,dp(212)));return l;
+            ((TextView)l.getChildAt(2)).setText(p.name(lang));LinearLayout actions=(LinearLayout)l.getChildAt(3);((TextView)actions.getChildAt(0)).setText(productPrice(p));View plus=actions.getChildAt(1);plus.setContentDescription(t("Choose size for ","اختر الحجم لـ ","Choisir un format pour ")+p.name(lang));plus.setOnClickListener(v->openProduct(p));
+            l.setContentDescription(p.name(lang)+" "+productPrice(p));l.setLayoutParams(new AbsListView.LayoutParams(-1,dp(228)));return l;
         }
     }
     private static final class LineIcon extends View{

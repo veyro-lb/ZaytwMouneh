@@ -27,7 +27,7 @@ final class NativePhotos {
         }catch(Exception ignored){}return "";
     }
     void show(ImageView view,String id,JSONObject product,Bitmap bundled,boolean detail){
-        boolean removed=product!=null&&product.optBoolean("photoRemoved");String override=product==null?"":product.optString("image","");
+        boolean removed=product!=null&&product.optBoolean("photoRemoved");JSONObject image=product==null?null:product.optJSONObject("image");String override=product==null?"":image!=null?image.optString("url"):product.optString("image","");
         if(removed){view.setTag("");view.setImageResource(R.drawable.app_icon);return;}
         String url=safe(override);if(url.isEmpty())url=safe(map.optString(id));
         int target=detail?720:260;String key=url+"#"+target;view.setTag(key);

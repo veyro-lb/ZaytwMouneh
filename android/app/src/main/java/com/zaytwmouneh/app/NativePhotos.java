@@ -28,10 +28,10 @@ final class NativePhotos {
     }
     void show(ImageView view,String id,JSONObject product,Bitmap bundled,boolean detail){
         boolean removed=product!=null&&product.optBoolean("photoRemoved");JSONObject image=product==null?null:product.optJSONObject("image");String override=product==null?"":image!=null?image.optString("url"):product.optString("image","");
-        if(removed){view.setTag("");view.setImageResource(R.drawable.app_icon);return;}
+        if(removed){view.setTag("");view.setImageResource(android.R.drawable.ic_menu_gallery);return;}
         String url=safe(override);if(url.isEmpty())url=safe(map.optString(id));
         int target=detail?1080:512;String key=url+"#"+target;view.setTag(key);
-        if(bundled!=null&&override.isEmpty())view.setImageBitmap(bundled);else view.setImageResource(R.drawable.app_icon);
+        if(bundled!=null)view.setImageBitmap(bundled);else view.setImageResource(android.R.drawable.ic_menu_gallery);
         if(url.isEmpty()||(!detail&&bundled!=null&&override.isEmpty()))return;
         Bitmap cached=cache.get(key);if(cached!=null){view.setImageBitmap(cached);return;}
         final String address=url;tasks.execute(()->{try{Bitmap b=download(address,target);if(b!=null){cache.put(key,b);view.post(()->{if(key.equals(view.getTag()))view.setImageBitmap(b);});}}catch(Exception ignored){}});

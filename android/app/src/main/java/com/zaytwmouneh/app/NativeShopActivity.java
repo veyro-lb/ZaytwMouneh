@@ -122,6 +122,30 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     }
     private void failed(String title,Exception e,Runnable retry){screen(title);LinearLayout c=card(body);heading(c,t("Let’s try again","لنحاول مجدداً","Réessayons"));note(c,problem(e));addButton(c,t("Try again","حاول مجدداً","Réessayer"),retry,true);}
     @Override public void nativeSectionChanged(){generation++;}
+    @Override public int units(String product,String variant){
+        Line l=basket.get(product+"|"+variant);
+        return l==null?0:l.qty;
+    }
+    @Override public long subtotal(){
+        long amount=0;
+        for(Line line:basket.values())amount+=line.qty*line.lastCents;
+        return amount;
+    }
+    @Override public void adjust(String product,String variant,long price,int delta){
+        if(price<=0||Math.abs(delta)!=1||submitting)return;
+        Line l=new Line(product,variant,1,price);
+        Line old=basket.get(l.key());
+        if(old==null&&delta<0)return;
+        if(old==null&&basket.size()>=100){toast(t("Basket full","السلة ممتلئة","Panier plein"));return;}
+        if(old!=null){
+            l.qty=old.qty+delta;
+            if(l.qty>99){toast(t("Limit of 99","الحد الأقصى 99","Maximum 99"));return;}
+            if(old.lastCents!=price&&delta>0){openRoute("/basket");return;}
+            l.lastCents=old.lastCents;
+        }
+        if(l.qty==0)basket.remove(l.key());else basket.put(l.key(),l);
+        saveBasket();
+    }
     @Override public int basketCount(){int n=0;for(Line l:basket.values())n+=l.qty;return n;}
     @Override public void chooseLanguage(){String[] names={"English","العربية","Français"},codes={"en","ar","fr"};new AlertDialog.Builder(this).setTitle(t("Language","اللغة","Langue")).setItems(names,(d,w)->{language=codes[w];getPreferences(MODE_PRIVATE).edit().putString("app_language",language).apply();storefront.setLanguage(language);}).show();}
     @Override public void openRoute(String next){

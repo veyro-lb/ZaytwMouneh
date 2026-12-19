@@ -34,6 +34,12 @@ async function scenario(stalled){
     assert(d.getElementById('placeOrderButton').disabled,'the initial HTML must block ordering');
     w.eval(script);
     if(d.readyState==='loading')await new Promise(resolve=>d.addEventListener('DOMContentLoaded',resolve,{once:true}));
+    if(stalled==='catalogue'){
+      assert.equal(d.querySelectorAll('.summary-item').length,1,'show known basket while catalogue validation is pending');
+      assert(d.querySelector('[data-checkout-edit="plus"]').disabled,'basket editing stays locked during verification');
+      assert.equal(d.querySelector('.summary-item b').textContent,'—','do not display an unverified line price');
+      assert(d.getElementById('placeOrderButton').disabled,'no order before verification');
+    }
     const before=new w.Event('submit',{bubbles:true,cancelable:true});
     d.getElementById('nativeCheckoutForm').dispatchEvent(before);
     assert(before.defaultPrevented,'submission during initialization must never become a native GET');

@@ -4,7 +4,7 @@ if(window.__ZWM_CUSTOMER_NOTIFICATIONS_V1__)return;
 window.__ZWM_CUSTOMER_NOTIFICATIONS_V1__=true;
 const KEY="zwm:mouneh:session:v1";
 const CFG="/admin-config.js?v=20261006-notificationhardening1";
-const VERSION="20261007-storefrontstability1";
+
 const PROMPT_KEY="zwm:notification-reminder:v1";
 let authGeneration=0,authJob=null,verifiedToken="",enableJob=null,permissionNotice="",deviceEnabled=false,deviceKnown=false,deviceCheck=null;
 let cfg=null,user=null,rows=[];
@@ -20,7 +20,7 @@ const C={
   notifications:"Notifications",title:"Account alerts",copy:"Get important updates about orders and wholesale requests linked to this account.",
   enable:"Enable on this device",enabled:"On for this device",off:"Not enabled on this device",blocked:"Blocked by browser",
   unsupported:"Push notifications unavailable",test:"Send test",testing:"Sending test notification…",
-  delivered:"Test notification delivered to this device.",retry:"Temporary delivery issue. It will retry automatically.",
+  delivered:"Test sent. Check the notifications on this device.",retry:"Temporary delivery issue. It will retry automatically.",
   order:"Order status updates",orderHelp:"Order received, confirmed, preparing, out for delivery, delivered, cancelled, or an item needing attention.",wholesale:"Wholesale request updates",wholesaleHelp:"Status changes such as review, follow-up, approval or more information needed.",
   note:"Your phone or computer controls notification sounds, vibration, Focus and Do Not Disturb.",
   ios:"On iPhone, add Zayt w Mouneh to your Home Screen, open it there, then enable notifications.",
@@ -30,7 +30,7 @@ const C={
   notifications:"الإشعارات",title:"تنبيهات الحساب",copy:"احصل على تحديثات مهمة حول الطلبات وطلبات الجملة المرتبطة بهذا الحساب.",
   enable:"تفعيل على هذا الجهاز",enabled:"مفعّلة على هذا الجهاز",off:"غير مفعّلة على هذا الجهاز",blocked:"محظورة من المتصفح",
   unsupported:"الإشعارات غير متاحة",test:"إرسال اختبار",testing:"جارٍ إرسال الإشعار التجريبي…",
-  delivered:"تم تسليم الإشعار التجريبي إلى هذا الجهاز.",retry:"تعذّر التسليم مؤقتاً وسيتم إعادة المحاولة تلقائياً.",
+  delivered:"تم إرسال الاختبار. تحقق من إشعارات هذا الجهاز.",retry:"تعذّر التسليم مؤقتاً وسيتم إعادة المحاولة تلقائياً.",
   order:"تحديثات حالة الطلب",orderHelp:"تم الاستلام، التأكيد، التحضير، خرج للتوصيل، التسليم، الإلغاء، أو وجود صنف يحتاج إلى متابعة.",wholesale:"تحديثات طلبات الجملة",wholesaleHelp:"تغييرات الحالة مثل المراجعة أو المتابعة أو الموافقة أو الحاجة إلى معلومات إضافية.",
   note:"الهاتف أو الكمبيوتر هو الذي يتحكم بالصوت والاهتزاز ووضع التركيز وعدم الإزعاج.",
   ios:"على iPhone، أضف زيت ومونة إلى الشاشة الرئيسية وافتحه منها ثم فعّل الإشعارات.",
@@ -40,7 +40,7 @@ const C={
   notifications:"Notifications",title:"Alertes du compte",copy:"Recevez les mises à jour importantes des commandes et demandes de gros liées à ce compte.",
   enable:"Activer sur cet appareil",enabled:"Activées sur cet appareil",off:"Non activées sur cet appareil",blocked:"Bloquées par le navigateur",
   unsupported:"Notifications push indisponibles",test:"Envoyer un test",testing:"Envoi de la notification test…",
-  delivered:"Notification test livrée à cet appareil.",retry:"Échec temporaire. Une nouvelle tentative sera faite automatiquement.",
+  delivered:"Test envoyé. Vérifiez les notifications de cet appareil.",retry:"Échec temporaire. Une nouvelle tentative sera faite automatiquement.",
   order:"Mises à jour de commande",orderHelp:"Commande reçue, confirmée, en préparation, en livraison, livrée, annulée ou article nécessitant votre attention.",wholesale:"Mises à jour des demandes de gros",wholesaleHelp:"Changements de statut : examen, suivi, approbation ou informations complémentaires.",
   note:"Votre téléphone ou ordinateur contrôle les sons, vibrations, Concentration et Ne pas déranger.",
   ios:"Sur iPhone, ajoutez Zayt w Mouneh à l’écran d’accueil, ouvrez-la depuis cet écran, puis activez les notifications.",
@@ -57,7 +57,7 @@ function remindLater(){try{localStorage.setItem(PROMPT_KEY,String(Date.now()+7*8
 function permissionEligible(){return !!user&&notificationSupport()&&Notification.permission!=="denied"&&!deviceEnabled&&deviceKnown}
 function renderPermissionInvites(){
  const host=$('[data-account-panel="overview"]'),old=$("#zwmNotificationInvitation");
- const show=!!host&&permissionEligible()&&!snoozed();
+ const show=!!host&&!!user&&(permissionEligible()||(!notificationSupport()&&isAppleMobile()&&!installed()))&&!snoozed();
  if(!show){old?.remove()}else if(!old){
   const el=document.createElement("section");el.id="zwmNotificationInvitation";el.className="zwm-notification-invite account-card";
   host.prepend(el);el.addEventListener("click",inviteAction);
@@ -71,7 +71,7 @@ function inviteMarkup(allowLater){
  const supported=notificationSupport(),blocked=supported&&Notification.permission==="denied";
  const title=L("Stay updated on your orders","تابع مستجدات طلباتك","Suivez vos commandes");
  const detail=blocked?L("Notifications are blocked. You can allow them in your device or browser settings.","الإشعارات محظورة. يمكنك السماح بها من إعدادات الجهاز أو المتصفح.","Les notifications sont bloquées. Autorisez-les dans les réglages de votre appareil ou navigateur."):!supported?(isAppleMobile()&&!installed()?tr("ios"):tr("unsupported")):L("Know when your order is confirmed, prepared and on its way. No promotional alerts.","اعرف متى يتم تأكيد طلبك وتحضيره وإرساله للتوصيل. دون تنبيهات ترويجية.","Soyez informé de la confirmation, de la préparation et de la livraison de votre commande. Sans alertes promotionnelles.");
- return '<div class="zwm-invite-heading"><span class="zwm-invite-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><div><strong>'+esc(title)+'</strong><p>'+esc(detail)+'</p></div></div>'+((supported&&!blocked)?'<div class="zwm-invite-actions"><button type="button" class="zwm-invite-primary" data-invite-enable '+(enableJob?"disabled":"")+'>'+esc(enableJob?L("Enabling…","جارٍ التفعيل…","Activation…"):L("Enable notifications","فعّل الإشعارات","Activer les notifications"))+'</button>'+(allowLater?'<button type="button" data-invite-later>'+esc(L("Not now","ليس الآن","Plus tard"))+'</button>':"")+'</div>':"")+'<p class="zwm-invite-feedback" role="status">'+esc(permissionNotice)+'</p>';
+ return '<div class="zwm-invite-heading"><span class="zwm-invite-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><div><strong>'+esc(title)+'</strong><p>'+esc(detail)+'</p></div></div>'+((supported&&!blocked)?'<div class="zwm-invite-actions"><button type="button" class="zwm-invite-primary" data-invite-enable '+(enableJob?"disabled":"")+'>'+esc(enableJob?L("Enabling…","جارٍ التفعيل…","Activation…"):L("Enable notifications","فعّل الإشعارات","Activer les notifications"))+'</button>'+(allowLater?'<button type="button" data-invite-later>'+esc(L("Not now","ليس الآن","Plus tard"))+'</button>':"")+'</div>':allowLater?'<div class="zwm-invite-actions"><button type="button" data-invite-later>'+esc(L("Not now","ليس الآن","Plus tard"))+'</button></div>':"")+'<p class="zwm-invite-feedback" role="status">'+esc(permissionNotice)+'</p>';
 }
 async function inviteAction(e){
  if(e.target.closest("[data-invite-later]")){remindLater();return}
@@ -156,7 +156,7 @@ async function reg(){
 async function readyWorker(){
  let timer;try{return await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Worker unavailable")),REQUEST_TIMEOUT_MS)})])}finally{clearTimeout(timer)}
 }
-async function currentSub(){try{return(await reg()).pushManager.getSubscription()}catch{return null}}
+async function currentSub(){if(!notificationSupport())return null;const registration=await reg();return registration.pushManager.getSubscription()}
 async function registeredDevice(){
  const s=await currentSub();if(!s)return null;
  if(!user)return null;
@@ -173,10 +173,7 @@ async function subscribe(){
  await reg();const registration=await readyWorker();
  if(!valid())throw Error("Session changed");
  let sub=await registration.pushManager.getSubscription();
- let key=await api("rpc/zwm_push_public_key",{method:"POST",body:"{}"});
- if(!key){await new Promise(x=>setTimeout(x,700));key=await api("rpc/zwm_push_public_key",{method:"POST",body:"{}"})}
- if(!key)throw Error("Push temporarily unavailable");
- if(!sub)sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)});
+ if(!sub){let key=await api("rpc/zwm_push_public_key",{method:"POST",body:"{}"});if(!key){await new Promise(x=>setTimeout(x,700));key=await api("rpc/zwm_push_public_key",{method:"POST",body:"{}"})}if(!key||!valid())throw Error("Push temporarily unavailable");sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)})}
  if(!valid())throw Error("Session changed");
  const j=sub.toJSON();
  await api("push_subscriptions?on_conflict=endpoint,audience",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({
@@ -251,7 +248,7 @@ async function fetchNotifications(){
  rows=(all||[]).filter(n=>n.notification_type!=="TEST_PUSH");
  return rows;
 }
-async function markRead(id){await api("notifications?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({read_at:new Date().toISOString()})})}
+async function markRead(id){await api("notifications?id=eq."+encodeURIComponent(id),{method:"PATCH",keepalive:true,headers:{"Prefer":"return=minimal"},body:JSON.stringify({read_at:new Date().toISOString()})})}
 async function markAll(){await api("notifications?user_id=eq."+encodeURIComponent(user.id)+"&audience=eq.customer&read_at=is.null",{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({read_at:new Date().toISOString()})});await refreshBell(true)}
 async function refreshBell(force=false){
  if(!user)return;

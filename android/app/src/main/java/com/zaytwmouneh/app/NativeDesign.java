@@ -73,6 +73,14 @@ final class NativeDesign {
         private void path(Canvas c,float... pts){Path a=new Path();a.moveTo(pts[0],pts[1]);for(int i=2;i<pts.length;i+=2)a.lineTo(pts[i],pts[i+1]);c.drawPath(a,p);}
         protected void onDraw(Canvas c){super.onDraw(c);float size=Math.min(getWidth(),getHeight());c.save();c.translate((getWidth()-size)/2,(getHeight()-size)/2);c.scale(size/24,size/24);
             switch(name){
+                case "heart": {
+                    Path a=new Path();a.moveTo(12,21);a.cubicTo(7,17,2,13,2,8);
+                    a.cubicTo(2,2,9,1,12,6);a.cubicTo(15,1,22,2,22,8);a.cubicTo(22,13,17,17,12,21);
+                    c.drawPath(a,p);break;
+                }
+                case "list":c.drawRoundRect(4,3,20,21,3,3,p);path(c,7,9,8.5f,10.5f,11,7);path(c,13,9,17,9);path(c,7,15,8.5f,16.5f,11,13);path(c,13,15,17,15);break;
+                case "truck":path(c,2,17,2,6,14,6,14,17,9,17);path(c,14,10,19,10,22,14,22,17,20,17);c.drawCircle(6,17,2.5f,p);c.drawCircle(17,17,2.5f,p);break;
+                case "store":path(c,4,11,4,21,20,21,20,11);path(c,2,10,5,3,19,3,22,10,2,10);path(c,10,21,10,15,14,15,14,21);break;
                 case "menu": for(int i=6;i<=18;i+=6)c.drawLine(4,i,20,i,p);break;
                 case "back": if(getLayoutDirection()==LAYOUT_DIRECTION_RTL)path(c,9,5,16,12,9,19);else path(c,15,5,8,12,15,19);break;
                 case "chevron": if(getLayoutDirection()==LAYOUT_DIRECTION_RTL)path(c,14,6,8,12,14,18);else path(c,10,6,16,12,10,18);break;

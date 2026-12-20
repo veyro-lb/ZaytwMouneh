@@ -100,9 +100,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         NativeDesign.appear(notice);notice.announceForAccessibility(s);
         notice.postDelayed(()->{root.removeView(notice);if(feedback==notice)feedback=null;},2600);
     }
-    private void error(String s){new AlertDialog.Builder(this).setTitle(t("Please check","يرجى التحقق","Veuillez vérifier")).setMessage(s).setPositiveButton(android.R.string.ok,null).show();}
+    private void error(String s){new ShopSheet(this,language).heading(t("Please check","يرجى التحقق","Veuillez vérifier")).setMessage(s).setPositiveButton(android.R.string.ok,null).show();}
     private String problem(Exception e){return t("We couldn't complete that request. Check your connection and try again.","تعذّر إكمال الطلب. تحقق من الاتصال وحاول مجدداً.","Impossible de terminer la demande. Vérifiez votre connexion et réessayez.");}
-    private void confirm(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton(android.R.string.cancel,null).setPositiveButton(t("Confirm","تأكيد","Confirmer"),(d,w)->action.run()).show();}
+    private void confirm(String title,String message,Runnable action){new ShopSheet(this,language).heading(title).setMessage(message).setNegativeButton(android.R.string.cancel,null).setPositiveButton(t("Confirm","تأكيد","Confirmer"),(d,w)->action.run()).show();}
     private void screen(String title){
         hideKeyboard();if(page!=null)root.removeView(page);storefront.setVisibility(View.GONE);
         page=col();page.setBackgroundColor(CREAM);page.setLayoutDirection(language.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
@@ -183,7 +183,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         saveBasket();
     }
     @Override public int basketCount(){int n=0;for(Line l:basket.values())n+=l.qty;return n;}
-    @Override public void chooseLanguage(){String[] names={"English","العربية","Français"},codes={"en","ar","fr"};new AlertDialog.Builder(this).setTitle(t("Language","اللغة","Langue")).setItems(names,(d,w)->{language=codes[w];getPreferences(MODE_PRIVATE).edit().putString("app_language",language).apply();storefront.setLanguage(language);}).show();}
+    @Override public void chooseLanguage(){String[] names={"English","العربية","Français"},codes={"en","ar","fr"};new ShopSheet(this,language).heading(t("Language","اللغة","Langue")).setItems(names,(d,w)->{language=codes[w];getPreferences(MODE_PRIVATE).edit().putString("app_language",language).apply();storefront.setLanguage(language);}).show();}
     @Override public void openRoute(String next){
         if(submitting)return;
         if(next.startsWith("/account")||next.contains("auth="))dropEdit();
@@ -359,8 +359,8 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         }
         if(names.isEmpty()||names.size()==1&&checked==0)return;
         int current=checked;
-        addButton(parent,t("Change size","تغيير الحجم","Changer le format"),()->new AlertDialog.Builder(this)
-            .setTitle(pn(p)).setNegativeButton(android.R.string.cancel,null)
+        addButton(parent,t("Change size","تغيير الحجم","Changer le format"),()->new ShopSheet(this,language)
+            .heading(pn(p)).setNegativeButton(android.R.string.cancel,null)
             .setSingleChoiceItems(names.toArray(new String[0]),current,(dialog,index)->{
                 dialog.dismiss();if(index==current)return;
                 JSONObject next=variants.get(index);
@@ -408,7 +408,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         ArrayList<String> visible=new ArrayList<>(),names=new ArrayList<>();ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,names);list.setAdapter(adapter);
         Runnable filter=()->{String q=val(search).toLowerCase(Locale.ROOT);visible.clear();names.clear();for(String code:codes){String name=new Locale("",code).getDisplayCountry(loc);if((name+" "+new Locale("",code).getDisplayCountry(Locale.ENGLISH)+" "+code+" "+new Locale("",code).getDisplayCountry(new Locale("ar"))+" "+new Locale("",code).getDisplayCountry(Locale.FRENCH)).toLowerCase(Locale.ROOT).contains(q)){visible.add(code);names.add(name);}}adapter.notifyDataSetChanged();};
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){filter.run();}public void afterTextChanged(android.text.Editable e){}});filter.run();
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(t("Choose country","اختر الدولة","Choisir un pays")).setView(panel).setNegativeButton(android.R.string.cancel,null).create();
+        ShopSheet dialog=new ShopSheet(this,language).heading(t("Choose country","اختر الدولة","Choisir un pays")).setView(panel).setNegativeButton(android.R.string.cancel,null).create();
         list.setOnItemClickListener((parent,v,pos,id)->{selection[0]=visible.get(pos);target.setText(names.get(pos));dialog.dismiss();});dialog.show();
     }
     private long configCents(JSONObject zone,String a,String b,JSONObject global,String g,long def){
@@ -783,7 +783,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     }
     private void notificationPreferences(){
         boolean enabled=getPreferences(MODE_PRIVATE).getBoolean("order_notifications",false);
-        new AlertDialog.Builder(this).setTitle(t("Order notifications","إشعارات الطلب","Notifications de commande")).setMessage(t("Allow an optional device notification when the app confirms your order or shipping request. No marketing notifications.","اسمح بإشعار اختياري عند تأكيد الطلب أو طلب الشحن. لا إشعارات تسويقية.","Autorisez une notification locale lorsque l’application confirme une commande ou une demande de livraison. Aucune publicité."))
+        new ShopSheet(this,language).heading(t("Order notifications","إشعارات الطلب","Notifications de commande")).setMessage(t("Allow an optional device notification when the app confirms your order or shipping request. No marketing notifications.","اسمح بإشعار اختياري عند تأكيد الطلب أو طلب الشحن. لا إشعارات تسويقية.","Autorisez une notification locale lorsque l’application confirme une commande ou une demande de livraison. Aucune publicité."))
         .setNegativeButton(t("Not now","ليس الآن","Pas maintenant"),(d,w)->{}).setNeutralButton(t("Turn off","إيقاف","Désactiver"),(d,w)->getPreferences(MODE_PRIVATE).edit().putBoolean("order_notifications",false).apply())
         .setPositiveButton(enabled?t("Keep on","إبقاء التفعيل","Maintenir"):t("Allow","سماح","Autoriser"),(d,w)->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},72);}else getPreferences(MODE_PRIVATE).edit().putBoolean("order_notifications",true).apply();}).show();
     }
@@ -823,7 +823,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         LinearLayout tools=row();
         TextView index=button(t("Contents","الفهرس","Sommaire"),()->{
             if(topics.isEmpty())return;
-            new AlertDialog.Builder(this).setTitle(t("Jump to section","انتقل إلى القسم","Aller à la section"))
+            new ShopSheet(this,language).heading(t("Jump to section","انتقل إلى القسم","Aller à la section"))
                 .setItems(topics.toArray(new String[0]),(d,i)->pageScroll.scrollTo(0,anchors.get(i).getTop())).show();
         },true);
         tools.addView(index,new LinearLayout.LayoutParams(0,-2,1));
@@ -846,7 +846,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         }
         readable(target);if(topics.size()<2)index.setVisibility(View.GONE);
     }
-    private void legalDialog(String slug){ScrollView sc=new ScrollView(this);LinearLayout contents=col();pad(contents,12,9,12,10);contents.setBackgroundColor(CREAM);renderDocumentBlocks(contents,slug);sc.addView(contents);new AlertDialog.Builder(this).setTitle(slug.equals("terms")?t("Terms of service","شروط الخدمة","Conditions"):t("Privacy policy","سياسة الخصوصية","Confidentialité")).setView(sc).setPositiveButton(android.R.string.ok,null).show();}
+    private void legalDialog(String slug){ScrollView sc=new ScrollView(this);LinearLayout contents=col();pad(contents,12,9,12,10);contents.setBackgroundColor(CREAM);renderDocumentBlocks(contents,slug);sc.addView(contents);new ShopSheet(this,language).heading(slug.equals("terms")?t("Terms of service","شروط الخدمة","Conditions"):t("Privacy policy","سياسة الخصوصية","Confidentialité")).setView(sc).setPositiveButton(android.R.string.ok,null).show();}
     private void gifts(){
         loading(t("Gift boxes","صناديق الهدايا","Coffrets cadeaux"));work(()->currentCatalogue(false),rows->{screen(t("Gift boxes","صناديق الهدايا","Coffrets cadeaux"));editorialHeader("gift-hero.webp",t("A thoughtful gift","هدية من القلب","Un cadeau attentionné"),t("Made from the Lebanese pantry.","من المونة اللبنانية.","Issu de la mouneh libanaise."));LinearLayout custom=card(body);heading(custom,t("Build your own gift","حضّر هديتك","Composez votre coffret"));
         note(custom,t("Choose products, then select “Send this basket as a gift” at checkout in Lebanon. Add a card and choose the wrapping.","اختر المنتجات ثم حدّد «أرسل هذه السلّة كهدية» عند إتمام الطلب في لبنان وأضف بطاقة واختر التغليف.","Choisissez vos produits puis « Offrir ce panier » à la commande au Liban pour ajouter une carte et choisir l’emballage."));
@@ -919,7 +919,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                         values.add(j("product_id",p.optString("id"),"product_name_snapshot",pn(p),"selected_variant",format,"notes",""));
                     }
                 }
-                AlertDialog dialog=new AlertDialog.Builder(this).setTitle(browse.getText()).setNegativeButton(android.R.string.cancel,null).create();
+                ShopSheet dialog=new ShopSheet(this,language).heading(browse.getText()).setNegativeButton(android.R.string.cancel,null).create();
                 LinearLayout panel=col();pad(panel,16,8,16,8);EditText search=field(panel,t("Search","بحث","Rechercher"),"",txt);
                 ListView list=new ListView(this);ArrayAdapter<String> choices=new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,new ArrayList<>(labels));
                 list.setAdapter(choices);panel.addView(list,new LinearLayout.LayoutParams(-1,dp(280)));dialog.setView(panel);

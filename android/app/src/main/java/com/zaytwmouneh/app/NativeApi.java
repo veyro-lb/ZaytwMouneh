@@ -88,6 +88,19 @@ final class NativeApi {
         }
         return session.getString("access_token");
     }
+    synchronized android.net.Uri beginGoogle(String redirect)throws Exception{
+        if(signed())throw new IOException("Already signed in");
+        byte[] random=new byte[48];new java.security.SecureRandom().nextBytes(random);
+        String verifier=Base64.encodeToString(random,Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING);
+        String challenge=Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)),Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING);
+        writeSecure("google_pkce",obj("verifier",verifier,"created",System.currentTimeMillis(),"redirect",redirect));
+        return android.net.Uri.parse(base+"/auth/v1/authorize").buildUpon().appendQueryParameter("provider","google").appendQueryParameter("redirect_to",redirect).appendQueryParameter("code_challenge",challenge).appendQueryParameter("code_challenge_method","S256").build();
+    }
+    synchronized void finishGoogle(String code,String redirect)throws Exception{
+        JSONObject p=readSecure("google_pkce");if(p==null||signed()||!redirect.equals(p.optString("redirect"))||System.currentTimeMillis()-p.optLong("created",0)>600000||code==null||code.isEmpty()||code.length()>2048)throw new IOException("No active sign-in request");
+        saveSession(request("/auth/v1/token?grant_type=pkce","POST",obj("auth_code",code,"code_verifier",p.getString("verifier")),null));writeSecure("google_pkce",null);
+        try{acceptTerms();}catch(Exception e){signOut();throw e;}
+    }
     synchronized void signIn(String email,String password)throws Exception{
         saveSession(request("/auth/v1/token?grant_type=password","POST",obj("email",email,"password",password),null));
     }
@@ -118,6 +131,10 @@ final class NativeApi {
         signIn(email,password);if(!owner.equals(userId()))throw new IOException("Account mismatch");
         request("/rest/v1/rpc/mouneh_delete_account","POST",obj("confirm_email",email),token());
         writeSecure("session",null);writeSecure("last_receipt",null);session=null;
+    }
+    synchronized JSONObject wholesale(String method,JSONObject body)throws Exception{
+        if(!method.matches("submit_wholesale_enquiry|get_wholesale_enquiry_status|get_my_wholesale_enquiries"))throw new IOException("Invalid endpoint");
+        return request("/rest/v1/rpc/"+method,"POST",body,signed()?token():null);
     }
     synchronized JSONObject shipping(String id,JSONObject payload)throws Exception{
         return request("/rest/v1/rpc/zwm_shipping_request","POST",obj("request_id",id,"p",payload),signed()?token():null);

@@ -110,3 +110,14 @@ for r in recipes:r.update(fr.get(r["id"],{}))
 assert len(recipes)>=25
 (out/"recipes.json").write_text(json.dumps(recipes,ensure_ascii=False))
 print("Prepared",len(photos),"photo references and",len(recipes),"native recipes; English/Arabic legal text and available French translations.")
+
+
+# Same public locality index used by the website; preserve the source attribution.
+area_source=root/"public/lebanon-areas.js"
+area_text=area_source.read_text(encoding="utf-8")
+area_json=area_text.split("window.ZWM_LEBANON_AREAS=",1)[1].strip().rstrip(";")
+parsed_areas=json.loads(area_json)
+assert len(parsed_areas)>100
+area_output=root/"android/app/src/main/assets/native"
+(area_output/"lebanon-areas.json").write_text(json.dumps(parsed_areas,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+(area_output/"lebanon-areas-LICENSE.txt").write_text(area_text.split("window.ZWM_LEBANON_AREAS=",1)[0]+"\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\n",encoding="utf-8")

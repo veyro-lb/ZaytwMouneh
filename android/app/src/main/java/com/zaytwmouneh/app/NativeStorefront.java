@@ -27,6 +27,7 @@ final class NativeStorefront extends LinearLayout {
         void loadMember();
         void nativeSectionChanged();
         int basketCount();
+        void addSelectedProduct(String product,String variant,long expectedCents);
     }
     private static final int GREEN=NativeDesign.GREEN, CREAM=NativeDesign.CREAM, PAPER=NativeDesign.PAPER, INK=NativeDesign.INK, MUTED=NativeDesign.MUTED, GOLD=NativeDesign.GOLD, LINE=NativeDesign.LINE;
     private final Host host;
@@ -34,12 +35,13 @@ final class NativeStorefront extends LinearLayout {
     private final ArrayList<Product> products=new ArrayList<>(), filtered=new ArrayList<>();
     private final ArrayList<String> categories=new ArrayList<>();
     private final JSONObject frenchCategories;
-    private final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(5*1024*1024){
+    private final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(12*1024*1024){
         @Override protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
     };
     private String lang, tab="home", selectedCategory="", query="";
     private LinearLayout main, header, nav;
     private NativeDesign.CartButton basketBadge;
+    private final Map<String,String> chosenSizes=new HashMap<>();
     private String sort="featured"; private HorizontalScrollView categoryRail; private TextView categoryButton;
     private GridView list;
     private String memberStatus="loading";
@@ -146,9 +148,9 @@ final class NativeStorefront extends LinearLayout {
     String productName(String id){Product p=product(id);return p==null?id:p.name(lang);}
     void updateBasketBadge(){if(basketBadge!=null)basketBadge.setCount(host.basketCount());}
     Bitmap productBitmap(String id){return bitmap("thumbs/"+id+".webp");}
-    void showProductPhoto(ImageView v,String id,JSONObject p,boolean detail){photos.show(v,id,p,productBitmap(id),detail);}
+    void showProductPhoto(ImageView v,String id,JSONObject p,boolean detail){photos.show(v,id,p,null,detail);}
     private Product product(String id){for(Product p:products)if(p.id.equals(id))return p;return null;}
-    private void openProduct(Product p){saveList();host.openRoute("/product/"+p.id);}
+    private void openProduct(Product p){saveList();host.openRoute("/product/"+p.id+(chosenSizes.containsKey(p.id)?"?size="+android.net.Uri.encode(chosenSizes.get(p.id)):""));}
     private void saveList(){if(list!=null){lastIndex=list.getFirstVisiblePosition();View v=list.getChildAt(0);lastTop=v==null?0:v.getTop();}}
     boolean isHome(){return tab.equals("home");}
     void setLanguage(String language){if(lang.equals(language))return;saveList();lang=language;render();}
@@ -165,7 +167,7 @@ final class NativeStorefront extends LinearLayout {
         header.addView(menuButton,new LayoutParams(dp(46),dp(48)));
         ImageView logo=new ImageView(getContext());logo.setImageResource(R.drawable.app_icon);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LayoutParams lpLogo=new LayoutParams(dp(36),dp(36));lpLogo.setMarginEnd(dp(6));header.addView(logo,lpLogo);
-        TextView brand=text(t("Zayt w Mouneh","زيت ومونة","Zayt w Mouneh"),17,GREEN,true);brand.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.setMaxLines(1);
+        TextView brand=text(t("Zayt w Mouneh","زيت ومونة","Zayt w Mouneh"),18,GREEN,true);NativeDesign.editorial(brand,lang.equals("ar"));brand.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.setMaxLines(1);
         header.addView(brand,new LayoutParams(0,dp(48),1));
         TextView language=button(lang.toUpperCase(Locale.ROOT),host::chooseLanguage,PAPER,GREEN);language.setTextSize(12);pad(language,4,0,4,0);language.setBackground(NativeDesign.ripple(getContext(),PAPER,13,LINE));LayoutParams langP=new LayoutParams(dp(42),dp(46));langP.setMarginEnd(dp(6));header.addView(language,langP);
         basketBadge=new NativeDesign.CartButton(getContext(),t("Basket","السلة","Panier"),()->open("/basket"));header.addView(basketBadge,new LayoutParams(dp(48),dp(48)));updateBasketBadge();
@@ -198,28 +200,28 @@ final class NativeStorefront extends LinearLayout {
 
         // A single strong editorial hero, using the existing store artwork.
         LinearLayout hero=col();hero.setBackground(shape(GREEN,21,0));hero.setClipToOutline(true);
-        ImageView real=image("hero.webp",ImageView.ScaleType.CENTER_CROP);real.setClipToOutline(false);hero.addView(real,new LayoutParams(-1,dp(164)));
+        ImageView real=image("hero.webp",ImageView.ScaleType.CENTER_CROP);real.setClipToOutline(false);hero.addView(real,new LayoutParams(-1,dp(194)));
         LinearLayout hc=col();pad(hc,17,13,17,16);
-        TextView headline=text(t("From the village to your table","من الضيعة إلى مائدتكم","Du village à votre table"),24,PAPER,true);hc.addView(headline);
+        TextView headline=text(t("From the village to your table","من الضيعة إلى مائدتكم","Du village à votre table"),27,PAPER,true);NativeDesign.editorial(headline,lang.equals("ar"));hc.addView(headline);
         TextView sub=text(t("Authentic Lebanese mouneh, prepared with care.","مونة لبنانية أصيلة، محضّرة بعناية.","Mouneh libanaise authentique, préparée avec soin."),13,0xffe2e9d9,false);hc.addView(sub);space(hc,12);
         hc.addView(button(t("Shop the pantry","تسوّق المونة","Découvrir la boutique"),()->showCatalogue(""),GOLD,GREEN),new LayoutParams(-1,-2));
         hero.addView(hc,new LayoutParams(-1,-2));body.addView(hero,new LayoutParams(-1,-2));space(body,21);
-
-        sectionTitle(body,t("Shop by category","تسوّق حسب الفئة","Acheter par catégorie"),t("View all","عرض الكل","Tout voir"),()->showCatalogue(""));
-        LinearLayout categoriesRow=row();categoriesRow.setGravity(Gravity.TOP);String[] cats={"Olive Oil","Honey","Mouneh","Spices"};String[] ids={"extra-virgin-olive-oil","oak-honey","zaatar-baladi-extra","bhar-dajaj"};
-        for(int i=0;i<cats.length;i++)category(categoriesRow,cats[i],ids[i]);body.addView(categoriesRow,new LayoutParams(-1,-2));space(body,24);
 
         Product oil=product("extra-virgin-olive-oil");if(oil!=null){
             LinearLayout feature=row();pad(feature,12,12,12,12);feature.setBackground(shape(0xffe7eee2,20,0));ImageView photo=image("",ImageView.ScaleType.FIT_CENTER);showProductPhoto(photo,oil.id,oil.live,false);feature.addView(photo,new LayoutParams(dp(106),dp(125)));
             LinearLayout details=col();pad(details,13,0,0,0);details.setGravity(Gravity.CENTER_VERTICAL);details.addView(text(t("Extra virgin olive oil","زيت زيتون بكر ممتاز","Huile d’olive vierge extra"),19,GREEN,true));space(details,4);details.addView(text(t("Discover our olive oil collection.","اكتشف مجموعة زيت الزيتون.","Découvrez notre sélection."),12,MUTED,false));space(details,7);details.addView(button(t("Shop olive oil","تسوّق الزيت","Voir les huiles"),()->showCatalogue("Olive Oil"),GREEN,Color.WHITE));feature.addView(details,new LayoutParams(0,-2,1));body.addView(feature,new LayoutParams(-1,-2));space(body,23);
         }
         ArrayList<Product> festive=selectProducts("festive-gift-box-10","festive-gift-box-12","festive-gift-box-25");if(!festive.isEmpty()){sectionTitle(body,t("Festive gift boxes","صناديق الهدايا","Coffrets cadeaux"),t("See gifts","الهدايا","Voir les cadeaux"),()->open("/gift"));productRail(body,festive);space(body,24);}
+        sectionTitle(body,t("Shop by category","تسوّق حسب الفئة","Acheter par catégorie"),t("View all","عرض الكل","Tout voir"),()->showCatalogue(""));
+        LinearLayout categoriesRow=row();categoriesRow.setGravity(Gravity.TOP);String[] cats={"Olive Oil","Honey","Mouneh","Spices"};String[] ids={"extra-virgin-olive-oil","oak-honey","zaatar-baladi-extra","bhar-dajaj"};
+        for(int i=0;i<cats.length;i++)category(categoriesRow,cats[i],ids[i]);body.addView(categoriesRow,new LayoutParams(-1,-2));space(body,24);
+
         sectionTitle(body,t("Pantry favourites","من مفضّلات المونة","Les favoris de la mouneh"),t("Shop all","تسوّق الكل","Tout voir"),()->showCatalogue(""));
-        productRail(body,selectProducts("extra-virgin-olive-oil","oak-honey","makdous-el-beqaa-seda","zaatar-baladi-extra"));space(body,22);
+        productRail(body,selectProducts("oak-honey","makdous-el-beqaa-seda","zaatar-baladi-extra","bhar-dajaj"));space(body,22);
         LinearLayout points=row();pad(points,14,14,14,14);points.setBackground(shape(GREEN,18,0));FrameLayout leaf=new FrameLayout(getContext());leaf.setBackground(shape(0xff326746,16,0));leaf.addView(new NativeDesign.Icon(getContext(),"points",GOLD),new FrameLayout.LayoutParams(dp(29),dp(29),Gravity.CENTER));points.addView(leaf,new LayoutParams(dp(48),dp(48)));LinearLayout copy=col();pad(copy,11,0,8,0);copy.addView(text(t("Mouneh Points","نقاط المونة","Mouneh Points"),17,PAPER,true));copy.addView(text(t("Earn points and discover your rewards.","اجمع النقاط واكتشف مكافآتك.","Cumulez des points et découvrez vos récompenses."),12,0xffd4e2d0,false));points.addView(copy,new LayoutParams(0,-2,1));points.addView(new NativeDesign.Icon(getContext(),"chevron",PAPER),new LayoutParams(dp(20),dp(20)));click(points,t("Mouneh Points","نقاط المونة","Mouneh Points"),()->showMember(true),GREEN,18);body.addView(points,new LayoutParams(-1,-2));space(body,16);
     }
     private ArrayList<Product> selectProducts(String... ids){ArrayList<Product> out=new ArrayList<>();for(String id:ids){Product p=product(id);if(p!=null)out.add(p);}return out;}
-    private void sectionTitle(LinearLayout body,String title,String action,Runnable tap){LinearLayout h=row();TextView name=text(title,20,INK,true);h.addView(name,new LayoutParams(0,-2,1));TextView link=text(action,12,GREEN,true);pad(link,5,8,0,8);link.setGravity(Gravity.END);link.setMinHeight(dp(44));link.setOnClickListener(v->tap.run());h.addView(link,new LayoutParams(-2,-2));body.addView(h);space(body,7);}
+    private void sectionTitle(LinearLayout body,String title,String action,Runnable tap){LinearLayout h=row();TextView name=text(title,22,INK,true);NativeDesign.editorial(name,lang.equals("ar"));h.addView(name,new LayoutParams(0,-2,1));TextView link=text(action,12,GREEN,true);pad(link,5,8,0,8);link.setGravity(Gravity.END);link.setMinHeight(dp(44));link.setOnClickListener(v->tap.run());h.addView(link,new LayoutParams(-2,-2));body.addView(h);space(body,7);}
     private void productRail(LinearLayout body,List<Product> rows){
         HorizontalScrollView rail=new HorizontalScrollView(getContext());rail.setHorizontalScrollBarEnabled(false);rail.setFillViewport(false);LinearLayout cards=row();cards.setGravity(Gravity.TOP);rail.addView(cards,new HorizontalScrollView.LayoutParams(-2,-2));
         int width=Math.min(174,Math.max(145,Math.round(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density/2)-23));
@@ -227,7 +229,7 @@ final class NativeStorefront extends LinearLayout {
     }
     private void category(LinearLayout row,String category,String id){
         LinearLayout tile=col();pad(tile,4,5,4,5);tile.setGravity(Gravity.CENTER_HORIZONTAL);ImageView picture=image("",ImageView.ScaleType.FIT_CENTER);Product p=product(id);if(p!=null)showProductPhoto(picture,p.id,p.live,false);else picture.setImageResource(R.drawable.app_icon);
-        tile.addView(picture,new LayoutParams(-1,dp(64)));space(tile,3);TextView title=text(categoryName(category),12,GREEN,true);title.setGravity(Gravity.CENTER);title.setMaxLines(2);tile.addView(title,new LayoutParams(-1,-2));click(tile,categoryName(category),()->showCatalogue(category),PAPER,15);LayoutParams lp=new LayoutParams(0,-2,1);lp.setMarginEnd(dp(row.getChildCount()<3?6:0));row.addView(tile,lp);
+        tile.addView(picture,new LayoutParams(-1,dp(78)));space(tile,3);TextView title=text(categoryName(category),12,GREEN,true);title.setGravity(Gravity.CENTER);title.setMaxLines(2);tile.addView(title,new LayoutParams(-1,-2));int tint=category.equals("Honey")?0xfff6e5be:category.equals("Spices")?0xfff4ddd0:category.equals("Mouneh")?0xffefe3d2:0xffe5eddb;click(tile,categoryName(category),()->showCatalogue(category),tint,15);LayoutParams lp=new LayoutParams(0,-2,1);lp.setMarginEnd(dp(row.getChildCount()<3?6:0));row.addView(tile,lp);
     }
     String categoryName(String c){
         if(lang.equals("fr"))return frenchCategories.optString(c,c);
@@ -300,7 +302,7 @@ final class NativeStorefront extends LinearLayout {
             }
             space(body,12);accountRow(body,t("How Mouneh Points work","كيف تعمل نقاط المونة","Fonctionnement des points"),"",()->open("/terms#terms-rewards"));
         }else if(!memberStatus.equals("loading")){
-            space(body,17);accountRow(body,t("Privacy & account deletion","الخصوصية وحذف الحساب","Confidentialité et suppression"),"",()->open("/account-deletion"));
+            space(body,17);accountRow(body,t("Privacy & account settings","الخصوصية وإعدادات الحساب","Confidentialité et compte"),"",()->open("/account-deletion"));
             accountRow(body,t("Contact support","اتصل بالدعم","Contacter l’assistance"),"",()->open("/contact"));
         }
         if(signed){space(body,12);body.addView(button(t("Refresh account","تحديث الحساب","Actualiser le compte"),this::refreshMember,PAPER,GREEN));}
@@ -310,12 +312,12 @@ final class NativeStorefront extends LinearLayout {
         row.addView(new NativeDesign.Icon(getContext(),"chevron",GREEN),new LayoutParams(dp(20),dp(20)));click(row,title,action,PAPER,14);row.setMinimumHeight(dp(58));body.addView(row,new LayoutParams(-1,-2));space(body,7);
     }
     private void catalogue(){
-        LinearLayout controls=col();pad(controls,14,11,14,5);main.addView(controls,new LayoutParams(-1,-2));
+        LinearLayout controls=col();pad(controls,14,8,14,5);main.addView(controls,new LayoutParams(-1,-2));
         LinearLayout titleLine=row();TextView heading=text(tab.equals("search")?t("Search","بحث","Recherche"):t("Shop the pantry","تسوّق المونة","La boutique"),22,INK,true);titleLine.addView(heading,new LayoutParams(0,-2,1));FrameLayout sortButton=NativeDesign.iconButton(getContext(),"sort",t("Sort products","ترتيب المنتجات","Trier les produits"),this::sortProducts,PAPER,GREEN);titleLine.addView(sortButton,new LayoutParams(dp(46),dp(46)));controls.addView(titleLine);space(controls,6);
         LinearLayout searchbar=row();searchbar.setBackground(shape(PAPER,15,LINE));pad(searchbar,12,0,5,0);searchbar.addView(new NativeDesign.Icon(getContext(),"search",MUTED),new LayoutParams(dp(21),dp(21)));
         EditText field=new EditText(getContext());field.setSingleLine();field.setTextSize(14);field.setTextColor(INK);field.setHintTextColor(MUTED);field.setHint(t("Find a product","ابحث عن منتج","Rechercher un produit"));NativeDesign.style(field,false,lang.equals("ar"));pad(field,8,4,2,4);field.setBackgroundColor(Color.TRANSPARENT);field.setText(query);field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);searchbar.addView(field,new LayoutParams(0,dp(46),1));
         FrameLayout clear=NativeDesign.iconButton(getContext(),"close",t("Clear search","مسح البحث","Effacer"),()->field.setText(""),PAPER,MUTED);searchbar.addView(clear,new LayoutParams(dp(38),dp(42)));controls.addView(searchbar,new LayoutParams(-1,dp(49)));space(controls,10);
-        categoryRail=new HorizontalScrollView(getContext());categoryRail.setFillViewport(false);categoryRail.setHorizontalScrollBarEnabled(false);controls.addView(categoryRail,new LayoutParams(-1,-2));refreshCategoryChips();space(controls,5);
+        categoryRail=null;
         LinearLayout filters=row();categoryButton=button(t("All categories","كل الفئات","Toutes les catégories"),this::chooseCategory,PAPER,GREEN);categoryButton.setTextSize(12);pad(categoryButton,10,5,10,5);categoryButton.setMinHeight(dp(44));categoryButton.setBackground(NativeDesign.ripple(getContext(),PAPER,12,LINE));categoryButton.setMaxLines(1);categoryButton.setEllipsize(android.text.TextUtils.TruncateAt.END);filters.addView(categoryButton,new LayoutParams(0,dp(44),1));
         resultLabel=text("",12,MUTED,false);resultLabel.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);pad(resultLabel,8,0,0,0);filters.addView(resultLabel,new LayoutParams(0,dp(44),1));controls.addView(filters,new LayoutParams(-1,dp(45)));space(controls,5);
         list=new GridView(getContext());list.setNumColumns(2);list.setHorizontalSpacing(dp(10));list.setVerticalSpacing(dp(10));list.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);pad(list,14,0,14,15);list.setClipToPadding(false);list.setVerticalScrollBarEnabled(false);list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -345,20 +347,30 @@ final class NativeStorefront extends LinearLayout {
         TextView arrow=text(lang.equals("ar")?"‹":"›",24,GREEN,true);arrow.setGravity(Gravity.CENTER);l.addView(arrow,new LayoutParams(dp(24),-1));return l;
     }
     private int rank(String c){int i=Arrays.asList("Olive Oil","Honey","Mouneh","Spices","Olives","Pickles","Sweets + Candy").indexOf(c);return i<0?10:i;}
-    private String productPrice(Product p){if(liveCatalogue&&p.price!=null){String value=String.format(Locale.US,"$%.2f",p.price[0]);return p.price[1]>p.price[0]?t("From ","من ","Dès ")+value:value;}if(liveCatalogue&&!p.availability.isEmpty()&&!p.availability.equals("in_stock"))return t("Check availability","تحقّق من التوفّر","Vérifier la disponibilité");return t("View product","عرض المنتج","Voir le produit");}
+    private ArrayList<JSONObject> availableSizes(Product p){
+        ArrayList<JSONObject> out=new ArrayList<>();if(!liveCatalogue||p.live==null||!p.availability.equals("in_stock")||Arrays.asList("barley-flour","bezer-al-ketan").contains(p.id))return out;
+        JSONArray all=p.live.optJSONArray("variants");if(all!=null)for(int i=0;i<all.length();i++){JSONObject v=all.optJSONObject(i);if(v!=null&&!v.optString("id").isEmpty()&&sizeCents(v)>0)out.add(v);}return out;
+    }
+    private long sizeCents(JSONObject v){try{if(v==null||v.optBoolean("quoteOnly"))return -1;java.math.BigDecimal n=new java.math.BigDecimal(v.getString("price"));return n.signum()>0&&n.compareTo(new java.math.BigDecimal("100000"))<0?n.movePointRight(2).longValueExact():-1;}catch(Exception e){return -1;}}
+    private JSONObject selectedSize(Product p){ArrayList<JSONObject> sizes=availableSizes(p);if(sizes.isEmpty())return null;String id=chosenSizes.get(p.id);for(JSONObject v:sizes)if(v.optString("id").equals(id))return v;return sizes.get(0);}
+    private String sizeName(JSONObject v){return v.optString(lang.equals("ar")?"sizeAr":lang.equals("fr")?"sizeFr":"sizeEn",v.optString("sizeEn",v.optString("id")));}
+    private String exactPrice(JSONObject v){return String.format(Locale.US,"$%.2f",sizeCents(v)/100.0);}
+    private String productPrice(Product p){JSONObject v=selectedSize(p);return v!=null?exactPrice(v):liveCatalogue?t("View details","عرض التفاصيل","Voir détails"):t("Check price","تحقق من السعر","Voir le prix");}
     private LinearLayout gridCard(){
-        LinearLayout card=col();pad(card,8,8,8,8);card.setBackground(shape(PAPER,17,LINE));card.setClipToOutline(true);
-        ImageView picture=image("",ImageView.ScaleType.FIT_CENTER);picture.setBackground(shape(NativeDesign.SURFACE,12,0));card.addView(picture,new LayoutParams(-1,dp(133)));space(card,5);
-        TextView name=text("",14,INK,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.TOP);name.setLineSpacing(0,1);card.addView(name,new LayoutParams(-1,dp(41*Math.max(1f,getResources().getConfiguration().fontScale))));
-        TextView category=text("",11,MUTED,false);category.setMaxLines(1);category.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(category,new LayoutParams(-1,dp(20*Math.max(1f,getResources().getConfiguration().fontScale))));
-        LinearLayout actions=row();TextView price=text("",14,GREEN,true);price.setMaxLines(2);price.setEllipsize(android.text.TextUtils.TruncateAt.END);actions.addView(price,new LayoutParams(0,dp(45),1));
-        FrameLayout plus=NativeDesign.iconButton(getContext(),"plus",t("Choose size and add","اختر الحجم وأضف","Choisir un format et ajouter"),()->{},GREEN,Color.WHITE);actions.addView(plus,new LayoutParams(dp(44),dp(44)));card.addView(actions,new LayoutParams(-1,dp(46)));return card;
+        LinearLayout card=col();pad(card,9,9,9,9);card.setBackground(shape(PAPER,16,LINE));card.setClipToOutline(true);
+        ImageView picture=image("",ImageView.ScaleType.FIT_CENTER);picture.setBackground(shape(NativeDesign.SURFACE,12,0));card.addView(picture,new LayoutParams(-1,dp(145)));space(card,7);
+        TextView name=text("",15,INK,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.TOP);card.addView(name,new LayoutParams(-1,dp(43*Math.max(1f,getResources().getConfiguration().fontScale))));
+        TextView choice=text("",12,GREEN,true);choice.setMaxLines(1);choice.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(choice,8,2,8,2);choice.setBackground(NativeDesign.ripple(getContext(),NativeDesign.SURFACE,10,LINE));card.addView(choice,new LayoutParams(-1,dp(43)));space(card,3);
+        LinearLayout actions=row();TextView price=text("",17,GREEN,true);price.setMaxLines(2);price.setEllipsize(android.text.TextUtils.TruncateAt.END);actions.addView(price,new LayoutParams(0,dp(45),1));
+        FrameLayout plus=NativeDesign.iconButton(getContext(),"plus",t("Add to basket","أضف إلى السلة","Ajouter au panier"),()->{},GOLD,GREEN);actions.addView(plus,new LayoutParams(dp(46),dp(46)));card.addView(actions,new LayoutParams(-1,dp(48)));return card;
     }
     private void bindCard(LinearLayout card,Product p,int imageHeight){
         ImageView picture=(ImageView)card.getChildAt(0);picture.setLayoutParams(new LayoutParams(-1,imageHeight));showProductPhoto(picture,p.id,p.live,false);
-        ((TextView)card.getChildAt(2)).setText(p.name(lang));((TextView)card.getChildAt(3)).setText(categoryName(p.category));LinearLayout actions=(LinearLayout)card.getChildAt(4);((TextView)actions.getChildAt(0)).setText(productPrice(p));
-        View plus=actions.getChildAt(1);plus.setContentDescription(t("Choose size for ","اختر الحجم لـ ","Choisir un format pour ")+p.name(lang));plus.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);openProduct(p);});
-        card.setBackground(NativeDesign.ripple(getContext(),PAPER,17,LINE));card.setOnClickListener(v->{hideKeyboard();openProduct(p);});card.setContentDescription(p.name(lang)+" · "+productPrice(p));
+        ((TextView)card.getChildAt(2)).setText(p.name(lang));TextView choice=(TextView)card.getChildAt(3);LinearLayout actions=(LinearLayout)card.getChildAt(5);TextView price=(TextView)actions.getChildAt(0);View plus=actions.getChildAt(1);
+        Runnable update=()->{JSONObject v=selectedSize(p);choice.setText(v==null?t("View options","عرض الخيارات","Voir options"):sizeName(v)+(availableSizes(p).size()>1?"  ▾":""));price.setText(productPrice(p));plus.setContentDescription(t("Add to basket: ","أضف إلى السلة: ","Ajouter au panier : ")+p.name(lang)+(v==null?"":" "+sizeName(v)));};
+        choice.setOnClickListener(w->{ArrayList<JSONObject> sizes=availableSizes(p);if(sizes.isEmpty()){openProduct(p);return;}if(sizes.size()==1){openProduct(p);return;}String[] names=new String[sizes.size()];int chosen=0;JSONObject current=selectedSize(p);for(int i=0;i<sizes.size();i++){JSONObject v=sizes.get(i);names[i]=sizeName(v)+"  ·  "+exactPrice(v);if(current!=null&&v.optString("id").equals(current.optString("id")))chosen=i;}new android.app.AlertDialog.Builder(getContext()).setTitle(t("Choose size","اختر الحجم","Choisir un format")).setSingleChoiceItems(names,chosen,(dialog,which)->{chosenSizes.put(p.id,sizes.get(which).optString("id"));update.run();dialog.dismiss();}).setNegativeButton(android.R.string.cancel,null).show();});
+        plus.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);JSONObject selected=selectedSize(p);if(selected==null)openProduct(p);else host.addSelectedProduct(p.id,selected.optString("id"),sizeCents(selected));});
+        card.setBackground(NativeDesign.ripple(getContext(),PAPER,16,LINE));card.setOnClickListener(v->{hideKeyboard();openProduct(p);});picture.setOnClickListener(v->{hideKeyboard();openProduct(p);});((TextView)card.getChildAt(2)).setOnClickListener(v->{hideKeyboard();openProduct(p);});update.run();
     }
     private final class ProductAdapter extends BaseAdapter{
         public int getCount(){return filtered.size();}public Object getItem(int p){return filtered.get(p);}public long getItemId(int p){return filtered.get(p).id.hashCode();}

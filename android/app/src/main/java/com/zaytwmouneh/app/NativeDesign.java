@@ -27,7 +27,17 @@ final class NativeDesign {
         fonts.put(key,result);return result;
     }
     static boolean arabic(CharSequence t){if(t==null)return false;for(int i=0;i<t.length();i++){char c=t.charAt(i);if(c>=0x0600&&c<=0x06ff)return true;}return false;}
-    static void style(TextView v,boolean bold,boolean ar){v.setTypeface(font(bold,ar));v.setIncludeFontPadding(true);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
+    static synchronized Typeface brandFont(Context c,boolean bold,boolean ar,boolean editorial){
+        if(ar)return font(bold,true);
+        String k=editorial?"dm-serif":bold?"dm-sans-650":"dm-sans-400";Typeface result=fonts.get(k);if(result!=null)return result;
+        try{if(editorial)result=Typeface.createFromAsset(c.getAssets(),"native/fonts/DMSerifDisplay-Regular.ttf");
+            else if(android.os.Build.VERSION.SDK_INT>=26)result=new Typeface.Builder(c.getAssets(),"native/fonts/DMSans.ttf").setFontVariationSettings(bold?"'wght' 650":"'wght' 400").build();
+            else result=Typeface.create(Typeface.createFromAsset(c.getAssets(),"native/fonts/DMSans.ttf"),bold?Typeface.BOLD:Typeface.NORMAL);
+        }catch(RuntimeException ignored){}
+        if(result==null)result=editorial?Typeface.create("serif",Typeface.NORMAL):font(bold,false);fonts.put(k,result);return result;
+    }
+    static void editorial(TextView v,boolean ar){v.setTypeface(brandFont(v.getContext(),true,ar,true));}
+    static void style(TextView v,boolean bold,boolean ar){v.setTypeface(brandFont(v.getContext(),bold,ar,false));v.setIncludeFontPadding(true);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
     static GradientDrawable shape(Context c,int fill,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,radius));if(stroke!=0)d.setStroke(dp(c,1),stroke);return d;}
     static RippleDrawable ripple(Context c,int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(fill==GREEN||fill==DEEP?0x28ffffff:0x1b12452b),shape(c,fill,radius,stroke),null);}
     static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);r.run();});}

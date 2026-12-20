@@ -35,6 +35,8 @@ jobs:
         run: node tests/android-native-preview-regression.cjs
       - name: Verify native catalogue and account data boundaries
         run: node tests/android-native-storefront-regression.cjs
+      - name: Verify checkout, gifts, wholesale and OAuth contracts
+        run: node tests/android-native-commerce-parity.cjs
       - name: Unit test navigation recovery policy
         run: |
           mkdir -p /tmp/zwm-policy
@@ -48,7 +50,7 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: android-native-commerce-2.1.0
+          name: android-native-commerce-2.2.0
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab

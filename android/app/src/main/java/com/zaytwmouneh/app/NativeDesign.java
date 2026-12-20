@@ -31,9 +31,9 @@ final class NativeDesign {
         String key=face+"-"+bold;
         if(fonts.containsKey(key))return fonts.get(key);
         try{
-            String file="native/fonts/"+face+".ttf";
+            String file="native/fonts/"+face+(face.equals("arabic")&&bold?"-bold":"")+".ttf";
             Typeface result;
-            if(android.os.Build.VERSION.SDK_INT>=26&&!face.equals("display"))
+            if(android.os.Build.VERSION.SDK_INT>=26&&!face.equals("arabic"))
                 result=new Typeface.Builder(c.getAssets(),file).setFontVariationSettings("'wght' "+(bold?700:400)).build();
             else result=Typeface.createFromAsset(c.getAssets(),file);
             if(result!=null){fonts.put(key,result);return result;}
@@ -49,6 +49,7 @@ final class NativeDesign {
         GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});
         d.setCornerRadius(dp(c,radius));return d;
     }
+    static Typeface brandPrice(Context c,boolean ar){return brand(c,ar?"arabic":"body",true);}
     static void style(TextView v,boolean bold,boolean ar){boolean title=bold&&!ar&&v.getTextSize()/v.getResources().getDisplayMetrics().scaledDensity>=19.9f;
         v.setTypeface(brand(v.getContext(),ar?"arabic":title?"display":"body",bold));
         v.setIncludeFontPadding(false);if(!ar&&bold)v.setLetterSpacing(title?0:-.012f);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}

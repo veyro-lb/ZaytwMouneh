@@ -73,8 +73,9 @@ directory=out/"fonts"
 directory.mkdir(exist_ok=True)
 for family,filename,local in [
     ("dmsans","DMSans[opsz,wght].ttf","body"),
-    ("dmserifdisplay","DMSerifDisplay-Regular.ttf","display"),
-    ("notokufiarabic","NotoKufiArabic[wght].ttf","arabic")
+    ("playfairdisplay","PlayfairDisplay[wght].ttf","display"),
+    ("tajawal","Tajawal-Regular.ttf","arabic"),
+    ("tajawal","Tajawal-Bold.ttf","arabic-bold")
 ]:
     for resource,dest in [(filename,local+".ttf"),("OFL.txt",local+"-OFL.txt")]:
         for attempt in range(3):

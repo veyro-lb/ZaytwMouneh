@@ -945,9 +945,9 @@ final class NativeStorefront extends LinearLayout {
         ImageView picture=image("",ImageView.ScaleType.FIT_CENTER);picture.setBackground(shape(NativeDesign.SURFACE,12,0));FrameLayout art=new FrameLayout(getContext());
         art.addView(picture,new FrameLayout.LayoutParams(-1,-1));
         card.addView(art,new LayoutParams(-1,dp(133)));space(card,8);
-        TextView name=text("",lang.equals("ar")?14:15,INK,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.CENTER_VERTICAL);name.setLineSpacing(0,1);card.addView(name,new LayoutParams(-1,dp((lang.equals("ar")?52:44)*Math.max(1f,getResources().getConfiguration().fontScale))));
+        TextView name=text("",16,NativeDesign.DEEP,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.CENTER_VERTICAL);name.setLineSpacing(0,1);card.addView(name,new LayoutParams(-1,dp((lang.equals("ar")?56:50)*Math.max(1f,getResources().getConfiguration().fontScale))));
         TextView category=text("",16,MUTED,true);category.setMaxLines(1);category.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(category,new LayoutParams(-1,dp(54*Math.max(1f,getResources().getConfiguration().fontScale))));
-        LinearLayout actions=row();TextView price=text("",20,NativeDesign.DEEP,true);price.setGravity(Gravity.CENTER_VERTICAL);price.setMaxLines(2);price.setEllipsize(android.text.TextUtils.TruncateAt.END);actions.addView(price,new LayoutParams(0,dp(45),1));
+        LinearLayout actions=row();TextView price=text("",22,GREEN,true);price.setTypeface(NativeDesign.brandPrice(getContext(),lang.equals("ar")));price.setGravity(Gravity.CENTER_VERTICAL);price.setMaxLines(2);price.setEllipsize(android.text.TextUtils.TruncateAt.END);actions.addView(price,new LayoutParams(0,dp(45),1));
         TextView save=text("",18,GREEN,true);save.setGravity(Gravity.CENTER);
         save.setTextSize(22);save.setBackground(NativeDesign.ripple(getContext(),0xfafffdf6,24,LINE));
         art.addView(save,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END|Gravity.TOP));

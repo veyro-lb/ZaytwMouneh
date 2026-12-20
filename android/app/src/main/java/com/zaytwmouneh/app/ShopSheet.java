@@ -54,12 +54,12 @@ final class ShopSheet extends Dialog {
         for(int i=0;i<labels.length;i++){
             final int index=i;
             LinearLayout line=new LinearLayout(ctx);line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setMinimumHeight(d(52));line.setPadding(d(14),d(12),d(12),d(12));
-            TextView name=text(labels[i],15,INK,true);line.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            line.setMinimumHeight(d(58));line.setPadding(d(14),d(12),d(12),d(12));
+            TextView name=text(labels[i],16,INK,true);line.addView(name,new LinearLayout.LayoutParams(0,-2,1));
             FrameLayout mark=new FrameLayout(ctx);line.addView(mark,lp(d(23),d(23)));
             Runnable paint=()->{
                 boolean on=checked!=null?checked[index]:index==selected;
-                name.setTextColor(on?GREEN:INK);line.setSelected(on);
+                name.setTextColor(on?GREEN:INK);line.setSelected(on);line.setActivated(on);
                 line.setBackground(ripple(ctx,on?SOFT:Color.WHITE,15,on?GREEN:LINE));
                 mark.removeAllViews();
                 if(on||selected<0&&checked==null)mark.addView(new Icon(ctx,on?"check":"chevron",on?GREEN:MUTED));

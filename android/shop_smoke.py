@@ -28,7 +28,7 @@ def find(label,tap=True):
         if label=='EN' and not any(label in (n.get('text'),n.get('content-desc')) for n in root.iter('node')):
             shell('input','keyevent',4)
         for n in root.iter('node'):
-            if label in (n.get('text'),n.get('content-desc')) or (label.startswith('+  Add to cart ') and n.get('content-desc','').startswith(label)):
+            if label in (n.get('text'),n.get('content-desc')) or (label.startswith('+  Add to basket ') and n.get('content-desc','').startswith(label)):
                 x,y,u,v=map(int,re.findall(r'\d+',n.get('bounds')))
                 if tap:shell('input','tap',(x+u)//2,(y+v)//2)
                 return
@@ -47,7 +47,7 @@ try:
     find('Shop')
     for attempt in range(3):
         try:
-            find('+  Add to cart',False)
+            find('+  Add to basket',False)
             break
         except AssertionError:
             find('Refresh prices')
@@ -55,7 +55,7 @@ try:
     snap('shop')
     # Use the visible Add row to locate the left card even on GridView builds
     # where the selected first child is absent from the accessibility dump.
-    find('+  Add to cart',False)
+    find('+  Add to basket',False)
     def left_button(symbol,side=0):
         shell('uiautomator','dump','/sdcard/ui.xml')
         tree=ET.fromstring(shell('cat','/sdcard/ui.xml'))
@@ -67,7 +67,7 @@ try:
                 return (y+v)//2
         shell('input','tap',200+side*110,button_y)
         return button_y
-    button_y=left_button('+  Add to cart')
+    button_y=left_button('+  Add to basket')
     print('Tap height',button_y)
     snap('first-add')
     find('View basket  (1)   ·   $12.00',False)
@@ -77,8 +77,8 @@ try:
     left_button('−',-1)
     find('View basket  (1)   ·   $12.00',False)
     left_button('−',-1)
-    find('+  Add to cart',False)
-    left_button('+  Add to cart')
+    find('+  Add to basket',False)
+    left_button('+  Add to basket')
     find('View basket  (1)   ·   $12.00')
     time.sleep(4)
     snap('basket')
@@ -95,6 +95,25 @@ try:
     time.sleep(1)
     shell('input','keyevent',111)
     snap('delivery')
+    # Inspect only payment controls. Never tap review or place an order.
+    for attempt in range(9):
+        shell('uiautomator','dump','/sdcard/ui.xml')
+        root=ET.fromstring(shell('cat','/sdcard/ui.xml'))
+        radios=[n for n in root.iter('node') if n.get('class')=='android.widget.RadioButton']
+        if radios and all(n.get('text') for n in radios):
+            if all(int(re.findall(r'\d+',n.get('bounds'))[3])<1280 for n in radios):break
+        shell('input','swipe',380,1190,380,650,480)
+        time.sleep(.6)
+    assert radios and sum(n.get('checked')=='true' for n in radios)==1
+    snap('payment')
+    if len(radios)==2:
+        for target in sorted(radios,key=lambda n:n.get('checked')):
+            x,y,u,v=map(int,re.findall(r'\d+',target.get('bounds')))
+            shell('input','tap',(x+u)//2,(y+v)//2)
+            shell('uiautomator','dump','/sdcard/ui.xml')
+            tree=ET.fromstring(shell('cat','/sdcard/ui.xml'))
+            assert [n.get('text') for n in tree.iter('node') if n.get('class')=='android.widget.RadioButton' and n.get('checked')=='true']==[target.get('text')]
+            snap('payment-'+target.get('checked'))
     start(780,1688)
     find('Open menu')
     find('Recipes')

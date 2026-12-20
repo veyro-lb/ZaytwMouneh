@@ -82,10 +82,10 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private LinearLayout card(LinearLayout l){LinearLayout c=col();pad(c,16,17,16,17);c.setElevation(dp(2));c.setBackground(shape(PAPER,21,true));l.addView(c,new LinearLayout.LayoutParams(-1,-2));gap(l,12);return c;}
     private void heading(LinearLayout l,String s){l.addView(label(s,22,NativeDesign.DEEP,true));gap(l,9);}
     private void note(LinearLayout l,String s){if(s==null||s.trim().isEmpty())return;TextView v=label(s,14,MUTED,false);v.setLineSpacing(dp(2),1.08f);l.addView(v);gap(l,8);}
-    private EditText field(LinearLayout l,String hint,String initial,int type){l.addView(label(hint,13,INK,true));gap(l,5);EditText x=new EditText(this);x.setSingleLine(true);x.setTextSize(16);x.setInputType(type);x.setText(initial);x.setHint(hint);x.setTextColor(INK);x.setHintTextColor(MUTED);NativeDesign.style(x,false,language.equals("ar"));android.graphics.drawable.StateListDrawable fieldStyle=new android.graphics.drawable.StateListDrawable();
+    private EditText field(LinearLayout l,String hint,String initial,int type){TextView caption=label(hint,14,INK,true);l.addView(caption);gap(l,5);EditText x=new EditText(this);x.setSingleLine(true);x.setTextSize(16);x.setInputType(type);x.setText(initial);x.setHint(hint);x.setTextColor(INK);x.setHintTextColor(MUTED);NativeDesign.style(x,false,language.equals("ar"));android.graphics.drawable.StateListDrawable fieldStyle=new android.graphics.drawable.StateListDrawable();
         GradientDrawable focused=shape(Color.WHITE,13,false);focused.setStroke(dp(2),GREEN);
         fieldStyle.addState(new int[]{android.R.attr.state_focused},focused);
-        fieldStyle.addState(new int[]{},shape(Color.WHITE,13,true));x.setBackground(fieldStyle);x.setHint("");pad(x,12,7,12,7);x.setMinHeight(dp(49));l.addView(x,new LinearLayout.LayoutParams(-1,-2));gap(l,12);return x;}
+        fieldStyle.addState(new int[]{},shape(Color.WHITE,13,true));x.setBackground(fieldStyle);x.setId(View.generateViewId());caption.setLabelFor(x.getId());x.setHint("");pad(x,12,7,12,7);x.setMinHeight(dp(54));l.addView(x,new LinearLayout.LayoutParams(-1,-2));gap(l,12);return x;}
     private String val(EditText x){return x.getText().toString().trim();}
     private void hideKeyboard(){View f=getCurrentFocus();if(f!=null)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(f.getWindowToken(),0);}
     private TextView feedback;
@@ -147,11 +147,11 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private void editorialHeader(String asset,String title,String subtitle){LinearLayout c=col();c.setBackground(NativeDesign.wash(this,GREEN,NativeDesign.DEEP,22));c.setClipToOutline(true);if(asset!=null)imageBanner(c,asset,154);LinearLayout content=col();pad(content,17,15,17,17);content.addView(label(title,24,PAPER,true));if(subtitle!=null&&!subtitle.isEmpty()){gap(content,5);content.addView(label(subtitle,14,0xffe1e9d8,false));}c.addView(content);body.addView(c,new LinearLayout.LayoutParams(-1,-2));gap(body,17);}
     private ArrayAdapter<String> selectAdapter(List<String> values){return new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,values){
         private View styled(View v){if(v instanceof TextView){TextView t=(TextView)v;NativeDesign.style(t,false,language.equals("ar"));t.setTextColor(INK);t.setTextSize(14);t.setMinHeight(dp(48));}return v;}
-        @Override public View getView(int pos,View convert,ViewGroup parent){LinearLayout line=row();TextView current=label(getItem(pos),14,INK,false);
+        @Override public View getView(int pos,View convert,ViewGroup parent){LinearLayout line=row();TextView current=label(getItem(pos),16,INK,false);
             current.setMaxLines(2);current.setEllipsize(android.text.TextUtils.TruncateAt.END);
             line.addView(current,new LinearLayout.LayoutParams(0,-2,1));
             line.addView(new NativeDesign.Icon(NativeShopActivity.this,"down",GREEN),new LinearLayout.LayoutParams(dp(20),dp(20)));
-            line.setMinimumHeight(dp(46));return line;}
+            line.setMinimumHeight(dp(50));return line;}
         @Override public View getDropDownView(int pos,View convert,ViewGroup parent){return styled(super.getDropDownView(pos,convert,parent));}
     };}
     private Spinner choiceField(){
@@ -162,7 +162,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                 String[] names=new String[adapter.getCount()];
                 for(int i=0;i<names.length;i++)names[i]=String.valueOf(adapter.getItem(i));
                 new ShopSheet(NativeShopActivity.this,language)
-                    .heading(t("Choose an option","اختر من القائمة","Choisissez une option"))
+                    .heading(getPrompt()!=null?getPrompt().toString():t("Choose an option","اختر من القائمة","Choisissez une option"))
                     .setSingleChoiceItems(names,getSelectedItemPosition(),(d,i)->setSelection(i)).show();
                 return true;
             }
@@ -170,7 +170,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     }
     private void styleSpinner(Spinner spinner){
         spinner.setBackground(NativeDesign.ripple(this,Color.WHITE,14,LINE));
-        spinner.setMinimumHeight(dp(50));pad(spinner,10,0,10,0);
+        spinner.setMinimumHeight(dp(54));pad(spinner,10,0,10,0);
     }
     private interface Work<T>{T run()throws Exception;}
     private interface Done<T>{void done(T value);}
@@ -319,8 +319,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         TextView add=goldButton("",()->{JSONObject v=available.get(selected[0]);Line l=new Line(id,v.optString("id"),quantity[0],cents(v));Line old=basket.get(l.key());if(old==null&&basket.size()>=100){error(t("Your basket is full.","السلة ممتلئة.","Votre panier est plein."));return;}if(old!=null){if(old.qty+quantity[0]>99){error(t("Maximum quantity is 99.","الكمية القصوى 99.","Quantité maximale : 99."));return;}l.qty=old.qty+l.qty;}basket.put(l.key(),l);saveBasket();toast(t("Added to your basket","تمت الإضافة إلى السلة","Ajouté au panier"));});
         TextView viewBag=button(t("View basket","عرض السلة","Voir le panier"),()->openRoute("/basket"),false);
         Runnable update=()->{if(id.equals("extra-virgin-olive-oil"))storefront.showSizePhoto(big,id,p,available.get(selected[0]).optString("id"),true);long n=cents(available.get(selected[0]));amount.setText(money(n));per.setText(unitPrice(available.get(selected[0])));per.setVisibility(per.length()==0?View.GONE:View.VISIBLE);String text=t("Add to basket","أضف إلى السلة","Ajouter au panier")+" · "+money(n*quantity[0]);add.setText(text);add.setContentDescription(text);for(int i=0;i<radios.size();i++)radios.get(i).setBackground(NativeDesign.ripple(this,i==selected[0]?NativeDesign.SOFT:PAPER,12,i==selected[0]?GREEN:LINE));};
-        for(int i=0;i<available.size();i++){JSONObject v=available.get(i);RadioButton b=new RadioButton(this);b.setId(i+100);b.setText(size(v)+"  ·  "+money(cents(v)));NativeDesign.style(b,true,language.equals("ar"));b.setTextColor(INK);b.setTextSize(15);b.setButtonTintList(ColorStateList.valueOf(GREEN));b.setMinHeight(dp(50));pad(b,10,5,10,5);RadioGroup.LayoutParams lp=new RadioGroup.LayoutParams(-1,-2);lp.bottomMargin=dp(7);group.addView(b,lp);radios.add(b);}c.addView(group);for(int k=0;k<available.size();k++)if(available.get(k).optString("id").equals(storefront.choice(id)))selected[0]=k;
-        group.check(100+selected[0]);group.setOnCheckedChangeListener((g,idv)->{if(idv>=100&&idv<100+available.size()){selected[0]=idv-100;storefront.choose(id,available.get(selected[0]).optString("id"));update.run();}});
+        for(int i=0;i<available.size();i++){JSONObject v=available.get(i);RadioButton b=new RadioButton(this);b.setId(i+100);b.setText(size(v)+"  ·  "+money(cents(v)));NativeDesign.style(b,true,language.equals("ar"));b.setTextColor(INK);b.setTextSize(17);b.setButtonTintList(ColorStateList.valueOf(GREEN));b.setMinHeight(dp(58));pad(b,12,8,12,8);RadioGroup.LayoutParams lp=new RadioGroup.LayoutParams(-1,-2);lp.bottomMargin=dp(7);group.addView(b,lp);radios.add(b);}c.addView(group);for(int k=0;k<available.size();k++)if(available.get(k).optString("id").equals(storefront.choice(id)))selected[0]=k;
+        group.check(100+selected[0]);
+        if(!"extra-virgin-olive-oil".equals(id)||available.size()==1)group.setOnCheckedChangeListener((g,idv)->{if(idv>=100&&idv<100+available.size()){selected[0]=idv-100;storefront.choose(id,available.get(selected[0]).optString("id"));update.run();}});
         if("extra-virgin-olive-oil".equals(id)&&available.size()>1){
             HorizontalScrollView gallery=new HorizontalScrollView(this);gallery.setHorizontalScrollBarEnabled(false);
             LinearLayout shots=row();gallery.addView(shots);
@@ -328,11 +329,27 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                 final int idx=i;
                 JSONObject variant=available.get(i);LinearLayout tile=col();pad(tile,5,3,5,3);
                 tile.setGravity(Gravity.CENTER_HORIZONTAL);
-                ImageView thumb=picture(id,62,variant.optString("id"));tile.addView(thumb,new LinearLayout.LayoutParams(dp(66),dp(62)));
-                tile.addView(label(size(variant),12,GREEN,true));
+                ImageView thumb=picture(id,72,variant.optString("id"));tile.addView(thumb,new LinearLayout.LayoutParams(dp(82),dp(72)));
+                TextView caption=label(size(variant),16,GREEN,true);
+                caption.setGravity(Gravity.CENTER);tile.addView(caption);
+                tile.setContentDescription(size(variant)+" · "+money(cents(variant)));
+                tile.setFocusable(true);
+                tile.setSelected(idx==selected[0]);
+                tile.setBackground(NativeDesign.ripple(this,idx==selected[0]?NativeDesign.SOFT:PAPER,14,idx==selected[0]?GREEN:LINE));
                 tile.setOnClickListener(v->group.check(100+idx));
                 shots.addView(tile);
             }
+            group.setOnCheckedChangeListener((g,checked)->{
+                int pos=checked-100;
+                if(pos<0||pos>=available.size())return;
+                selected[0]=pos;
+                storefront.choose(id,available.get(pos).optString("id"));
+                for(int k=0;k<shots.getChildCount();k++){
+                    View item=shots.getChildAt(k);item.setSelected(k==pos);
+                    item.setBackground(NativeDesign.ripple(this,k==pos?NativeDesign.SOFT:PAPER,14,k==pos?GREEN:LINE));
+                }
+                update.run();
+            });
             visual.addView(gallery,1);
             GestureDetector slides=new GestureDetector(this,new GestureDetector.SimpleOnGestureListener(){
                 public boolean onDown(MotionEvent e){return true;}
@@ -478,7 +495,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     }
     private Spinner options(LinearLayout parent,String title,String... labels){
         parent.addView(label(title,14,INK,true));
-        Spinner picker=choiceField();styleSpinner(picker);picker.setAdapter(selectAdapter(Arrays.asList(labels)));
+        Spinner picker=choiceField();picker.setPrompt(title);styleSpinner(picker);picker.setAdapter(selectAdapter(Arrays.asList(labels)));
         parent.addView(picker,new LinearLayout.LayoutParams(-1,dp(52)));gap(parent,9);return picker;
     }
     private CheckBox toggle(LinearLayout parent,String title){
@@ -587,9 +604,6 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         });paintCard.run();
         if(data.addresses.length()>0){ArrayList<String> names=new ArrayList<>();names.add(t("Use a saved address (optional)","استخدم عنواناً محفوظاً (اختياري)","Utiliser une adresse enregistrée (facultatif)"));for(int i=0;i<data.addresses.length();i++)names.add(data.addresses.optJSONObject(i).optString("label"));Spinner savedAddr=choiceField();styleSpinner(savedAddr);savedAddr.setAdapter(selectAdapter(names));local.addView(savedAddr,0,new LinearLayout.LayoutParams(-1,dp(50)));savedAddr.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){}public void onItemSelected(AdapterView<?> p,View v,int pos,long id){remember.setChecked(false);remember.setEnabled(pos==0);if(pos==0)return;JSONObject x=data.addresses.optJSONObject(pos-1);if(x==null)return;area.setText(x.optString("area"));street.setText(x.optString("street",x.optString("address")));building.setText(x.optString("building"));floor.setText(x.optString("floor_apartment"));landmark.setText(x.optString("landmark"));instructions.setText(x.optString("delivery_notes"));}});}
         LinearLayout contact=card(body);heading(contact,t("Contact details","معلومات التواصل","Coordonnées"));JSONObject member=object(data.account,"member");EditText name=field(contact,t("Full name","الاسم الكامل","Nom complet"),member.optString("name"),InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_WORDS),phone=field(contact,t("WhatsApp phone (+ country code)","واتساب (+رمز الدولة)","WhatsApp (+ indicatif)"),member.optString("phone"),InputType.TYPE_CLASS_PHONE),email=field(contact,t("Email (optional)","البريد الإلكتروني (اختياري)","E-mail (facultatif)"),api!=null?api.email():"",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS),notes=field(contact,t("Order notes (optional)","ملاحظات الطلب (اختياري)","Notes de commande (facultatif)"),"",InputType.TYPE_CLASS_TEXT);
-        LinearLayout pay=card(body);heading(pay,t("Payment method","طريقة الدفع","Mode de paiement"));ArrayList<String> payIds=new ArrayList<>(),payNames=new ArrayList<>();JSONArray methods=arr(data.config,"payment_methods");
-        for(int i=0;i<methods.length();i++){JSONObject m=methods.optJSONObject(i);if(m==null||!m.optBoolean("active"))continue;String code=m.optString("code");if(!Arrays.asList("cash_on_delivery","whish").contains(code))continue;payIds.add(code);payNames.add(m.optString("label_"+language,m.optString("label_en")));}
-        Spinner payment=choiceField();styleSpinner(payment);payment.setAdapter(selectAdapter(payNames));pay.addView(payment,new LinearLayout.LayoutParams(-1,dp(50)));note(pay,t("Electronic payment arrangements are confirmed by the shop. Do not enter card details.","يؤكد المتجر ترتيبات الدفع الإلكتروني. لا تدخل بيانات البطاقة.","La boutique confirme les modalités électroniques. Ne saisissez pas de carte."));
         JSONObject pointsConfig=data.config.optJSONObject("pointsConfig");
         TextView earning=label("",14,GREEN,true);
         if(pointsConfig!=null&&pointsConfig.has("base_rate")){
@@ -603,6 +617,29 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             }
         }
         LinearLayout voucher=card(body);heading(voucher,t("Reward voucher","قسيمة مكافأة","Bon de récompense"));ArrayList<JSONObject> voucherItems=new ArrayList<>();ArrayList<String> voucherLabels=new ArrayList<>();voucherLabels.add(t("No voucher","بدون قسيمة","Aucun bon"));JSONArray w=arr(data.account,"wallet");for(int i=0;i<w.length();i++){JSONObject item=w.optJSONObject(i);if(item!=null&&"available".equals(item.optString("status"))&&subtotal>=Math.round(item.optDouble("minimum",0)*100)){voucherItems.add(item);voucherLabels.add(money(Math.round(item.optDouble("value",0)*100))+" "+t("discount","خصم","de réduction"));}}Spinner voucherPicker=choiceField();styleSpinner(voucherPicker);voucherPicker.setAdapter(selectAdapter(voucherLabels));voucher.addView(voucherPicker,new LinearLayout.LayoutParams(-1,dp(48)));voucher.setVisibility(voucherItems.isEmpty()?View.GONE:View.VISIBLE);
+        LinearLayout pay=card(body);heading(pay,t("Payment method","طريقة الدفع","Mode de paiement"));ArrayList<String> payIds=new ArrayList<>(),payNames=new ArrayList<>();JSONArray methods=arr(data.config,"payment_methods");
+        for(int i=0;i<methods.length();i++){JSONObject m=methods.optJSONObject(i);if(m==null||!m.optBoolean("active"))continue;String code=m.optString("code");if(payIds.contains(code)||!Arrays.asList("cash_on_delivery","whish").contains(code))continue;payIds.add(code);String display=m.optString("label_"+language,"").trim();
+            if(display.isEmpty())display="whish".equals(code)?"Whish":t("Cash on delivery","الدفع عند الاستلام","Paiement à la livraison");
+            payNames.add(display);}
+        RadioGroup payment=new RadioGroup(this);
+        payment.setOrientation(RadioGroup.VERTICAL);
+        pay.addView(payment,new LinearLayout.LayoutParams(-1,-2));
+        for(int i=0;i<payIds.size();i++){
+            RadioButton option=new RadioButton(this);option.setId(View.generateViewId());
+            option.setText(payNames.get(i));NativeDesign.style(option,true,language.equals("ar"));
+            option.setTextColor(INK);option.setTextSize(16);option.setMinHeight(dp(56));
+            option.setButtonTintList(ColorStateList.valueOf(GREEN));pad(option,10,8,10,8);
+            option.setOnCheckedChangeListener((v,on)->v.setBackground(NativeDesign.ripple(this,on?NativeDesign.SOFT:PAPER,14,on?GREEN:LINE)));
+            option.setBackground(NativeDesign.ripple(this,PAPER,14,LINE));
+            RadioGroup.LayoutParams params=new RadioGroup.LayoutParams(-1,-2);
+            params.bottomMargin=dp(8);payment.addView(option,params);
+        }
+        if(payIds.isEmpty())note(pay,t("Payment is unavailable. Please try again later.","الدفع غير متاح حالياً. حاول لاحقاً.","Paiement indisponible. Réessayez plus tard."));
+        else {
+            int initial=payIds.indexOf("cash_on_delivery");
+            payment.check(payment.getChildAt(Math.max(0,initial)).getId());
+        }
+        if(payIds.contains("whish"))note(pay,t("Electronic payment arrangements are confirmed by the shop. Do not enter card details.","يؤكد المتجر ترتيبات الدفع الإلكتروني. لا تدخل بيانات البطاقة.","La boutique confirme les modalités électroniques. Ne saisissez pas de carte."));
         LinearLayout legal=card(body);CheckBox consent=new CheckBox(this);NativeDesign.style(consent,false,language.equals("ar"));consent.setText(t("I accept the Terms of Service and acknowledge the Privacy Policy.","أوافق على شروط الخدمة وأقرّ بسياسة الخصوصية.","J’accepte les conditions et reconnais la politique de confidentialité."));consent.setTextColor(INK);consent.setButtonTintList(ColorStateList.valueOf(GREEN));legal.addView(consent);addButton(legal,t("Read terms","اقرأ الشروط","Lire les conditions"),()->legalDialog("terms"),false);addButton(legal,t("Privacy policy","سياسة الخصوصية","Confidentialité"),()->legalDialog("privacy"),false);
         TextView quote=label("",16,INK,true);footer.addView(quote);gap(footer,6);TextView review=goldButton("",()->{});footer.addView(review);
         TextView threshold=label("",14,GREEN,true);local.addView(threshold);
@@ -634,6 +671,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(editFields!=null&&editFields[0].equals(api==null?"":api.email())){
             for(int i=0;i<fields.length;i++)fields[i].setText(editFields[i+1]);
             for(int i=0;i<optionsToKeep.length;i++)optionsToKeep[i].setSelection(editOptions[i]);
+            int saved=payIds.indexOf(editFields[17]);
+            if(saved>=0)payment.check(payment.getChildAt(saved).getId());
+            else payment.clearCheck();
             gift.setChecked(editOptions[4]==1);hidePrices.setChecked(editOptions[5]==1);
             overseas.setChecked(editOptions[6]==1);
             if(overseas.isChecked()){country[0]=editFields[14];countryPick.setText(editFields[15]);}
@@ -642,9 +682,11 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         }
         dropEdit();
         addButton(reviewItems,t("Edit basket","عدّل السلة","Modifier le panier"),()->{
-            editFields=new String[17];editFields[0]=api==null?"":api.email();
+            editFields=new String[18];editFields[0]=api==null?"":api.email();
             for(int i=0;i<fields.length;i++)editFields[i+1]=val(fields[i]);
             editFields[14]=country[0];editFields[15]=countryPick.getText().toString();
+            int chosen=payment.indexOfChild(payment.findViewById(payment.getCheckedRadioButtonId()));
+            editFields[17]=chosen>=0?payIds.get(chosen):"";
             editFields[16]=selectedTown[0]==null?"":selectedTown[0].data.optString("id");
             editOptions=new int[7];
             for(int i=0;i<optionsToKeep.length;i++)editOptions[i]=optionsToKeep[i].getSelectedItemPosition();
@@ -696,7 +738,8 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                 payload=j("country",country[0],"customer_name",n,"customer_phone",ph,"customer_email",em,"notes",val(notes),"language",language,"estimated_subtotal",subtotal/100.0,"items",shippingLines);
                 msg=t("Send shipping request for ","إرسال طلب شحن بقيمة ","Envoyer la demande pour ")+money(subtotal)+t("? Shipping is arranged separately.","؟ يتم الاتفاق على الشحن لاحقاً."," ? Livraison à convenir séparément.");
             }else{
-                int index=deliveryIndex[0];if(!settings.optBoolean("enabled",true)||(zones.length()>0&&(index<0||index>=active.size()))||val(area).isEmpty()||val(street).isEmpty()||val(building).isEmpty()||payment.getSelectedItemPosition()<0){error(t("Choose a supported city or village, complete the address and select payment.","اختر مدينة أو قرية متاحة للتوصيل وأكمل العنوان وحدد الدفع.","Choisissez une localité desservie, complétez l’adresse et sélectionnez le paiement."));return;}
+                int paymentIndex=payment.indexOfChild(payment.findViewById(payment.getCheckedRadioButtonId()));
+                int index=deliveryIndex[0];if(!settings.optBoolean("enabled",true)||(zones.length()>0&&(index<0||index>=active.size()))||val(area).isEmpty()||val(street).isEmpty()||val(building).isEmpty()||paymentIndex<0){error(t("Choose a supported city or village, complete the address and select payment.","اختر مدينة أو قرية متاحة للتوصيل وأكمل العنوان وحدد الدفع.","Choisissez une localité desservie, complétez l’adresse et sélectionnez le paiement."));return;}
                 JSONObject z=index>=0&&index<active.size()?active.get(index):j();long minimum=configCents(z,"minimum_order","minimum",settings,"minimum",0);JSONObject selectedWallet=voucherPicker.getSelectedItemPosition()>0?voucherItems.get(voucherPicker.getSelectedItemPosition()-1):j();long discount=Math.min(subtotal,Math.round(selectedWallet.optDouble("value",0)*100));long eligibility="after_discount".equals(z.optString("eligibility_basis",settings.optString("eligibilityBasis")))?subtotal-discount:subtotal;if(eligibility<minimum){error(t("Minimum order: ","الحد الأدنى للطلب: ","Commande minimum : ")+money(minimum));return;}
                 boolean isGift=gift.isChecked();
                 String to=val(recipient),tel=val(recipientPhone).replaceAll("[\\s()-]","");
@@ -709,8 +752,8 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                     j("products_subtotal",subtotal/100.0,"whatsapp_status_opt_in",false);
                 JSONObject record=selectedTown[0]==null?j():selectedTown[0].data;
                 JSONObject address=j("cadastre_id",record.optString("id"),"district",record.optString("districtEn"),"governorate",record.optString("governorateEn"),"latitude",record.opt("lat"),"longitude",record.opt("lon"),"zone_id",z.optString("id",z.optString("area",z.optString("name_en"))),"area",val(area),"street",val(street),"building",val(building),"floor_apartment",val(floor),"landmark",val(landmark),"instructions",val(instructions),"recipient_name",isGift?to:"","recipient_phone",isGift?tel:"");
-                String payCode=payIds.get(payment.getSelectedItemPosition());payload=j("kind",isGift?"gift":"order","checkout_version",1,"request_id",id,"claim_token",claim,"customer_name",n,"customer_phone",ph,"customer_email",em,"area",val(area),"delivery",address,"notes",val(notes),"language",language,"payment_method",payCode,"terms_accepted",true,"terms_version",data.config.optString("terms_version","2026-10-04-native-commerce-v1"),"wallet_id",selectedWallet.optString("id"),"items",lines,"extra",extra,"session_id","");
-                msg=(isGift?t("Gift for ","هدية إلى ","Cadeau pour ")+to+" · "+tel+"\n":"")+quote.getText()+"\n"+val(area)+", "+val(street)+", "+val(building)+"\n"+payNames.get(payment.getSelectedItemPosition())+"\n"+t("This places a real order with the shop.","سيتم إرسال طلب حقيقي إلى المتجر.","Cette action passe une vraie commande.");
+                String payCode=payIds.get(paymentIndex);payload=j("kind",isGift?"gift":"order","checkout_version",1,"request_id",id,"claim_token",claim,"customer_name",n,"customer_phone",ph,"customer_email",em,"area",val(area),"delivery",address,"notes",val(notes),"language",language,"payment_method",payCode,"terms_accepted",true,"terms_version",data.config.optString("terms_version","2026-10-04-native-commerce-v1"),"wallet_id",selectedWallet.optString("id"),"items",lines,"extra",extra,"session_id","");
+                msg=(isGift?t("Gift for ","هدية إلى ","Cadeau pour ")+to+" · "+tel+"\n":"")+quote.getText()+"\n"+val(area)+", "+val(street)+", "+val(building)+"\n"+payNames.get(paymentIndex)+"\n"+t("This places a real order with the shop.","سيتم إرسال طلب حقيقي إلى المتجر.","Cette action passe une vraie commande.");
             }
             StringBuilder reviewSummary=new StringBuilder();
             for(Line item:basket.values()){

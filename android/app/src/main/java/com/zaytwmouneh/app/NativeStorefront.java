@@ -607,6 +607,16 @@ final class NativeStorefront extends LinearLayout {
                 welcome.addView(text(t("Track orders, manage addresses and collect Mouneh Points.","تابع طلباتك وأدر عناوينك واجمع نقاط المونة.","Suivez vos commandes, gérez vos adresses et cumulez des points."),14,0xfff3e7c9,false));
                 body.addView(welcome);space(body,16);
             }
+            LinearLayout offer=col();pad(offer,16,14,16,14);
+            offer.setBackground(shape(0xfffff1cd,18,0xffedd49b));
+            offer.addView(text(t("20 bonus points","20 نقطة إضافية","20 points bonus"),19,GREEN,true));
+            space(offer,5);
+            offer.addView(text(t("Sign up before your first eligible website order. Points are added after payment and delivery.","سجّل قبل أول طلب مؤهل عبر الموقع. تُضاف النقاط بعد الدفع والتسليم.","Inscrivez-vous avant votre première commande éligible sur le site. Points crédités après paiement et livraison."),15,INK,false));
+            if(points){
+                space(offer,6);
+                offer.addView(text(t("Once per customer, phone and email. Cancelled or refunded orders are excluded.","مرة لكل عميل ورقم هاتف وبريد إلكتروني. لا تشمل الطلبات الملغاة أو المستردة.","Une fois par client, téléphone et e-mail. Commandes annulées ou remboursées exclues."),13,INK,false));
+            }
+            body.addView(offer);space(body,12);
             body.addView(button(t("Sign in","تسجيل الدخول","Se connecter"),()->open("/account?auth=signin#signin"),GREEN,0xffffffff),new LayoutParams(-1,dp(48)));space(body,9);
             body.addView(button(t("Create account","إنشاء حساب","Créer un compte"),()->open("/account?auth=signup#signup"),PAPER,GREEN),new LayoutParams(-1,dp(48)));
         }else{
@@ -846,7 +856,7 @@ final class NativeStorefront extends LinearLayout {
             int qty=host.units(p.id,selected);
             bar.removeAllViews();
             if(qty==0){
-                TextView add=button(t("+  Add to cart","+  أضف للسلة","+  Ajouter"),()->change(p,selected,cost,1),GREEN,PAPER);
+                TextView add=button(t("+  Add to basket","+  أضف للسلة","+  Ajouter"),()->change(p,selected,cost,1),GREEN,PAPER);
                 pad(add,2,0,2,0);add.setContentDescription(add.getText()+" "+p.name(lang)+" "+names.get(current));
                 bar.addView(add,new LayoutParams(-1,-1));
             }else{
@@ -879,7 +889,7 @@ final class NativeStorefront extends LinearLayout {
         LinearLayout card=col();card.setElevation(dp(1));pad(card,9,9,9,9);card.setBackground(shape(PAPER,20,LINE));card.setClipToOutline(true);
         ImageView picture=image("",ImageView.ScaleType.FIT_CENTER);picture.setBackground(shape(NativeDesign.SURFACE,12,0));card.addView(picture,new LayoutParams(-1,dp(133)));space(card,8);
         TextView name=text("",lang.equals("ar")?14:15,INK,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.CENTER_VERTICAL);name.setLineSpacing(0,1);card.addView(name,new LayoutParams(-1,dp((lang.equals("ar")?52:44)*Math.max(1f,getResources().getConfiguration().fontScale))));
-        TextView category=text("",14,MUTED,true);category.setMaxLines(1);category.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(category,new LayoutParams(-1,dp(48*Math.max(1f,getResources().getConfiguration().fontScale))));
+        TextView category=text("",16,MUTED,true);category.setMaxLines(1);category.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(category,new LayoutParams(-1,dp(54*Math.max(1f,getResources().getConfiguration().fontScale))));
         LinearLayout actions=row();TextView price=text("",20,NativeDesign.DEEP,true);price.setGravity(Gravity.CENTER_VERTICAL);price.setMaxLines(2);price.setEllipsize(android.text.TextUtils.TruncateAt.END);actions.addView(price,new LayoutParams(0,dp(45),1));
         TextView save=text("",18,GREEN,true);save.setGravity(Gravity.CENTER);
         actions.addView(save,new LayoutParams(dp(48),dp(48)));

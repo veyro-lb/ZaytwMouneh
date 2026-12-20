@@ -60,12 +60,37 @@ final class NativePhotos {
         canvas.drawText("ar".equals(language)?"الصورة غير متوفرة":"fr".equals(language)?"Photo indisponible":"Photo unavailable",240,329,brush);
         labels.put(language,label);return label;
     }
+    // This item has no verified pack shot. Keep it distinct from photographed products.
+    private Bitmap beeBite(String language){
+        String key="bee-bite-"+language;
+        Bitmap cached=labels.get(key);if(cached!=null)return cached;
+        Bitmap tile=Bitmap.createBitmap(480,480,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(tile);canvas.drawColor(0xfffff2d5);
+        Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+        ink.setColor(0xffdda23a);
+        for(int n=0;n<3;n++){
+            float cx=n==0?240:n==1?199:281,cy=n==0?110:181;
+            Path cell=new Path();
+            for(int j=0;j<6;j++){
+                double angle=Math.PI*(j/3.0+.5);
+                float x=cx+42*(float)Math.cos(angle),y=cy+42*(float)Math.sin(angle);
+                if(j==0)cell.moveTo(x,y);else cell.lineTo(x,y);
+            }
+            cell.close();canvas.drawPath(cell,ink);
+        }
+        ink.setTextAlign(Paint.Align.CENTER);ink.setColor(0xff143e2a);
+        ink.setTextSize(38);ink.setFakeBoldText(true);
+        canvas.drawText("ar".equals(language)?"لقمة النحل":"fr".equals(language)?"Bouchée de l’abeille":"Bee Bite",240,302,ink);
+        ink.setFakeBoldText(false);ink.setTextSize(25);
+        canvas.drawText("ar".equals(language)?"الصورة غير متوفرة":"fr".equals(language)?"Photo indisponible":"Photo unavailable",240,363,ink);
+        labels.put(key,tile);return tile;
+    }
     void show(ImageView view,String id,JSONObject product,Bitmap bundled,boolean detail,String language){
         boolean removed=product!=null&&product.optBoolean("photoRemoved");JSONObject image=product==null?null:product.optJSONObject("image");String override=product==null?"":image!=null?image.optString("url"):product.optString("image","");
         if(removed){view.setTag("");view.setImageBitmap(missing(language));return;}
         String url=safe(override);if(url.isEmpty())url=safe(map.optString(id));
         int target=detail?1080:512;String key=url+"#"+target;view.setTag(key);
-        if(bundled!=null)view.setImageBitmap(bundled);else view.setImageBitmap(missing(language));
+        if(bundled!=null)view.setImageBitmap(bundled);else view.setImageBitmap("lokmet-el-nahel".equals(id)?beeBite(language):missing(language));
         if(url.isEmpty()||(!detail&&bundled!=null&&override.isEmpty()))return;
         Bitmap cached=cache.get(key);if(cached!=null){view.setImageBitmap(cached);return;}
         final String address=url;

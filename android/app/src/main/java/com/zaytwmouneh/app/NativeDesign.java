@@ -11,8 +11,8 @@ import java.util.HashMap;
 
 /** Shared native brand system. No remote fonts, webpages, or layout dependencies. */
 final class NativeDesign {
-    static final int GREEN=0xff354c35, DEEP=0xff293e29, CREAM=0xfff7f4ed, PAPER=0xfffffaf0, INK=0xff30392e,
-        MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe5ebdd, SURFACE=0xfff0eee5;
+    static final int GREEN=0xff0f4a20, DEEP=0xff082d13, CREAM=0xfff7f0e2, PAPER=0xfffffaf0, INK=0xff1b211a,
+        MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5;
     private static final HashMap<String,Typeface> fonts=new HashMap<>();
     private NativeDesign(){}
     static int dp(Context c,float v){return Math.round(c.getResources().getDisplayMetrics().density*v);}
@@ -74,9 +74,6 @@ final class NativeDesign {
         private void path(Canvas c,float... pts){Path a=new Path();a.moveTo(pts[0],pts[1]);for(int i=2;i<pts.length;i+=2)a.lineTo(pts[i],pts[i+1]);c.drawPath(a,p);}
         protected void onDraw(Canvas c){super.onDraw(c);float size=Math.min(getWidth(),getHeight());c.save();c.translate((getWidth()-size)/2,(getHeight()-size)/2);c.scale(size/24,size/24);
             switch(name){
-                case "bell": {
-                    Path bell=new Path();bell.moveTo(4,18);bell.lineTo(6,15);bell.lineTo(6,9);bell.cubicTo(6,1,18,1,18,9);bell.lineTo(18,15);bell.lineTo(20,18);bell.close();c.drawPath(bell,p);path(c,10,21,14,21);path(c,12,2,12,3);break;
-                }
                 case "heart": {
                     Path a=new Path();a.moveTo(12,21);a.cubicTo(7,17,2,13,2,8);
                     a.cubicTo(2,2,9,1,12,6);a.cubicTo(15,1,22,2,22,8);a.cubicTo(22,13,17,17,12,21);

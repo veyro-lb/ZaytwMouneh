@@ -15,10 +15,12 @@ def find(label,tap=True):
         shell('uiautomator','dump','/sdcard/ui.xml')
         root=ET.fromstring(shell('cat','/sdcard/ui.xml'))
         if any(n.get('text')=="Pixel Launcher isn't responding" for n in root.iter('node')):
-            wait=next(n for n in root.iter('node') if n.get('text')=='Wait')
+            wait=next(n for n in root.iter('node') if n.get('text')=='Close app')
             x,y,u,v=map(int,re.findall(r'\d+',wait.get('bounds')))
             shell('input','tap',(x+u)//2,(y+v)//2)
             time.sleep(3)
+            shell('am','start','-W','-n',pkg+'/com.zaytwmouneh.app.NativeShopActivity')
+            time.sleep(4)
             continue
         if label=='EN' and not any(label in (n.get('text'),n.get('content-desc')) for n in root.iter('node')):
             shell('input','keyevent',4)
@@ -29,11 +31,11 @@ def find(label,tap=True):
                 return
     raise AssertionError(label+' missing: '+str([n.get('text') for n in root.iter('node') if n.get('text')][:25]))
 def start(w,h):
-    shell('am','force-stop',pkg)
     if f'{w}x{h}' not in shell('wm','size'):
         shell('wm','size',f'{w}x{h}')
         shell('wm','density','320')
-        time.sleep(4)
+        time.sleep(10)
+    shell('am','force-stop',pkg)
     shell('am','start','-W','-n',pkg+'/com.zaytwmouneh.app.NativeShopActivity')
     time.sleep(9)
 try:

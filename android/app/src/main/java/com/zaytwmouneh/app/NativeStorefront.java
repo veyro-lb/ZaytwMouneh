@@ -569,7 +569,7 @@ final class NativeStorefront extends LinearLayout {
     private void sectionTitle(LinearLayout body,String title,String action,Runnable tap){LinearLayout h=row();TextView name=text(title,23,NativeDesign.DEEP,true);h.addView(name,new LayoutParams(0,-2,1));TextView link=text(action,13,GREEN,true);pad(link,12,7,12,7);link.setBackground(NativeDesign.ripple(getContext(),NativeDesign.SOFT,14,0));link.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);link.setMinHeight(dp(48));link.setOnClickListener(v->tap.run());h.addView(link,new LayoutParams(-2,-2));body.addView(h);space(body,7);}
     private void productRail(LinearLayout body,List<Product> rows){
         HorizontalScrollView rail=new HorizontalScrollView(getContext());rail.setHorizontalScrollBarEnabled(false);rail.setFillViewport(false);LinearLayout cards=row();cards.setGravity(Gravity.TOP);rail.addView(cards,new HorizontalScrollView.LayoutParams(-2,-2));
-        int width=Math.min(236,Math.max(150,(getResources().getConfiguration().screenWidthDp-46)/Math.max(2,Math.min(3,columns()))));
+        int width=Math.min(236,Math.max(134,(getResources().getConfiguration().screenWidthDp-46)/Math.max(2,Math.min(3,columns()))));
         for(Product p:rows){LinearLayout card=gridCard();bindCard(card,p,dp(width-20));LayoutParams lp=new LayoutParams(dp(width),-2);lp.setMarginEnd(dp(9));cards.addView(card,lp);}body.addView(rail,new LayoutParams(-1,-2));
     }
     private void category(LinearLayout row,String category,String id){
@@ -760,6 +760,7 @@ final class NativeStorefront extends LinearLayout {
     }
     private int columns(){
         int width=getResources().getConfiguration().screenWidthDp;
+        if(width>=320 && width<600 && getResources().getConfiguration().fontScale<=1.3f)return 2;
         return Math.max(1,Math.min(6,(width-18)/(int)(164*Math.max(1f,getResources().getConfiguration().fontScale))));
     }
     private void catalogue(){

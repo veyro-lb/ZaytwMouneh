@@ -44,6 +44,10 @@ def start(w,h):
 try:
     start(780,1688)
     snap('home')
+    for step in range(4):
+        shell('input','swipe',400,1250,400,375,650)
+        snap('home-'+str(step))
+    start(780,1688)
     find('Shop')
     for attempt in range(3):
         try:
@@ -84,7 +88,7 @@ try:
     snap('basket')
     find('Continue to checkout')
     time.sleep(5)
-    find('Contact details',False)
+    find('Contact',False)
     snap('checkout')
     for attempt in range(5):
         shell('uiautomator','dump','/sdcard/ui.xml')

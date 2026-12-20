@@ -34,6 +34,22 @@ final class ShopSheet extends Dialog {
         super(context);ctx=context;lang=language;rtl="ar".equals(lang);requestWindowFeature(Window.FEATURE_NO_TITLE);
         shell=column();shell.setLayoutDirection(rtl?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
         shell.setBackground(shape(ctx,PAPER,26,0));shell.setPadding(d(18),d(12),d(18),d(16));
+        if(ctx.getResources().getConfiguration().screenWidthDp<600){
+            View grip=new View(ctx);grip.setBackground(shape(ctx,0xffbac6b6,3,0));
+            LinearLayout.LayoutParams handle=lp(d(42),d(5));handle.gravity=Gravity.CENTER_HORIZONTAL;
+            shell.addView(grip,handle);
+            shell.setOnTouchListener(new View.OnTouchListener(){
+                float start;
+                public boolean onTouch(View v,MotionEvent e){
+                    if(e.getActionMasked()==MotionEvent.ACTION_DOWN){start=e.getRawY();return e.getY()<d(36);}
+                    float delta=Math.max(0,e.getRawY()-start);
+                    if(e.getActionMasked()==MotionEvent.ACTION_MOVE)v.setTranslationY(delta);
+                    else if(e.getActionMasked()==MotionEvent.ACTION_UP&&delta>d(76))dismiss();
+                    else v.animate().translationY(0).setDuration(140).start();
+                    return true;
+                }
+            });
+        }
         LinearLayout bar=new LinearLayout(ctx);bar.setGravity(Gravity.CENTER_VERTICAL);
         title=text("",23,DEEP,true);title.setPadding(d(3),d(6),d(5),d(6));
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));

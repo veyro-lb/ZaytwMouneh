@@ -22,6 +22,9 @@ def find(label,tap=True):
             shell('am','start','-W','-n',pkg+'/com.zaytwmouneh.app.NativeShopActivity')
             time.sleep(4)
             continue
+        if label in ('Privacy policy','Terms of service') and not any(n.get('text')==label for n in root.iter('node')):
+            shell('input','swipe',230,1310,230,350,600)
+            continue
         if label=='EN' and not any(label in (n.get('text'),n.get('content-desc')) for n in root.iter('node')):
             shell('input','keyevent',4)
         for n in root.iter('node'):
@@ -95,6 +98,7 @@ try:
     find('Close')
     find('Back')
     find('Open menu')
+    find('Shopping lists',False)
     shell('input','swipe',280,1360,280,315,480)
     find('Terms of service')
     snap('terms')
@@ -105,6 +109,7 @@ try:
     shell('input','keyevent',4)
     find('Back')
     find('Open menu')
+    find('Shopping lists',False)
     shell('input','swipe',280,1360,280,315,480)
     find('Privacy policy')
     snap('privacy')

@@ -531,7 +531,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     @Override protected void onPause(){flushDraft();super.onPause();}
     private void checkout(){
         String title=t("Checkout","إتمام الطلب","Commande");loading(title);
-        work(()->{NativeApi a=client();JSONObject pending=a.readSecure("pending_order");if(pending!=null)return new CheckoutData(j(),pending,new LinkedHashMap<>(),j(),new JSONArray());JSONObject d=a.signed()?a.rpc("mouneh_api","dashboard",j(),true):j();JSONArray ad=new JSONArray();if(d.optJSONObject("member")!=null)ad=arr(a.rpc("mouneh_addresses","list",j(),true),"result");loadTowns(language);JSONObject config=a.rpc("zwm_checkout","config",j(),false);
+        work(()->{NativeApi a=client();JSONObject pending=a.readSecure("pending_order");if(pending!=null)return new CheckoutData(j(),pending,new LinkedHashMap<>(),j(),new JSONArray());JSONObject d=a.signed()?a.rpc("mouneh_api","dashboard",j(),true):j();if(d.optBoolean("needsJoin"))return new CheckoutData(j(),null,new LinkedHashMap<>(),d,new JSONArray());JSONArray ad=new JSONArray();if(d.optJSONObject("member")!=null)ad=arr(a.rpc("mouneh_addresses","list",j(),true),"result");loadTowns(language);JSONObject config=a.rpc("zwm_checkout","config",j(),false);
             try{config.put("pointsConfig",object(a.rpc("mouneh_api","public",j(),false),"config"));}catch(Exception ignored){}
             try{
                 JSONObject draft=a.readSecure("checkout_draft");
@@ -539,7 +539,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                     config.put("localDraft",draft);
             }catch(Exception ignored){}
             return new CheckoutData(config,null,currentCatalogue(true),d,ad);},
-            d->{if(d.pending!=null){pendingScreen(d.pending);return;}checkoutForm(d);},e->failed(title,e,this::checkout));
+            d->{if(d.pending!=null){pendingScreen(d.pending);return;}if(d.account.optBoolean("needsJoin")){setup();return;}checkoutForm(d);},e->failed(title,e,this::checkout));
     }
     private final String[] countryCodes=("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ");
     private void countries(TextView target,String[] selection){
@@ -711,9 +711,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         LinearLayout legal=card(body);CheckBox consent=new CheckBox(this);NativeDesign.style(consent,false,language.equals("ar"));consent.setText(t("I accept the Terms of Service and acknowledge the Privacy Policy.","أوافق على شروط الخدمة وأقرّ بسياسة الخصوصية.","J’accepte les conditions et reconnais la politique de confidentialité."));consent.setTextColor(INK);consent.setButtonTintList(ColorStateList.valueOf(GREEN));legal.addView(consent);addButton(legal,t("Read terms","اقرأ الشروط","Lire les conditions"),()->legalDialog("terms"),false);addButton(legal,t("Privacy policy","سياسة الخصوصية","Confidentialité"),()->legalDialog("privacy"),false);
         String[] quote={""};LinearLayout totals=col();footer.addView(totals);gap(footer,6);TextView review=goldButton("",()->{});footer.addView(review);
         LinearLayout threshold=col();local.addView(threshold);gap(local,8);
-        TextView deliveryHint=label(deliveryNotice(),14,GREEN,false);
-        deliveryHint.setBackground(shape(NativeDesign.SOFT,14,false));pad(deliveryHint,12,10,12,10);
-        local.addView(deliveryHint);
+        
         Runnable estimate=()->{boolean foreign=overseas.isChecked();earning.setVisibility(foreign?View.GONE:View.VISIBLE);local.setVisibility(foreign?View.GONE:View.VISIBLE);international.setVisibility(foreign?View.VISIBLE:View.GONE);pay.setVisibility(foreign?View.GONE:View.VISIBLE);voucher.setVisibility(foreign||voucherItems.isEmpty()?View.GONE:View.VISIBLE);
             JSONObject z=deliveryIndex[0]>=0?active.get(deliveryIndex[0]):j();boolean zoneReady=!val(area).isEmpty()&&(zones.length()==0||deliveryIndex[0]>=0);
             long free=configCents(z,"free_delivery_threshold","freeAbove",settings,"freeAbove",5000);
@@ -722,7 +720,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             boolean hasThreshold=zoneReady&&free>0&&z.optBoolean("free_enabled",settings.optBoolean("freeEnabled",true))&&(z.has("free_delivery_threshold")||z.has("freeAbove")||settings.has("freeAbove"));
             deliveryMeter(threshold,eligible,!foreign&&hasThreshold?free:0);
             boolean waived=hasThreshold && eligible>=free;
-            deliveryHint.setVisibility(View.GONE);
+
             long net=subtotal-disc;
             String deliveryTitle=waived?t("Delivery","التوصيل","Livraison"):t("Delivery estimate","تقدير التوصيل","Livraison estimée");
             String deliveryValue=waived?t("Free","مجاني","Gratuite"):t("$4–$6","٤–٦ دولار","4 à 6 $");
@@ -981,7 +979,17 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         submit.setOnClickListener(v->{String e=val(email),pw=password.getText().toString(),n=signup?val(name):"",ph=signup?val(phone):"";
             if(!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()||pw.length()<(signup?8:1)||!legalAvailable()||!agree.isChecked()||(signup&&(n.length()<2||ph.replaceAll("\\D","").length()<7))){error(t("Check your details and accept the terms.","تحقق من بياناتك ووافق على الشروط.","Vérifiez vos informations et acceptez les conditions."));return;}
             submit.setEnabled(false);submit.setText(t("Please wait…","يرجى الانتظار…","Veuillez patienter…"));hideKeyboard();
-            work(()->{NativeApi a=client();if(signup){a.signUp(e,pw,n,ph);if(a.signed())return a.rpc("mouneh_api","join_secure",j("name",n,"phone",ph),true).optInt("welcome_points");}else{a.signIn(e,pw);a.acceptTerms();}return a.signed()?0:-1;},bonus->{password.setText("");if(bonus>=0){home();storefront.showMember(bonus==20);if(bonus==20)toast(t("Welcome! 20 points added to your wallet.","أهلاً بك! أضفنا ٢٠ نقطة إلى محفظتك.","Bienvenue ! 20 points ajoutés au portefeuille."));}else{screen(t("Check your email","تحقق من بريدك","Vérifiez votre e-mail"));note(body,t("If registration succeeds, you will receive a verification email. Follow the link, then return here and sign in.","إذا تم التسجيل، ستصلك رسالة لتأكيد البريد. افتح الرابط ثم عد وسجّل الدخول.","Si l’inscription aboutit, vous recevrez un e-mail de vérification. Suivez le lien puis revenez vous connecter."));addButton(body,t("Sign in","تسجيل الدخول","Se connecter"),()->openRoute("/account?auth=signin"),true);}},ex->{password.setText("");submit.setEnabled(true);submit.setText(signup?t("Create account","إنشاء حساب","Créer un compte"):t("Sign in","تسجيل الدخول","Se connecter"));error(t("Unable to sign in or create account. Check your password, email verification and connection.","تعذّر تسجيل الدخول أو إنشاء الحساب. تحقق من كلمة المرور والبريد والاتصال.","Connexion ou inscription impossible. Vérifiez le mot de passe, l’e-mail et la connexion."));});
+            work(()->{NativeApi a=client();if(signup){a.signUp(e,pw,n,ph);if(a.signed())return a.rpc("mouneh_api","join_secure",j("name",n,"phone",ph),true).optInt("welcome_points");}else{
+                a.signIn(e,pw);a.acceptTerms();
+                JSONObject meta=a.metadata();
+                String profileName=meta.optString("full_name",meta.optString("name")).trim(),mobile=meta.optString("phone").trim();
+                if(profileName.length()>=2&&!mobile.isEmpty()&&meta.has("terms_accepted_at")){
+                    try{
+                        if(a.rpc("mouneh_api","dashboard",j(),true).optBoolean("needsJoin"))
+                            return a.rpc("mouneh_api","join_secure",j("name",profileName,"phone",mobile,"referral",meta.optString("referral_code")),true).optInt("welcome_points");
+                    }catch(Exception ignored){/* The account tab offers manual setup on retry. */}
+                }
+            }return a.signed()?0:-1;},bonus->{password.setText("");if(bonus>=0){home();storefront.showMember(bonus==20);if(bonus==20)toast(t("Welcome! 20 points added to your wallet.","أهلاً بك! أضفنا ٢٠ نقطة إلى محفظتك.","Bienvenue ! 20 points ajoutés au portefeuille."));}else{screen(t("Check your email","تحقق من بريدك","Vérifiez votre e-mail"));note(body,t("If registration succeeds, you will receive a verification email. Follow the link, then return here and sign in.","إذا تم التسجيل، ستصلك رسالة لتأكيد البريد. افتح الرابط ثم عد وسجّل الدخول.","Si l’inscription aboutit, vous recevrez un e-mail de vérification. Suivez le lien puis revenez vous connecter."));addButton(body,t("Sign in","تسجيل الدخول","Se connecter"),()->openRoute("/account?auth=signin"),true);}},ex->{password.setText("");submit.setEnabled(true);submit.setText(signup?t("Create account","إنشاء حساب","Créer un compte"):t("Sign in","تسجيل الدخول","Se connecter"));error(t("Unable to sign in or create account. Check your password, email verification and connection.","تعذّر تسجيل الدخول أو إنشاء الحساب. تحقق من كلمة المرور والبريد والاتصال.","Connexion ou inscription impossible. Vérifiez le mot de passe, l’e-mail et la connexion."));});
         });
         if(!signup)addButton(body,t("Forgot password?","نسيت كلمة المرور؟","Mot de passe oublié ?"),()->{String e=val(email);if(!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()){email.setError(t("Enter your email","أدخل بريدك","Saisissez votre e-mail"));return;}confirm(t("Password recovery","استعادة كلمة المرور","Récupération du mot de passe"),t("Send a recovery link to this email?","إرسال رابط الاستعادة إلى هذا البريد؟","Envoyer un lien de récupération ?"),()->work(()->{client().recovery(e);return true;},r->toast(t("If the account exists, check your email.","إذا كان الحساب موجوداً، تحقق من بريدك.","Si le compte existe, consultez vos e-mails.")),ex->error(problem(ex))));},false);
         addButton(body,signup?t("Already have an account? Sign in","لديك حساب؟ سجّل الدخول","Déjà un compte ? Connexion"):t("Create an account","أنشئ حساباً","Créer un compte"),()->openRoute(signup?"/account?auth=signin":"/account?auth=signup"),false);

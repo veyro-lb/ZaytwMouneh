@@ -136,8 +136,19 @@ try:
     find('Continue to checkout')
     time.sleep(6)
     find('Total excluding delivery',False)
-    find('24%',False)
     snap('restored')
+    # A restored scroll position may already be below the progress bar.
+    seen=set()
+    for step in range(10):
+        shell('uiautomator','dump','/sdcard/ui.xml')
+        visible={n.get('text') for n in ET.fromstring(shell('cat','/sdcard/ui.xml')).iter('node')}
+        if '24%' in visible and '24%' not in seen:snap('restored-progress')
+        seen.update(visible)
+        if {'Sibline','24%'}<=seen:break
+        shell('input','swipe',390,480,390,930,600)
+        time.sleep(.5)
+    assert {'Sibline','24%'}<=seen,'Restored city or progress missing'
+    snap('restored-city')
     start(780,1688)
     find('Open menu')
     find('Recipes')

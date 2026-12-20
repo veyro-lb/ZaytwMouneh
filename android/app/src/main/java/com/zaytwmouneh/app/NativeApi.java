@@ -64,7 +64,15 @@ final class NativeApi {
         try{
             if(body!=null){byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");c.setFixedLengthStreamingMode(bytes.length);try(OutputStream out=c.getOutputStream()){out.write(bytes);}}
             int status=c.getResponseCode();
-            if(status<200||status>=300)throw new ApiError(status);
+            if(status<200||status>=300){
+                if(status==400&&path.equals("/rest/v1/rpc/mouneh_api")&&body!=null&&"dashboard".equals(body.optString("action"))){
+                    try(InputStream errors=c.getErrorStream()){
+                        if(errors!=null&&"Join Mouneh Rewards first".equals(new JSONObject(NativeCatalogueSync.read(errors)).optString("message")))
+                            return obj("needsJoin",true);
+                    }catch(Exception ignored){}
+                }
+                throw new ApiError(status);
+            }
             if(status==204)return new JSONObject();
             try(InputStream in=c.getInputStream()){String raw=NativeCatalogueSync.read(in);if(raw.trim().isEmpty()) return new JSONObject(); Object response=new JSONTokener(raw).nextValue(); return response instanceof JSONObject?(JSONObject)response:obj("result",response);}
         }finally{c.disconnect();}

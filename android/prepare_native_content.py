@@ -110,3 +110,13 @@ for r in recipes:r.update(fr.get(r["id"],{}))
 assert len(recipes)>=25
 (out/"recipes.json").write_text(json.dumps(recipes,ensure_ascii=False))
 print("Prepared",len(photos),"photo references and",len(recipes),"native recipes; English/Arabic legal text and available French translations.")
+
+areas=literal("lebanon-areas.js",r"window\.ZWM_LEBANON_AREAS\s*=\s*")
+assert len(areas)>1000 and all(a.get("id") and a.get("en") for a in areas)
+(out/"areas.json").write_text(json.dumps(areas,ensure_ascii=False))
+(out/"areas-source.txt").write_text((pub/"lebanon-areas.js").read_text().split("window.ZWM")[0]+"\nhttps://creativecommons.org/licenses/by/4.0/")
+for r in recipes:
+    assert len(r["ingredientsFr"])==len(r["ingredients"]),r["id"]
+    for lang in ("En","Ar","Fr"):
+        for key in ("steps","title","allergens","tip","storage"):
+            assert r.get(key+lang), (r["id"],key,lang)

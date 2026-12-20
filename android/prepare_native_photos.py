@@ -30,10 +30,13 @@ print("Optimized",count,"native thumbnails; hero bytes:",(out/"hero.webp").stat(
 
 # Editorial imagery comes from the shop's own existing website artwork.
 for name,asset in {
-    "story-shop.webp":"assets/store-gallery/shop-interior-small.webp",
-    "story-shelves.webp":"assets/store-gallery/inside-store-card.webp",
-    "story-olives.webp":"assets/store-gallery/olive-jars-card.webp",
+    "story-shop.webp":"assets/store-gallery/shop-interior.webp",
+    "story-shelves.webp":"assets/store-gallery/inside-store.jpg",
+    "story-olives.webp":"assets/store-gallery/olive-jars.jpg",
     "gift-hero.webp":"assets/gifts/gift-wrapped-olive-oil-example.webp",
+    "store-sign.webp":"assets/store-gallery/store-sign.jpg",
+    "business-range.webp":"assets/store-gallery/bottles-and-shelves.jpg",
+    "craft-jars.webp":"assets/store-gallery/homemade-jars.jpg",
     "recipe-hero.webp":"assets/decor/mouneh-recipes-olive-blossom.webp",
 }.items():
     source=pub/asset
@@ -41,8 +44,9 @@ for name,asset in {
         print("Editorial artwork unavailable:",asset)
         continue
     with Image.open(source) as im:
-        image=ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"),(720,420),Image.Resampling.LANCZOS,centering=(0.5,0.5))
-        image.save(out/name,"WEBP",quality=78,method=4)
+        image=ImageOps.exif_transpose(im).convert("RGB")
+        image.thumbnail((1200,1040),Image.Resampling.LANCZOS)
+        image.save(out/name,"WEBP",quality=88,method=4)
 
 # Use the website's own variant artwork. WebP supports older Android devices.
 shots=json.loads((out/"size-photos.json").read_text())

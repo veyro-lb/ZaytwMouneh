@@ -223,6 +223,12 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         else if(route.equals("/account")||route.startsWith("/account#"))accountPage(route);
         else if(route.equals("/gift"))gifts();
         else if(route.equals("/recipes"))recipes();
+        else if(route.startsWith("/pantry/")){
+            JSONArray list=recipeData();for(int i=0;i<list.length();i++){
+                JSONObject item=list.optJSONObject(i);
+                if(item!=null&&route.substring(8).equals(item.optString("id"))){recipeBasket(arr(item,"ingredients"));return;}
+            }recipes();
+        }
         else if(route.startsWith("/recipes/"))recipeDetail(route.substring(9));
         else document(route.split("#",2)[0].substring(1));
     }
@@ -416,9 +422,43 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         final JSONObject config,pending,account;final JSONArray addresses;final Map<String,JSONObject> products;
         CheckoutData(JSONObject c,JSONObject p,Map<String,JSONObject> rows,JSONObject d,JSONArray a){config=c;pending=p;products=rows;account=d;addresses=a;}
     }
+    private static String normalizedArea(String s){
+        return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD).toLowerCase(Locale.ROOT)
+            .replaceAll("[\\p{M}ـ]","").replaceAll("[^a-z0-9\\u0600-\\u06ff]+"," ").trim();
+    }
+    private static final class Town{
+        final JSONObject data;final String en,ar,display,terms;
+        Town(JSONObject a,boolean arabic){
+            data=a;en=normalizedArea(a.optString("en"));ar=normalizedArea(a.optString("ar"));
+            display=a.optString(arabic?"ar":"en")+" · "+a.optString(arabic?"districtAr":"districtEn")+" · "+a.optString(arabic?"governorateAr":"governorateEn");
+            terms=normalizedArea(display+" "+a.optString("en")+" "+a.optString("ar")+" "+a.optString("districtEn")+" "+a.optString("districtAr"));
+        }
+    }
+    private List<Town> towns=Collections.emptyList();
+    private String townLang="";
+    private void loadTowns(String lang)throws Exception{
+        if(lang.equals(townLang))return;
+        ArrayList<Town> result=new ArrayList<>();
+        try(InputStream in=getAssets().open("native/areas.json")){
+            JSONArray a=new JSONArray(NativeCatalogueSync.read(in));
+            for(int i=0;i<a.length();i++)result.add(new Town(a.getJSONObject(i),lang.equals("ar")));
+        }
+        towns=result;townLang=lang;
+    }
+    private int deliveryZone(List<JSONObject> zones,String key,Town town){
+        Set<String> values=new HashSet<>();if(!key.isEmpty())values.add(key);
+        if(town!=null)for(String field:new String[]{"id","en","ar","districtEn","districtAr","governorateEn","governorateAr"}){
+            String v=normalizedArea(town.data.optString(field));if(!v.isEmpty())values.add(v);
+        }
+        for(int i=0;i<zones.size();i++)for(String field:new String[]{"id","area","name_en","name_ar"})
+            if(values.contains(normalizedArea(zones.get(i).optString(field))))return i;
+        return -1;
+    }
     private void checkout(){
         String title=t("Checkout","إتمام الطلب","Commande");loading(title);
-        work(()->{NativeApi a=client();JSONObject pending=a.readSecure("pending_order");if(pending!=null)return new CheckoutData(j(),pending,new LinkedHashMap<>(),j(),new JSONArray());JSONObject d=a.signed()?a.rpc("mouneh_api","dashboard",j(),true):j();JSONArray ad=new JSONArray();if(d.optJSONObject("member")!=null)ad=arr(a.rpc("mouneh_addresses","list",j(),true),"result");return new CheckoutData(a.rpc("zwm_checkout","config",j(),false),null,currentCatalogue(true),d,ad);},
+        work(()->{NativeApi a=client();JSONObject pending=a.readSecure("pending_order");if(pending!=null)return new CheckoutData(j(),pending,new LinkedHashMap<>(),j(),new JSONArray());JSONObject d=a.signed()?a.rpc("mouneh_api","dashboard",j(),true):j();JSONArray ad=new JSONArray();if(d.optJSONObject("member")!=null)ad=arr(a.rpc("mouneh_addresses","list",j(),true),"result");loadTowns(language);JSONObject config=a.rpc("zwm_checkout","config",j(),false);
+            try{config.put("pointsConfig",object(a.rpc("mouneh_api","public",j(),false),"config"));}catch(Exception ignored){}
+            return new CheckoutData(config,null,currentCatalogue(true),d,ad);},
             d->{if(d.pending!=null){pendingScreen(d.pending);return;}checkoutForm(d);},e->failed(title,e,this::checkout));
     }
     private final String[] countryCodes=("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ");
@@ -507,8 +547,11 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         final String[] country={""};TextView countryPick=button(t("Choose country","اختر الدولة","Choisir un pays"),()->{},false);countryPick.setOnClickListener(v->countries(countryPick,country));international.addView(countryPick);gap(international,8);note(international,t("We will contact you to discuss shipping cost and arrangements. No payment is collected now.","سنتواصل معك لمناقشة تكلفة الشحن والترتيبات. لن يتم الدفع الآن.","Nous vous contacterons pour discuter des frais et des modalités. Aucun paiement maintenant."));
         JSONObject settings=object(data.config,"delivery");JSONArray zones=arr(settings,"zones");ArrayList<JSONObject> active=new ArrayList<>();ArrayList<String> zoneLabels=new ArrayList<>();zoneLabels.add(t("Select delivery zone","اختر منطقة التوصيل","Choisir la zone de livraison"));
         for(int i=0;i<zones.length();i++){JSONObject z=zones.optJSONObject(i);if(z!=null&&z.optBoolean("active",true)){active.add(z);zoneLabels.add(z.optString(language.equals("ar")?"name_ar":language.equals("fr")?"name_fr":"name_en",z.optString("name_en",z.optString("area"))));}}
-        Spinner zone=choiceField();styleSpinner(zone);ArrayAdapter<String> za=selectAdapter(zoneLabels);zone.setAdapter(za);local.addView(zone,new LinearLayout.LayoutParams(-1,dp(52)));zone.setVisibility(zones.length()==0?View.GONE:View.VISIBLE);
+        int[] deliveryIndex={-1};Town[] selectedTown={null};
         EditText area=field(local,t("City / village","المدينة / القرية","Ville / village"),"",InputType.TYPE_CLASS_TEXT),street=field(local,t("Street / neighbourhood","الشارع / الحي","Rue / quartier"),"",InputType.TYPE_CLASS_TEXT),building=field(local,t("Building or residence","المبنى أو السكن","Bâtiment ou résidence"),"",InputType.TYPE_CLASS_TEXT),floor=field(local,t("Floor / apartment (optional)","الطابق / الشقة (اختياري)","Étage / appartement (facultatif)"),"",InputType.TYPE_CLASS_TEXT);
+        LinearLayout matches=col();TextView place=label("",13,GREEN,true);
+        int afterArea=local.indexOfChild(area)+1;local.addView(matches,afterArea);local.addView(place,afterArea+1);
+        place.setVisibility(View.GONE);
         EditText landmark=field(local,t("Landmark (optional)","معلم قريب (اختياري)","Point de repère (facultatif)"),"",InputType.TYPE_CLASS_TEXT);
         EditText instructions=field(local,t("Delivery instructions","تعليمات التوصيل","Instructions de livraison"),"",InputType.TYPE_CLASS_TEXT);
         CheckBox remember=toggle(local,t("Save this address to my account","احفظ هذا العنوان في حسابي","Enregistrer cette adresse"));
@@ -547,12 +590,24 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         LinearLayout pay=card(body);heading(pay,t("Payment method","طريقة الدفع","Mode de paiement"));ArrayList<String> payIds=new ArrayList<>(),payNames=new ArrayList<>();JSONArray methods=arr(data.config,"payment_methods");
         for(int i=0;i<methods.length();i++){JSONObject m=methods.optJSONObject(i);if(m==null||!m.optBoolean("active"))continue;String code=m.optString("code");if(!Arrays.asList("cash_on_delivery","whish").contains(code))continue;payIds.add(code);payNames.add(m.optString("label_"+language,m.optString("label_en")));}
         Spinner payment=choiceField();styleSpinner(payment);payment.setAdapter(selectAdapter(payNames));pay.addView(payment,new LinearLayout.LayoutParams(-1,dp(50)));note(pay,t("Electronic payment arrangements are confirmed by the shop. Do not enter card details.","يؤكد المتجر ترتيبات الدفع الإلكتروني. لا تدخل بيانات البطاقة.","La boutique confirme les modalités électroniques. Ne saisissez pas de carte."));
+        JSONObject pointsConfig=data.config.optJSONObject("pointsConfig");
+        TextView earning=label("",14,GREEN,true);
+        if(pointsConfig!=null&&pointsConfig.has("base_rate")){
+            String tier=member.optString("tier");double rate=pointsConfig.optDouble("base_rate",0);
+            long estimatePoints=(long)Math.floor(subtotal/100.0*rate*("golden".equals(tier)?1.5:"olive".equals(tier)?1.25:1));
+            if(estimatePoints>0){
+                boolean linked=data.account.optJSONObject("member")!=null;
+                earning.setText(linked?t("Balance: ","الرصيد: ","Solde : ")+member.optInt("balance")+" · "+t("About ","حوالي ","Environ ")+estimatePoints+t(" points after delivery"," نقطة بعد التسليم"," points après livraison"):
+                    t("Sign in before checkout to earn about ","سجّل الدخول قبل الطلب لكسب نحو ","Connectez-vous avant de commander pour gagner environ ")+estimatePoints+t(" Mouneh Points"," نقطة مونة"," points Mouneh"));
+                pad(earning,14,12,14,12);earning.setBackground(shape(NativeDesign.SOFT,16,false));body.addView(earning);gap(body,9);
+            }
+        }
         LinearLayout voucher=card(body);heading(voucher,t("Reward voucher","قسيمة مكافأة","Bon de récompense"));ArrayList<JSONObject> voucherItems=new ArrayList<>();ArrayList<String> voucherLabels=new ArrayList<>();voucherLabels.add(t("No voucher","بدون قسيمة","Aucun bon"));JSONArray w=arr(data.account,"wallet");for(int i=0;i<w.length();i++){JSONObject item=w.optJSONObject(i);if(item!=null&&"available".equals(item.optString("status"))&&subtotal>=Math.round(item.optDouble("minimum",0)*100)){voucherItems.add(item);voucherLabels.add(money(Math.round(item.optDouble("value",0)*100))+" "+t("discount","خصم","de réduction"));}}Spinner voucherPicker=choiceField();styleSpinner(voucherPicker);voucherPicker.setAdapter(selectAdapter(voucherLabels));voucher.addView(voucherPicker,new LinearLayout.LayoutParams(-1,dp(48)));voucher.setVisibility(voucherItems.isEmpty()?View.GONE:View.VISIBLE);
         LinearLayout legal=card(body);CheckBox consent=new CheckBox(this);NativeDesign.style(consent,false,language.equals("ar"));consent.setText(t("I accept the Terms of Service and acknowledge the Privacy Policy.","أوافق على شروط الخدمة وأقرّ بسياسة الخصوصية.","J’accepte les conditions et reconnais la politique de confidentialité."));consent.setTextColor(INK);consent.setButtonTintList(ColorStateList.valueOf(GREEN));legal.addView(consent);addButton(legal,t("Read terms","اقرأ الشروط","Lire les conditions"),()->legalDialog("terms"),false);addButton(legal,t("Privacy policy","سياسة الخصوصية","Confidentialité"),()->legalDialog("privacy"),false);
         TextView quote=label("",16,INK,true);footer.addView(quote);gap(footer,6);TextView review=goldButton("",()->{});footer.addView(review);
         TextView threshold=label("",14,GREEN,true);local.addView(threshold);
-        Runnable estimate=()->{boolean foreign=overseas.isChecked();local.setVisibility(foreign?View.GONE:View.VISIBLE);international.setVisibility(foreign?View.VISIBLE:View.GONE);pay.setVisibility(foreign?View.GONE:View.VISIBLE);voucher.setVisibility(foreign||voucherItems.isEmpty()?View.GONE:View.VISIBLE);
-            JSONObject z=zone.getSelectedItemPosition()>0&&zone.getSelectedItemPosition()<=active.size()?active.get(zone.getSelectedItemPosition()-1):j();boolean zoneReady=zones.length()==0||zone.getSelectedItemPosition()>0;
+        Runnable estimate=()->{boolean foreign=overseas.isChecked();earning.setVisibility(foreign?View.GONE:View.VISIBLE);local.setVisibility(foreign?View.GONE:View.VISIBLE);international.setVisibility(foreign?View.VISIBLE:View.GONE);pay.setVisibility(foreign?View.GONE:View.VISIBLE);voucher.setVisibility(foreign||voucherItems.isEmpty()?View.GONE:View.VISIBLE);
+            JSONObject z=deliveryIndex[0]>=0?active.get(deliveryIndex[0]):j();boolean zoneReady=!val(area).isEmpty()&&(zones.length()==0||deliveryIndex[0]>=0);
             long fee=configCents(z,"fee","fee",settings,"fee",0),free=configCents(z,"free_delivery_threshold","freeAbove",settings,"freeAbove",5000);
             long disc=(!foreign&&voucherPicker.getSelectedItemPosition()>0)?Math.min(subtotal,Math.round(voucherItems.get(voucherPicker.getSelectedItemPosition()-1).optDouble("value",0)*100)):0;long eligible="after_discount".equals(z.optString("eligibility_basis",settings.optString("eligibilityBasis")))?subtotal-disc:subtotal;
             if(z.optBoolean("free_enabled",settings.optBoolean("freeEnabled",true))&&free>0&&eligible>=free)fee=0;
@@ -570,22 +625,55 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             gift.setChecked(editOptions[4]==1);hidePrices.setChecked(editOptions[5]==1);
             overseas.setChecked(editOptions[6]==1);
             if(overseas.isChecked()){country[0]=editFields[14];countryPick.setText(editFields[15]);}
-            int index=zoneLabels.indexOf(editFields[16]);
-            if(index>0)zone.setSelection(index);
+            for(Town town:towns)if(town.data.optString("id").equals(editFields[16])){selectedTown[0]=town;break;}
+
         }
         dropEdit();
         addButton(reviewItems,t("Edit basket","عدّل السلة","Modifier le panier"),()->{
             editFields=new String[17];editFields[0]=api==null?"":api.email();
             for(int i=0;i<fields.length;i++)editFields[i+1]=val(fields[i]);
             editFields[14]=country[0];editFields[15]=countryPick.getText().toString();
-            editFields[16]=String.valueOf(zone.getSelectedItem());
+            editFields[16]=selectedTown[0]==null?"":selectedTown[0].data.optString("id");
             editOptions=new int[7];
             for(int i=0;i<optionsToKeep.length;i++)editOptions[i]=optionsToKeep[i].getSelectedItemPosition();
             editOptions[4]=gift.isChecked()?1:0;editOptions[5]=hidePrices.isChecked()?1:0;
             editOptions[6]=overseas.isChecked()?1:0;
             if("/basket".equals(history.peek()))back();else openRoute("/basket");
         },false);
-        overseas.setOnCheckedChangeListener((b,checked)->estimate.run());zone.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){estimate.run();}public void onNothingSelected(AdapterView<?> p){}});voucherPicker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){estimate.run();}public void onNothingSelected(AdapterView<?> p){}});estimate.run();
+        overseas.setOnCheckedChangeListener((b,checked)->estimate.run());voucherPicker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){estimate.run();}public void onNothingSelected(AdapterView<?> p){}});estimate.run();
+        Runnable locate=()->{
+            String key=normalizedArea(val(area));matches.removeAllViews();
+            Town exact=selectedTown[0];
+            if(exact!=null&&!exact.en.equals(key)&&!exact.ar.equals(key))exact=null;
+            ArrayList<Town> candidates=new ArrayList<>();int equal=0;Town unique=null;
+            if(!key.isEmpty()&&exact==null){
+                for(Town town:towns){
+                    if(key.equals(town.en)||key.equals(town.ar)){equal++;unique=town;}
+                    if(town.en.startsWith(key)||town.ar.startsWith(key)){if(candidates.size()<5)candidates.add(town);}
+                }
+                if(equal==1)exact=unique;
+                if(key.length()>=2&&candidates.size()<5)for(Town town:towns){
+                    if(town.terms.contains(key)&&!candidates.contains(town))candidates.add(town);
+                    if(candidates.size()==5)break;
+                }
+            }
+            selectedTown[0]=exact;deliveryIndex[0]=equal>1?-1:deliveryZone(active,key,exact);
+            place.setVisibility(key.isEmpty()?View.GONE:View.VISIBLE);
+            place.setText(exact!=null?exact.display:deliveryIndex[0]>=0?zoneLabels.get(deliveryIndex[0]+1):t("Choose a matching town below.","اختر بلدة مطابقة أدناه.","Choisissez une localité ci-dessous."));
+            if(exact==null&&area.hasFocus())for(Town town:candidates){
+                TextView option=button(town.display,()->{
+                    selectedTown[0]=town;area.setText(town.data.optString(language.equals("ar")?"ar":"en"));street.requestFocus();
+                },false);
+                option.setTextSize(13);option.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);matches.addView(option);
+            }
+            estimate.run();
+        };
+        area.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){locate.run();}
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        area.setOnFocusChangeListener((v,on)->{if(on)locate.run();else matches.removeAllViews();});locate.run();
         review.setOnClickListener(v->{
             String n=val(name),ph=val(phone).replaceAll("[\\s()-]",""),em=val(email);
             if(ph.startsWith("00"))ph="+"+ph.substring(2);if(!overseas.isChecked()&&!ph.startsWith("+")){if(ph.startsWith("961"))ph="+"+ph;else{if(ph.startsWith("0"))ph=ph.substring(1);ph="+961"+ph;}}
@@ -596,7 +684,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                 payload=j("country",country[0],"customer_name",n,"customer_phone",ph,"customer_email",em,"notes",val(notes),"language",language,"estimated_subtotal",subtotal/100.0,"items",shippingLines);
                 msg=t("Send shipping request for ","إرسال طلب شحن بقيمة ","Envoyer la demande pour ")+money(subtotal)+t("? Shipping is arranged separately.","؟ يتم الاتفاق على الشحن لاحقاً."," ? Livraison à convenir séparément.");
             }else{
-                int index=zone.getSelectedItemPosition()-1;if(!settings.optBoolean("enabled",true)||(zones.length()>0&&(index<0||index>=active.size()))||val(area).isEmpty()||val(street).isEmpty()||val(building).isEmpty()||payment.getSelectedItemPosition()<0){error(t("Choose an available delivery zone, complete the address and select payment.","اختر منطقة توصيل متاحة وأكمل العنوان وحدد الدفع.","Choisissez une zone disponible, complétez l’adresse et sélectionnez le paiement."));return;}
+                int index=deliveryIndex[0];if(!settings.optBoolean("enabled",true)||(zones.length()>0&&(index<0||index>=active.size()))||val(area).isEmpty()||val(street).isEmpty()||val(building).isEmpty()||payment.getSelectedItemPosition()<0){error(t("Choose a supported city or village, complete the address and select payment.","اختر مدينة أو قرية متاحة للتوصيل وأكمل العنوان وحدد الدفع.","Choisissez une localité desservie, complétez l’adresse et sélectionnez le paiement."));return;}
                 JSONObject z=index>=0&&index<active.size()?active.get(index):j();long minimum=configCents(z,"minimum_order","minimum",settings,"minimum",0);JSONObject selectedWallet=voucherPicker.getSelectedItemPosition()>0?voucherItems.get(voucherPicker.getSelectedItemPosition()-1):j();long discount=Math.min(subtotal,Math.round(selectedWallet.optDouble("value",0)*100));long eligibility="after_discount".equals(z.optString("eligibility_basis",settings.optString("eligibilityBasis")))?subtotal-discount:subtotal;if(eligibility<minimum){error(t("Minimum order: ","الحد الأدنى للطلب: ","Commande minimum : ")+money(minimum));return;}
                 boolean isGift=gift.isChecked();
                 String to=val(recipient),tel=val(recipientPhone).replaceAll("[\\s()-]","");
@@ -607,10 +695,23 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                     "card_language",Arrays.asList("English","Arabic","Bilingual").get(Math.max(0,cardLang.getSelectedItemPosition())),
                     "hide_prices",hidePrices.isChecked(),"gift_message",val(message),"requested_delivery_date","","requested_delivery_note",""):
                     j("products_subtotal",subtotal/100.0,"whatsapp_status_opt_in",false);
-                JSONObject address=j("zone_id",z.optString("id",z.optString("area",val(area))),"area",val(area),"street",val(street),"building",val(building),"floor_apartment",val(floor),"landmark",val(landmark),"instructions",val(instructions),"recipient_name",isGift?to:"","recipient_phone",isGift?tel:"");
+                JSONObject record=selectedTown[0]==null?j():selectedTown[0].data;
+                JSONObject address=j("cadastre_id",record.optString("id"),"district",record.optString("districtEn"),"governorate",record.optString("governorateEn"),"latitude",record.opt("lat"),"longitude",record.opt("lon"),"zone_id",z.optString("id",z.optString("area",z.optString("name_en"))),"area",val(area),"street",val(street),"building",val(building),"floor_apartment",val(floor),"landmark",val(landmark),"instructions",val(instructions),"recipient_name",isGift?to:"","recipient_phone",isGift?tel:"");
                 String payCode=payIds.get(payment.getSelectedItemPosition());payload=j("kind",isGift?"gift":"order","checkout_version",1,"request_id",id,"claim_token",claim,"customer_name",n,"customer_phone",ph,"customer_email",em,"area",val(area),"delivery",address,"notes",val(notes),"language",language,"payment_method",payCode,"terms_accepted",true,"terms_version",data.config.optString("terms_version","2026-10-04-native-commerce-v1"),"wallet_id",selectedWallet.optString("id"),"items",lines,"extra",extra,"session_id","");
                 msg=(isGift?t("Gift for ","هدية إلى ","Cadeau pour ")+to+" · "+tel+"\n":"")+quote.getText()+"\n"+val(area)+", "+val(street)+", "+val(building)+"\n"+payNames.get(payment.getSelectedItemPosition())+"\n"+t("This places a real order with the shop.","سيتم إرسال طلب حقيقي إلى المتجر.","Cette action passe une vraie commande.");
             }
+            StringBuilder reviewSummary=new StringBuilder();
+            for(Line item:basket.values()){
+                JSONObject product=data.products.get(item.product);
+                reviewSummary.append(pn(product)).append(" · ").append(size(variant(product,item.variant))).append(" × ").append(item.qty).append("   ").append(money(item.qty*item.lastCents)).append("\n");
+            }
+            reviewSummary.append("\n").append(n).append(" · ").append(ph).append("\n");
+            if(foreign)reviewSummary.append(countryPick.getText()).append("\n");
+            else{
+                reviewSummary.append(t("Subtotal: ","المجموع الفرعي: ","Sous-total : ")).append(money(subtotal)).append("\n");
+                for(EditText extraField:new EditText[]{floor,landmark,instructions})if(!val(extraField).isEmpty())reviewSummary.append(val(extraField)).append("\n");
+            }
+            msg=reviewSummary.toString()+msg;
             JSONObject pending=j("id",id,"saveAddress",!foreign&&remember.isChecked(),"firstAddress",data.addresses.length()==0,"shipping",foreign,"payload",payload,"owner",api==null?"":api.userId());confirm(foreign?t("Send shipping request?","إرسال طلب الشحن؟","Envoyer la demande ?"):t("Place order?","تأكيد الطلب؟","Confirmer la commande ?"),msg,foreign?t("Send request","إرسال الطلب","Envoyer la demande"):t("Place order","تأكيد الطلب","Confirmer la commande"),()->submitPending(pending,false));
         });
     }
@@ -876,15 +977,103 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     }
     private JSONArray recipeData(){try(InputStream in=getAssets().open("native/recipes.json")){return new JSONArray(NativeCatalogueSync.read(in));}catch(Exception e){return new JSONArray();}}
     private String recipeTime(JSONObject r){return (r.optInt("prep")+r.optInt("cook"))+" "+t("min","دقيقة","min")+" · "+r.optInt("serves")+" "+t("servings","حصص","portions");}
-    private String recipePhoto(JSONObject r){JSONArray a=arr(r,"ingredients");for(int i=0;i<a.length();i++){JSONArray item=a.optJSONArray(i);if(item!=null&&NativeCatalogueSync.validId(item.optString(2)))return item.optString(2);}return "";}
+    private String cookbookCategory(String category){
+        switch(category){
+            case "Mains":return t("Main dishes","الأطباق الرئيسية","Plats principaux");
+            case "Mezze":return t("Mezze","المازة","Mezzés");
+            case "Breakfast":return t("Breakfast & breads","الفطور والمخبوزات","Petits-déjeuners et pains");
+            case "Salads":return t("Salads","السلطات","Salades");
+            case "Desserts":return t("Desserts","الحلويات","Desserts");
+            default:return t("All recipes","الكل","Toutes les recettes");
+        }
+    }
     private void recipes(){
-        screen(t("Recipes","وصفات","Recettes"));editorialHeader("story-olives.webp",t("Cook from the pantry","اطبخ من المونة","Cuisiner avec la mouneh"),t("Lebanese recipes and the ingredients to make them.","وصفات لبنانية ومكوّناتها.","Des recettes libanaises et leurs ingrédients."));JSONArray list=recipeData();for(int i=0;i<list.length();i++){JSONObject r=list.optJSONObject(i);if(r==null)continue;LinearLayout line=row();pad(line,10,10,10,10);String photo=recipePhoto(r);if(!photo.isEmpty()){ImageView pic=picture(photo,75);line.addView(pic,new LinearLayout.LayoutParams(dp(76),dp(76)));}else{FrameLayout icon=new FrameLayout(this);icon.setBackground(shape(NativeDesign.SOFT,15,false));icon.addView(new NativeDesign.Icon(this,"book",GREEN),new FrameLayout.LayoutParams(dp(28),dp(28),Gravity.CENTER));line.addView(icon,new LinearLayout.LayoutParams(dp(76),dp(76)));}LinearLayout text=col();pad(text,11,0,5,0);text.addView(label(localized(r,"title",r.optString("id")),17,INK,true));text.addView(label(recipeTime(r),13,MUTED,false));line.addView(text,new LinearLayout.LayoutParams(0,-2,1));line.addView(new NativeDesign.Icon(this,"chevron",GREEN),new LinearLayout.LayoutParams(dp(20),dp(20)));NativeDesign.action(line,localized(r,"title",""),()->openRoute("/recipes/"+r.optString("id")),PAPER,16,LINE);body.addView(line,new LinearLayout.LayoutParams(-1,-2));gap(body,8);}
+        screen(t("Recipes","وصفات","Recettes"));JSONArray list=recipeData();
+        String[] cats={"","Mains","Mezze","Salads","Breakfast","Desserts"};
+        String[] names=new String[cats.length];for(int i=0;i<names.length;i++)names[i]=cookbookCategory(cats[i]);
+        EditText search=new EditText(this);search.setHint(t("Find a recipe or ingredient","ابحث عن وصفة أو مكوّن","Recette ou ingrédient"));
+        search.setSingleLine(true);search.setTextSize(15);search.setTextColor(INK);search.setHintTextColor(MUTED);NativeDesign.style(search,false,language.equals("ar"));
+        search.setBackground(shape(Color.WHITE,16,true));pad(search,12,10,12,10);body.addView(search,new LinearLayout.LayoutParams(-1,dp(52)));gap(body,8);
+        int[] selected={0};TextView filter=button(names[0]+"  ▾",()->{},false);body.addView(filter);gap(body,14);
+        LinearLayout results=col();body.addView(results);
+        ArrayList<String> index=new ArrayList<>();
+        for(int i=0;i<list.length();i++){
+            JSONObject item=list.optJSONObject(i);
+            index.add(normalizedArea(item.optString("titleEn")+" "+item.optString("titleAr")+" "+item.optString("titleFr")+" "+item.optJSONArray("ingredients")+" "+item.optJSONArray("ingredientsFr")));
+        }
+        Runnable draw=()->{
+            results.removeAllViews();String key=normalizedArea(val(search));
+            for(int i=0;i<list.length();i++){
+                JSONObject r=list.optJSONObject(i);String category=r.optString("category");
+                if((selected[0]!=0&&!category.equals(cats[selected[0]]))||!index.get(i).contains(key))continue;
+                LinearLayout line=row();pad(line,12,15,12,15);
+                TextView art=label(r.optString("icon"),26,INK,false);art.setGravity(Gravity.CENTER);
+                art.setBackground(shape(category.equals("Desserts")?0xfffae4da:category.equals("Breakfast")?0xffffebbc:NativeDesign.SOFT,18,false));
+                line.addView(art,new LinearLayout.LayoutParams(dp(54),dp(62)));
+                LinearLayout copy=col();pad(copy,10,0,10,0);copy.addView(label(cookbookCategory(category),12,GREEN,true));gap(copy,3);
+                copy.addView(label(localized(r,"title",""),17,INK,true));gap(copy,5);
+                copy.addView(label(recipeTime(r),12,MUTED,false));line.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+                line.addView(new NativeDesign.Icon(this,"chevron",GREEN),new LinearLayout.LayoutParams(dp(18),dp(18)));
+                NativeDesign.action(line,localized(r,"title","")+" · "+recipeTime(r),()->openRoute("/recipes/"+r.optString("id")),PAPER,18,LINE);
+                results.addView(line);gap(results,9);
+            }
+            if(results.getChildCount()==0)note(results,t("No recipes found.","لم نجد وصفات.","Aucune recette trouvée."));
+        };
+        filter.setOnClickListener(v->new ShopSheet(this,language).heading(names[0]).setSingleChoiceItems(names,selected[0],(d,i)->{selected[0]=i;filter.setText(names[i]+"  ▾");draw.run();}).show());
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){results.removeCallbacks(draw);results.postDelayed(draw,170);}
+            public void afterTextChanged(android.text.Editable e){}
+        });draw.run();
+    }
+    private void recipeBasket(JSONArray ingredients){
+        String title=t("Shop ingredients","تسوّق المكونات","Acheter les ingrédients");loading(title);
+        work(()->currentCatalogue(true),products->{
+            screen(title);LinkedHashMap<CheckBox,Line> options=new LinkedHashMap<>();
+            note(body,t("Select the packs you need. Quantities are for shopping, not cooking.","حدّد العبوات المطلوبة للتسوّق. المقادير مذكورة في الوصفة.","Sélectionnez les formats à acheter. Les quantités à cuisiner figurent dans la recette."));
+            TextView add=goldButton("",()->{});footer.addView(add);
+            Runnable update=()->{long sum=0;for(Map.Entry<CheckBox,Line> e:options.entrySet())if(e.getKey().isChecked())sum+=e.getValue().lastCents;
+                add.setText(t("Add to basket","أضف إلى السلة","Ajouter au panier")+" · "+money(sum));add.setContentDescription(add.getText());add.setEnabled(sum>0);add.setAlpha(sum>0?1f:.45f);};
+            Set<String> seen=new HashSet<>();
+            for(int k=0;k<ingredients.length();k++){
+                JSONArray row=ingredients.optJSONArray(k);if(row==null)continue;
+                String id=row.optString(2);JSONObject p=products.get(id);if(!safeProduct(p)||!seen.add(id))continue;
+                ArrayList<Line> packs=new ArrayList<>();ArrayList<String> names=new ArrayList<>();JSONArray variants=arr(p,"variants");
+                for(int i=0;i<variants.length();i++){
+                    JSONObject v=variants.optJSONObject(i);if(cents(v)<=0||v.optString("id").isEmpty())continue;
+                    packs.add(new Line(id,v.optString("id"),1,cents(v)));names.add(size(v)+" · "+money(cents(v)));
+                }
+                if(packs.isEmpty())continue;
+                LinearLayout box=card(body);CheckBox include=toggle(box,pn(p));include.setChecked(true);options.put(include,packs.get(0));
+                include.setOnCheckedChangeListener((v,on)->update.run());
+                Spinner pick=choiceField();styleSpinner(pick);pick.setAdapter(selectAdapter(names));box.addView(pick);
+                pick.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+                    public void onItemSelected(AdapterView<?> parent,View view,int pos,long key){options.put(include,packs.get(pos));update.run();}
+                    public void onNothingSelected(AdapterView<?> parent){}
+                });
+            }
+            if(options.isEmpty())note(body,t("No ingredients available to order.","لا توجد مكونات متاحة للطلب.","Aucun ingrédient disponible."));
+            update.run();add.setOnClickListener(v->{
+                LinkedHashMap<String,Line> changes=new LinkedHashMap<>(basket);
+                for(Map.Entry<CheckBox,Line> option:options.entrySet())if(option.getKey().isChecked()){
+                    Line pack=option.getValue(),old=changes.get(pack.key());
+                    if(old!=null&&(old.qty>=99||old.lastCents!=pack.lastCents)){error(t("Review basket prices and quantities.","راجع الأسعار والكميات في السلة.","Vérifiez les quantités et les prix du panier."));return;}
+                    changes.put(pack.key(),new Line(pack.product,pack.variant,old==null?1:old.qty+1,pack.lastCents));
+                }
+                if(changes.size()>100){error(t("Basket full","السلة ممتلئة","Panier plein"));return;}
+                basket.putAll(changes);saveBasket();openRoute("/basket");
+            });
+        },e->failed(title,e,()->recipeBasket(ingredients)));
     }
     private void recipeDetail(String id){
         JSONArray list=recipeData();JSONObject r=null;for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null&&id.equals(item.optString("id"))){r=item;break;}}
-        if(r==null){recipes();return;}screen(t("Recipe","وصفة","Recette"));editorialHeader("story-olives.webp",localized(r,"title",id),recipeTime(r));paragraphs(body,localized(r,"intro",""));LinearLayout ingredientsCard=card(body);heading(ingredientsCard,t("Ingredients","المكونات","Ingrédients"));JSONArray ingredients=arr(r,"ingredients"),fr=arr(r,"ingredientsFr");
+        if(r==null){recipes();return;}screen(t("Recipe","وصفة","Recette"));editorialHeader(null,r.optString("icon")+"  "+localized(r,"title",id),t("Prep ","تحضير ","Préparation ")+r.optInt("prep")+t(" min · Cook "," دقيقة · طهي "," min · Cuisson ")+r.optInt("cook")+t(" min"," دقيقة"," min")+"\n"+recipeTime(r));paragraphs(body,localized(r,"intro",""));LinearLayout ingredientsCard=card(body);heading(ingredientsCard,t("Ingredients","المكونات","Ingrédients"));JSONArray ingredients=arr(r,"ingredients"),fr=arr(r,"ingredientsFr");
         for(int i=0;i<ingredients.length();i++){JSONArray a=ingredients.optJSONArray(i);if(a==null)continue;String value=language.equals("fr")?fr.optString(i,a.optString(0)):a.optString(language.equals("ar")?1:0,a.optString(0));String product=a.optString(2);LinearLayout line=row();TextView text=label(value,15,INK,false);line.addView(text,new LinearLayout.LayoutParams(0,-2,1));if(NativeCatalogueSync.validId(product))line.addView(icon("plus",t("Shop ingredient","تسوّق المكوّن","Acheter l’ingrédient"),()->openRoute("/product/"+product),NativeDesign.SOFT,GREEN),new LinearLayout.LayoutParams(dp(44),dp(44)));ingredientsCard.addView(line);gap(ingredientsCard,6);}
-        LinearLayout method=card(body);heading(method,t("Method","طريقة التحضير","Préparation"));JSONArray steps=arr(r,language.equals("ar")?"stepsAr":language.equals("fr")?"stepsFr":"stepsEn");if(steps.length()==0)steps=arr(r,"stepsEn");for(int i=0;i<steps.length();i++){LinearLayout line=row();line.setGravity(Gravity.TOP);TextView number=label(String.valueOf(i+1),14,GREEN,true);number.setBackground(shape(NativeDesign.SOFT,12,false));number.setGravity(Gravity.CENTER);line.addView(number,new LinearLayout.LayoutParams(dp(30),dp(30)));TextView text=label(steps.optString(i),15,INK,false);pad(text,10,0,0,0);line.addView(text,new LinearLayout.LayoutParams(0,-2,1));method.addView(line);gap(method,12);}paragraphs(body,localized(r,"tip",""));paragraphs(body,localized(r,"storage",""));
+        LinearLayout method=card(body);heading(method,t("Method","طريقة التحضير","Préparation"));JSONArray steps=arr(r,language.equals("ar")?"stepsAr":language.equals("fr")?"stepsFr":"stepsEn");if(steps.length()==0)steps=arr(r,"stepsEn");for(int i=0;i<steps.length();i++){LinearLayout line=row();line.setGravity(Gravity.TOP);TextView number=label(String.valueOf(i+1),14,GREEN,true);number.setBackground(shape(NativeDesign.SOFT,12,false));number.setGravity(Gravity.CENTER);line.addView(number,new LinearLayout.LayoutParams(dp(30),dp(30)));TextView text=label(steps.optString(i),15,INK,false);pad(text,10,0,0,0);line.addView(text,new LinearLayout.LayoutParams(0,-2,1));method.addView(line);gap(method,12);}for(String key:new String[]{"tip","storage","allergens"}){
+            String copy=localized(r,key,"");if(copy.isEmpty())continue;
+            LinearLayout box=card(body);heading(box,key.equals("tip")?t("Cooking tips","نصائح","Conseils"):key.equals("storage")?t("Storage","الحفظ","Conservation"):t("Allergens","مسببات الحساسية","Allergènes"));paragraphs(box,copy);
+        }
+        footer.addView(goldButton(t("Shop ingredients","تسوّق المكونات","Acheter les ingrédients"),()->openRoute("/pantry/"+id)));
     }
     private void callShop(){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:+96181581230")));}catch(Exception e){toast("+961 81 581 230");}}
     private void whatsappShop(){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("whatsapp://send?phone=96181581230")));}catch(Exception e){error(t("WhatsApp is not available. You can call +961 81 581 230.","واتساب غير متاح. يمكنك الاتصال على +961 81 581 230.","WhatsApp n’est pas disponible. Appelez le +961 81 581 230."));}}
@@ -895,12 +1084,12 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         JSONObject story=j();try(InputStream in=getAssets().open("native/story.json")){story=object(new JSONObject(NativeCatalogueSync.read(in)),language);}catch(Exception ignored){}
         editorialHeader("story-shop.webp",story.optString("title",t("Since 2006","منذ 2006","Depuis 2006")),t("Zayt w Mouneh · Since 2006","زيت ومونة · منذ 2006","Zayt w Mouneh · Depuis 2006"));
         JSONArray text=arr(story,"paragraphs");if(text.length()>0){LinearLayout c=card(body);heading(c,t("Our heritage","تراثنا","Notre héritage"));for(int i=0;i<Math.min(2,text.length());i++)paragraphs(c,text.optString(i));}
-        heading(body,t("Inside our shop","داخل محلّنا","Dans notre boutique"));LinearLayout gallery=row();LinearLayout a=col(),b=col();imageBanner(a,"story-shelves.webp",118);imageBanner(b,"story-olives.webp",118);LinearLayout.LayoutParams pa=new LinearLayout.LayoutParams(0,-2,1);pa.setMarginEnd(dp(8));gallery.addView(a,pa);gallery.addView(b,new LinearLayout.LayoutParams(0,-2,1));body.addView(gallery,new LinearLayout.LayoutParams(-1,-2));gap(body,15);
+        heading(body,t("Inside our shop","داخل محلّنا","Dans notre boutique"));LinearLayout gallery=row();LinearLayout a=col(),b=col();imageBanner(a,"story-shelves.webp",118);imageBanner(b,"craft-jars.webp",118);LinearLayout.LayoutParams pa=new LinearLayout.LayoutParams(0,-2,1);pa.setMarginEnd(dp(8));gallery.addView(a,pa);gallery.addView(b,new LinearLayout.LayoutParams(0,-2,1));body.addView(gallery,new LinearLayout.LayoutParams(-1,-2));gap(body,15);
         if(text.length()>2){LinearLayout c=card(body);heading(c,t("Our promise","وعدنا","Notre engagement"));for(int i=2;i<text.length();i++)paragraphs(c,text.optString(i));}
         addButton(body,t("Discover the pantry","اكتشف المونة","Découvrir la boutique"),()->openRoute("/shop"),true);addButton(body,t("Visit or contact us","زورونا أو تواصلوا معنا","Nous rendre visite ou nous contacter"),()->openRoute("/contact"),false);
     }
     private void contact(){
-        screen(t("Contact","اتصل بنا","Contact"));editorialHeader("story-shop.webp",t("We’re here to help","نحن هنا لمساعدتك","Nous sommes là pour vous"),t("Product questions, delivery, gifts or orders.","استفسارات المنتجات والتوصيل والهدايا والطلبات.","Questions sur les produits, livraisons, cadeaux ou commandes."));
+        screen(t("Contact","اتصل بنا","Contact"));editorialHeader("store-sign.webp",t("We’re here to help","نحن هنا لمساعدتك","Nous sommes là pour vous"),t("Product questions, delivery, gifts or orders.","استفسارات المنتجات والتوصيل والهدايا والطلبات.","Questions sur les produits, livraisons, cadeaux ou commandes."));
         LinearLayout c=card(body);heading(c,t("Reach us directly","تواصل معنا مباشرة","Contactez-nous directement"));TextView phone=label("+961 81 581 230",21,GREEN,true);phone.setTextDirection(View.TEXT_DIRECTION_LTR);c.addView(phone);gap(c,12);supportActions(c);
         LinearLayout place=card(body);heading(place,t("Visit our shop","زوروا محلّنا","Visitez notre boutique"));paragraphs(place,t("Sebline, Lebanon","سبلين، لبنان","Sebline, Liban"));paragraphs(place,t("Mon–Sat 9:00–20:00 · Sun 12:00–20:00","الاثنين–السبت 9:00–20:00 · الأحد 12:00–20:00","Lun–sam 9h–20h · dim 12h–20h"));addButton(place,t("Delivery and returns","التوصيل والإرجاع","Livraison et retours"),()->openRoute("/returns"),false);
     }
@@ -1008,7 +1197,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         }));
     }
     private void wholesale(){
-        screen(t("Wholesale & business","الجملة والشركات","Grossiste et professionnels"));editorialHeader("story-shelves.webp",t("Lebanese pantry supply for your business","مونة لبنانية لعملك","La mouneh libanaise pour votre entreprise"),t("Restaurants, cafés, retailers and hospitality.","للمطاعم والمقاهي والمتاجر والضيافة.","Restaurants, cafés, commerces et hôtellerie."));
+        screen(t("Wholesale & business","الجملة والشركات","Grossiste et professionnels"));editorialHeader("business-range.webp",t("Lebanese pantry supply for your business","مونة لبنانية لعملك","La mouneh libanaise pour votre entreprise"),t("Restaurants, cafés, retailers and hospitality.","للمطاعم والمقاهي والمتاجر والضيافة.","Restaurants, cafés, commerces et hôtellerie."));
         enquiry();supportCard(t("Lebanese pantry range","تشكيلة المونة اللبنانية","Gamme de mouneh libanaise"),t("Explore products from the existing catalogue and tell us what quantities you need.","تصفّح منتجات الكتالوج وأخبرنا بالكميات المطلوبة.","Parcourez le catalogue et indiquez-nous les quantités souhaitées."));
         supportCard(t("Flexible business orders","طلبات تجارية مرنة","Commandes professionnelles flexibles"),t("Commercial terms, quantities, delivery and recurring orders are discussed case by case.","تتم مناقشة الشروط والكميات والتوصيل والطلبات المتكررة لكل حالة.","Les conditions commerciales, quantités, livraisons et commandes récurrentes sont discutées au cas par cas."));
         LinearLayout c=card(body);heading(c,t("Discuss your requirements","ناقش احتياجاتك","Discuter de vos besoins"));note(c,t("Tell us about your business, requested products, quantities, timing and delivery area.","أخبرنا عن عملك والمنتجات والكميات المطلوبة والتوقيت ومنطقة التوصيل.","Indiquez votre activité, les produits, quantités, dates et zone de livraison."));supportActions(c);addButton(c,t("Browse products","تصفّح المنتجات","Voir les produits"),()->openRoute("/shop"),false);

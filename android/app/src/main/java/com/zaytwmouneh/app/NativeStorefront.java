@@ -822,12 +822,20 @@ final class NativeStorefront extends LinearLayout {
     private String pack="",budget="";
     private void resetOptions(){activeList="";stockOnly=false;pack=budget="";}
     private boolean filteredByOptions(){return stockOnly||!pack.isEmpty()||!budget.isEmpty();}
+    private static String sizeKey(String value){
+        String s=value.toLowerCase(Locale.ROOT).replace('٫','.').replace(',','.').replaceAll("\\s+","");
+        for(int i=0;i<10;i++)s=s.replace((char)('٠'+i),(char)('0'+i)).replace((char)('۰'+i),(char)('0'+i));
+        return s.replaceAll("(كيلوغرام|كغ|كجم|kilograms?|kilogrammes?)$","kg")
+                .replaceAll("(غرام|غ|جرام|grams?|grammes?|gr)$","g")
+                .replaceAll("(ملل?|millilitres?|milliliters?)$","ml")
+                .replaceAll("(لتر|litres?|liters?)$","l");
+    }
     private boolean fits(JSONObject v){
         if(v==null||NativeShopActivity.cents(v)<=0)return false;
         if(!budget.isEmpty()&&NativeShopActivity.cents(v)>Double.parseDouble(budget)*100+.00001)return false;
         if(pack.isEmpty())return true;
         for(String key:new String[]{"sizeEn","sizeFr","sizeAr"})
-            if(normalize(v.optString(key)).replace(" ","").equals(normalize(pack).replace(" ","")))return true;
+            if(sizeKey(v.optString(key)).equals(sizeKey(pack)))return true;
         return false;
     }
     private boolean passes(Product p){
@@ -840,7 +848,20 @@ final class NativeStorefront extends LinearLayout {
     }
     private void filters(){
         hideKeyboard();LinearLayout panel=col();pad(panel,1,4,1,6);
-        TextView sorting=button(t("Sort products","ترتيب المنتجات","Trier les produits"),this::sortProducts,PAPER,GREEN);
+        String[] modes={"featured","name","price_asc","price_desc"},names={t("Recommended","موصى بها","Recommandés"),t("Name A–Z","الاسم","Nom A–Z"),t("Price: low to high","السعر: الأقل أولاً","Prix croissant"),t("Price: high to low","السعر: الأعلى أولاً","Prix décroissant")};
+        int[] pending={Math.max(0,Arrays.asList(modes).indexOf(sort))};
+        String prefix=t("Sort by","ترتيب حسب","Trier par")+" · ";
+        TextView sorting=button(prefix+names[pending[0]],()->{},PAPER,GREEN);
+        sorting.setOnClickListener(v->{
+            hideKeyboard();
+            new ShopSheet(getContext(),lang).heading(t("Sort by","ترتيب حسب","Trier par"))
+                .setSingleChoiceItems(names,pending[0],(d,index)->{
+                    pending[0]=index;
+                    sorting.setText(prefix+names[index]);
+                    sorting.setContentDescription(sorting.getText());
+                    d.dismiss();
+                }).setNegativeButton(android.R.string.cancel,null).show();
+        });
         panel.addView(sorting);
         CheckBox stock=new CheckBox(getContext());stock.setChecked(stockOnly);stock.setText(t("In stock","متوفر","En stock"));stock.setTextColor(INK);NativeDesign.style(stock,true,lang.equals("ar"));stock.setButtonTintList(ColorStateList.valueOf(GREEN));stock.setMinHeight(dp(52));panel.addView(stock);
         EditText price=new EditText(getContext()),size=new EditText(getContext());
@@ -856,15 +877,13 @@ final class NativeStorefront extends LinearLayout {
             .setView(panel).setNegativeButton(android.R.string.cancel,null)
             .setNeutralButton(t("Reset","إعادة ضبط","Réinitialiser"),(d,i)->{stockOnly=false;pack=budget="";sort="featured";applyFilter();list.setSelection(0);})
             .setPositiveButton(t("Apply","تطبيق","Appliquer"),null);
-        sorting.setOnClickListener(v->{dialog.dismiss();sortProducts();});
         dialog.show();dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=price.getText().toString().trim().replace(',','.').replace('٫','.');
             for(int i=0;i<10;i++)value=value.replace((char)('٠'+i),(char)('0'+i));
             if(!value.isEmpty()&&!value.matches("[0-9]{1,6}([.][0-9]{1,2})?")){price.setError(t("Check price","تحقق من السعر","Vérifiez le prix"));return;}
-            budget=value;pack=size.getText().toString().trim();stockOnly=stock.isChecked();applyFilter();list.setSelection(0);dialog.dismiss();
+            sort=modes[pending[0]];budget=value;pack=size.getText().toString().trim();stockOnly=stock.isChecked();applyFilter();list.setSelection(0);dialog.dismiss();
         });
     }
-    private void sortProducts(){String[] modes={"featured","name","price_asc","price_desc"},names={t("Recommended","موصى بها","Recommandés"),t("Name A–Z","الاسم","Nom A–Z"),t("Price: low to high","السعر: الأقل أولاً","Prix croissant"),t("Price: high to low","السعر: الأعلى أولاً","Prix décroissant")};new ShopSheet(getContext(),lang).heading(t("Sort by","ترتيب حسب","Trier par")).setSingleChoiceItems(names,Math.max(0,Arrays.asList(modes).indexOf(sort)),(d,w)->{sort=modes[w];d.dismiss();applyFilter();if(list!=null)list.setSelection(0);}).setNegativeButton(android.R.string.cancel,null).show();}
     private static String normalize(String s){
         return Normalizer.normalize(s==null?"":s,Normalizer.Form.NFKD).replaceAll("\\p{M}+","").replaceAll("[أإآ]","ا").replaceAll("ى","ي").replace("ة","ه").replaceAll("['’ʼ]","").toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
     }
@@ -886,13 +905,28 @@ final class NativeStorefront extends LinearLayout {
         }
         return edits+a.length()-i+b.length()-j<=1;
     }
+    private long displayedPrice(Product p){
+        if(!NativeShopActivity.safeProduct(p.live))return Long.MAX_VALUE;
+        JSONArray variants=p.live.optJSONArray("variants");
+        if(variants==null)return Long.MAX_VALUE;
+        String selected=choice(p.id);
+        long first=Long.MAX_VALUE;
+        for(int i=0;i<variants.length();i++){
+            JSONObject row=variants.optJSONObject(i);
+            if(row==null||row.optString("id").isEmpty()||!fits(row))continue;
+            long cents=NativeShopActivity.cents(row);
+            if(selected.equals(row.optString("id")))return cents;
+            if(first==Long.MAX_VALUE)first=cents;
+        }
+        return first;
+    }
     private void applyFilter(){
         if(adapter==null)return;String[] terms=normalize(query).split(" ");filtered.clear();
         for(int pass=0;pass<2&&filtered.isEmpty();pass++){
             if(pass==1&&query.trim().length()<5)break;
             outer: for(Product p:products){
                 if(!passes(p)||savedOnly&&!saved.contains(p.id)||!selectedCategory.isEmpty()&&!selectedCategory.equals(p.category))continue;
-                String hay=p.search+" "+categoryName(p.category).toLowerCase(Locale.ROOT);
+                String hay=p.search+" "+normalize(categoryName(p.category));
                 for(String term:terms){
                     if(matches(hay,term))continue;
                     if(pass==0)continue outer;
@@ -903,7 +937,25 @@ final class NativeStorefront extends LinearLayout {
                 filtered.add(p);
             }
         }
-        filtered.sort((a,b)->{if(sort.startsWith("price")&&liveCatalogue){if(a.price==null&&b.price!=null)return 1;if(a.price!=null&&b.price==null)return -1;if(a.price!=null&&b.price!=null){int x=Double.compare(a.price[0],b.price[0]);if(x!=0)return sort.equals("price_desc")?-x:x;}}if(sort.equals("featured")){int c=Integer.compare(rank(a.category),rank(b.category));if(c!=0)return c;}return a.name(lang).compareToIgnoreCase(b.name(lang));});adapter.notifyDataSetChanged();resultLabel.setMaxLines(1);resultLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        Map<Product,Long> prices=new HashMap<>();
+        if(sort.startsWith("price")&&liveCatalogue)
+            for(Product p:filtered)prices.put(p,displayedPrice(p));
+        java.text.Collator alphabet=java.text.Collator.getInstance(Locale.forLanguageTag(lang));
+        filtered.sort((a,b)->{
+            if(!prices.isEmpty()){
+                long left=prices.get(a),right=prices.get(b);
+                if(left!=right){
+                    if(left==Long.MAX_VALUE)return 1;
+                    if(right==Long.MAX_VALUE)return -1;
+                    return sort.equals("price_desc")?Long.compare(right,left):Long.compare(left,right);
+                }
+            }
+            if(sort.equals("featured")){
+                int c=Integer.compare(rank(a.category),rank(b.category));if(c!=0)return c;
+            }
+            return alphabet.compare(a.name(lang),b.name(lang));
+        });
+        adapter.notifyDataSetChanged();resultLabel.setMaxLines(1);resultLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         resultLabel.setOnClickListener(v->{if(savedOnly||!activeList.isEmpty()||filteredByOptions()){resetOptions();savedOnly=false;applyFilter();}});
         resultLabel.setText(!activeList.isEmpty()?activeList+" ×":filteredByOptions()?t("Filtered","مصفّى","Filtrés")+" ("+filtered.size()+") ×":savedOnly?t("Saved ×","محفوظاتي ×","Favoris ×")+" ("+filtered.size()+")":filtered.isEmpty()?t("No matches","لا توجد نتائج","Aucun résultat"):(filtered.size()+" "+t("products","منتج","produits")));
     }
@@ -951,7 +1003,6 @@ final class NativeStorefront extends LinearLayout {
         }
         if(ids.isEmpty()){showProductPhoto(cardPhoto(card),p.id,p.live,false);return;}
         int current=Math.max(0,ids.indexOf(choice(p.id)));
-        if(list!=null&&filteredByOptions()&&getVisibility()==VISIBLE)choices.put(p.id,ids.get(current));
         if(p.id.equals("extra-virgin-olive-oil"))showSizePhoto(cardPhoto(card),p.id,p.live,ids.get(current),false);
         price.setText(prices.get(current));size.setTextColor(GREEN);
         size.setText(names.get(current));size.setCompoundDrawablesRelative(null,null,null,null);
@@ -1016,6 +1067,7 @@ final class NativeStorefront extends LinearLayout {
         size.setOnClickListener(v->new ShopSheet(getContext(),lang).heading(p.name(lang))
             .setSingleChoiceItems(labels.toArray(new String[0]),current,(dialog,index)->{
                 choose(p.id,ids.get(index));dialog.dismiss();bindSize(card,p,price);
+                if(sort.startsWith("price")&&adapter!=null)applyFilter();
             }).setNegativeButton(android.R.string.cancel,null).show());
     }
     private void change(Product p,String variant,long price,int delta){

@@ -389,7 +389,7 @@ final class NativeStorefront extends LinearLayout {
         LinearLayout hc=col();pad(hc,20,wide?24:143,20,19);hc.setGravity(Gravity.BOTTOM|Gravity.START);
         TextView headline=text(t("Village-made mouneh, with love and care.","مونة بلدية محضّرة بكل عناية ومحبة","La mouneh du village, faite avec amour."),lang.equals("ar")?22:28,PAPER,true);headline.setLineSpacing(0,1.01f);headline.setShadowLayer(dp(4),0,dp(1),0x99000000);
         TextView sub=text(t("LEBANON   /   SINCE 2006","لبنان   /   منذ ٢٠٠٦","LIBAN   /   DEPUIS 2006"),11,GOLD,true);if(!lang.equals("ar"))sub.setLetterSpacing(.11f);sub.setBackground(shape(0xf5082d13,15,0));pad(sub,10,4,10,4);hc.addView(sub,new LayoutParams(-2,-2));space(hc,7);hc.addView(headline);space(hc,12);
-        String[] pictures={"hero.webp","gift-hero.webp","recipe-hero.webp"};
+        String[] pictures={"hero.webp","gift-hero.webp","story-olives.webp"};
         String[] headlines={headline.getText().toString(),t("A gift from Lebanon","هدية من لبنان","Un cadeau du Liban"),t("Cook with mouneh","اطبخوا مع المونة","Cuisiner avec la mouneh")};
         String[] captions={sub.getText().toString(),t("GIFT BOXES","صناديق الهدايا","COFFRETS"),t("RECIPES","وصفات","RECETTES")};
         String[] actionsText={t("Shop now","تسوّق الآن","Acheter"),t("Choose a gift","اختر هدية","Offrir"),t("See recipes","الوصفات","Recettes")};
@@ -485,7 +485,7 @@ final class NativeStorefront extends LinearLayout {
         head.addView(brand,new LayoutParams(0,-2,1));
         head.addView(NativeDesign.iconButton(getContext(),"close",t("Close menu","إغلاق القائمة","Fermer le menu"),dialog::dismiss,0xff244b2d,PAPER),new LayoutParams(dp(48),dp(48)));
         drawer.addView(head);
-        ScrollView scroll=new ScrollView(getContext());scroll.setVerticalScrollBarEnabled(false);
+        ScrollView scroll=new ScrollView(getContext());scroll.setVerticalScrollBarEnabled(false);scroll.setVerticalFadingEdgeEnabled(true);scroll.setFadingEdgeLength(dp(16));
         LinearLayout links=col();pad(links,14,14,14,14);scroll.addView(links);drawer.addView(scroll,new LayoutParams(-1,0,1));
         LinearLayout quick=row();links.addView(quick);
         shortcut(quick,"home",t("Home","الرئيسية","Accueil"),()->{dialog.dismiss();showHome();},tab.equals("home"));
@@ -494,7 +494,7 @@ final class NativeStorefront extends LinearLayout {
         space(links,14);
         LinearLayout stories=row();links.addView(stories);
         campaign(stories,"gift-hero.webp",t("Gift boxes","صناديق الهدايا","Coffrets cadeaux"),()->{dialog.dismiss();open("/gift");});
-        campaign(stories,"recipe-hero.webp",t("Recipes","وصفات","Recettes"),()->{dialog.dismiss();open("/recipes");});
+        campaign(stories,"story-olives.webp",t("Recipes","وصفات","Recettes"),()->{dialog.dismiss();open("/recipes");});
         LinearLayout personal=menuGroup(links,t("My shopping","مشترياتي","Mes achats"));
         menuLink(personal,"heart",t("Saved products","المنتجات المحفوظة","Mes favoris"),()->{dialog.dismiss();openSaved();});
         menuLink(personal,"list",t("Shopping lists","قوائم التسوق","Listes de courses"),()->{dialog.dismiss();manageLists(null);});
@@ -632,7 +632,7 @@ final class NativeStorefront extends LinearLayout {
     }
     private void accountRow(LinearLayout body,String title,String value,Runnable action){
         LinearLayout row=row();pad(row,14,12,14,12);TextView label=text(title,15,INK,true);row.addView(label,new LayoutParams(0,-2,1));if(!value.isEmpty()){TextView v=text(value,15,GREEN,true);pad(v,8,0,8,0);row.addView(v);}
-        row.addView(new NativeDesign.Icon(getContext(),"chevron",GREEN),new LayoutParams(dp(20),dp(20)));click(row,title,action,PAPER,14);row.setMinimumHeight(dp(58));body.addView(row,new LayoutParams(-1,-2));space(body,7);
+        row.addView(new NativeDesign.Icon(getContext(),"chevron",GREEN),new LayoutParams(dp(20),dp(20)));click(row,title,action,PAPER,17);row.setBackground(NativeDesign.ripple(getContext(),PAPER,17,LINE));row.setMinimumHeight(dp(58));body.addView(row,new LayoutParams(-1,-2));space(body,7);
     }
     private int columns(){
         int width=getResources().getConfiguration().screenWidthDp;

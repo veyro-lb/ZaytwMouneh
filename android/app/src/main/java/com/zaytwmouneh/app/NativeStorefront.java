@@ -30,6 +30,8 @@ final class NativeStorefront extends LinearLayout {
         int units(String product,String variant);
         long subtotal();
         void adjust(String product,String variant,long price,int delta);
+        void reviewPantry(JSONArray items);
+        void requestPantryNotifications();
     }
     private static final int GREEN=NativeDesign.GREEN, CREAM=NativeDesign.CREAM, PAPER=NativeDesign.PAPER, INK=NativeDesign.INK, MUTED=NativeDesign.MUTED, GOLD=NativeDesign.GOLD, LINE=NativeDesign.LINE;
     private final Host host;
@@ -104,8 +106,8 @@ final class NativeStorefront extends LinearLayout {
         catalogueWorker.execute(()->{
             try{
                 Map<String,JSONObject> rows=NativeCatalogueSync.refresh(getContext());
-                post(()->{syncingCatalogue=false;if(!isAttachedToWindow())return;applyLiveCatalogue(rows);liveCatalogue=true;notifyReturns();View retry=findViewWithTag("retry");if(retry!=null)retry.setVisibility(GONE);lastCatalogueRefresh=System.currentTimeMillis();if(tab.equals("shop")||tab.equals("search")){int pos=list==null?0:list.getFirstVisiblePosition();refreshCategoryChips();applyFilter();if(list!=null)list.setSelection(pos);}else if(isHome()){int y=main.getChildCount()>0&&main.getChildAt(0) instanceof ScrollView?main.getChildAt(0).getScrollY():0;render();if(main.getChildCount()>0){View target=main.getChildAt(0);target.post(()->target.scrollTo(0,y));}}});
-            }catch(Exception e){post(()->{syncingCatalogue=false;liveCatalogue=false;lastCatalogueRefresh=System.currentTimeMillis()-90000L;if(isHome()||list!=null){saveList();render();}});}
+                post(()->{syncingCatalogue=false;if(!isAttachedToWindow())return;applyLiveCatalogue(rows);liveCatalogue=true;notifyReturns();View retry=findViewWithTag("retry");if(retry!=null)retry.setVisibility(GONE);lastCatalogueRefresh=System.currentTimeMillis();if(tab.equals("shop")||tab.equals("search")){int pos=list==null?0:list.getFirstVisiblePosition();refreshCategoryChips();applyFilter();if(list!=null)list.setSelection(pos);}else if(tab.equals("list")&&!pantryName.isEmpty()){render();}else if(isHome()){int y=main.getChildCount()>0&&main.getChildAt(0) instanceof ScrollView?main.getChildAt(0).getScrollY():0;render();if(main.getChildCount()>0){View target=main.getChildAt(0);target.post(()->target.scrollTo(0,y));}}});
+            }catch(Exception e){post(()->{syncingCatalogue=false;liveCatalogue=false;lastCatalogueRefresh=System.currentTimeMillis()-90000L;if(isHome()||list!=null||tab.equals("list")&&!pantryName.isEmpty()){saveList();render();}});}
         });
     }
     private void applyLiveCatalogue(Map<String,JSONObject> rows){
@@ -199,6 +201,7 @@ final class NativeStorefront extends LinearLayout {
         saveList();post(()->{if(isAttachedToWindow())render();});
     }
     boolean clearFilter(){
+        if(tab.equals("list")&&!pantryName.isEmpty()){pantry("");return true;}
         if(list==null||query.isEmpty()&&selectedCategory.isEmpty()&&!savedOnly&&activeList.isEmpty()&&!filteredByOptions())return false;
         hideKeyboard();resetOptions();savedOnly=false;query="";selectedCategory="";lastIndex=lastTop=0;render();hideKeyboard();return true;
     }
@@ -208,15 +211,17 @@ final class NativeStorefront extends LinearLayout {
     private String activeList="";
     private Set<String> listIds=new HashSet<>();
     private String pantryName="";
+    void showPantry(String requested){pantry(prefs().contains(listKey(requested))?requested:"");}
     private void pantry(String name){
-        saveList(); pantryName=name; tab="list"; render(); host.nativeSectionChanged();
+        saveList(); pantryName=name; tab="list"; render(); host.nativeSectionChanged();if(!name.isEmpty())refreshCatalogue();
     }
     private Set<String> items(String key){
         return new TreeSet<>(prefs().getStringSet(key,Collections.emptySet()));
     }
     private void editPantry(String mode){
         String old=pantryName;
-        EditText input=new EditText(getContext());input.setSingleLine();
+        EditText input=new EditText(getContext());input.setSingleLine();input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(mode.equals("item")?100:32)});
+        input.setHint(mode.equals("item")?t("e.g. Rice","مثلاً أرز","Ex. Riz"):t("List name","اسم القائمة","Nom de liste"));
         if(mode.equals("rename"))input.setText(old);
         new ShopSheet(getContext(),lang).heading(mode.equals("item")?t("Personal item","غرض شخصي","Article personnel"):t("List name","اسم القائمة","Nom de liste")).setView(input)
         .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
@@ -225,14 +230,165 @@ final class NativeStorefront extends LinearLayout {
                 Set<String> personal=items("personal:"+old);personal.add(name);
                 prefs().edit().putStringSet("personal:"+old,personal).apply();render();return;
             }
-            if(prefs().contains(listKey(name))){pantry(name);return;}
+            if(prefs().contains(listKey(name))){
+                if(mode.equals("rename")&&!old.equals(name)){
+                    new ShopSheet(getContext(),lang).heading(t("Name already used","الاسم مستخدم","Nom déjà utilisé"))
+                        .setMessage(t("Choose a different list name.","اختر اسماً آخر للقائمة.","Choisissez un autre nom de liste."))
+                        .setPositiveButton(android.R.string.ok,(dd,ww)->editPantry(mode)).show();return;
+                }
+                pantry(name);return;
+            }
             android.content.SharedPreferences.Editor e=prefs().edit();
             for(String prefix:new String[]{"list:","personal:","done:"}){
                 if(mode.equals("rename"))e.putStringSet(prefix+name,items(prefix+old)).remove(prefix+old);
                 else e.putStringSet(prefix+name,new HashSet<String>());
             }
-            e.apply();pantry(name);
+            if(mode.equals("rename"))e.putString("pantry-details:"+name,prefs().getString("pantry-details:"+old,"{}")).remove("pantry-details:"+old);
+            e.apply();if(mode.equals("rename"))PantryReminder.rename(getContext(),old,name);pantry(name);
         }).show();
+    }
+    private JSONObject pantryMeta(String name){
+        try{return new JSONObject(prefs().getString("pantry-details:"+name,"{}"));}catch(JSONException ignored){return new JSONObject();}
+    }
+    private int pantryQuantity(JSONObject meta,String key){
+        JSONObject line=meta.optJSONObject(key);return line==null?1:Math.max(1,Math.min(99,line.optInt("qty",1)));
+    }
+    private String pantryVariant(JSONObject meta,String key){
+        JSONObject line=meta.optJSONObject(key);return line==null?"":line.optString("variant","");
+    }
+    private ArrayList<JSONObject> pantryVariants(Product p){
+        ArrayList<JSONObject> all=new ArrayList<>();
+        if(p==null||!liveCatalogue||!NativeShopActivity.safeProduct(p.live))return all;
+        JSONArray rows=p.live.optJSONArray("variants");if(rows==null)return all;
+        for(int i=0;i<rows.length();i++){
+            JSONObject v=rows.optJSONObject(i);if(v!=null&&!v.optString("id").isEmpty()&&NativeShopActivity.cents(v)>0)all.add(v);
+        }return all;
+    }
+    private String pantrySize(JSONObject v){
+        String localized=v.optString(lang.equals("ar")?"sizeAr":lang.equals("fr")?"sizeFr":"sizeEn","");
+        return localized.isEmpty()?v.optString("sizeEn",v.optString("id")):localized;
+    }
+    private JSONObject pantrySelection(Product p,JSONObject meta,String key){
+        ArrayList<JSONObject> variants=pantryVariants(p);
+        String selected=pantryVariant(meta,key);
+        if(!selected.isEmpty()){
+            for(JSONObject v:variants)if(selected.equals(v.optString("id")))return v;
+            return null; // saved size disappeared; ask customer to choose a replacement
+        }
+        for(JSONObject v:variants)if(choice(p.id).equals(v.optString("id")))return v;
+        return variants.isEmpty()?null:variants.get(0);
+    }
+    private void savePantryLine(String name,String key,String variant,int qty){
+        JSONObject meta=pantryMeta(name);
+        try{meta.put(key,new JSONObject().put("qty",Math.max(1,Math.min(99,qty))).put("variant",variant));}
+        catch(JSONException ignored){return;}
+        prefs().edit().putString("pantry-details:"+name,meta.toString()).apply();
+    }
+    private void clearPantryLine(String name,String key){
+        JSONObject meta=pantryMeta(name);meta.remove(key);
+        prefs().edit().putString("pantry-details:"+name,meta.toString()).apply();
+        Set<String> done=items("done:"+name);done.remove(key);prefs().edit().putStringSet("done:"+name,done).apply();
+    }
+    private void editPantryLine(String name,String key,Product p,boolean adding){
+        JSONObject savedMeta=pantryMeta(name);
+        ArrayList<JSONObject> variants=pantryVariants(p);
+        JSONObject current=pantrySelection(p,savedMeta,key);
+        LinearLayout panel=col();
+        String[] selected={current==null?pantryVariant(savedMeta,key):current.optString("id")};
+        if(p!=null){
+            TextView choose=button(current==null?t("Choose size","اختر الحجم","Choisir le format"):pantrySize(current)+" · "+String.format(Locale.US,"$%.2f",NativeShopActivity.cents(current)/100.0),()->{},PAPER,GREEN);
+            if(variants.isEmpty()){choose.setEnabled(false);choose.setText(t("Size and price need verification","الحجم والسعر بحاجة للتحقق","Format et prix à vérifier"));}
+            else choose.setOnClickListener(v->{
+                String[] labels=new String[variants.size()];int pick=-1;
+                for(int i=0;i<variants.size();i++){
+                    JSONObject option=variants.get(i);labels[i]=pantrySize(option)+" · "+String.format(Locale.US,"$%.2f",NativeShopActivity.cents(option)/100.0);
+                    if(selected[0].equals(option.optString("id")))pick=i;
+                }
+                new ShopSheet(getContext(),lang).heading(t("Size","الحجم","Format")).setSingleChoiceItems(labels,pick,(d,i)->{
+                    selected[0]=variants.get(i).optString("id");choose.setText(labels[i]);choose.setContentDescription(labels[i]);
+                }).show();
+            });
+            panel.addView(choose);space(panel,10);
+        }
+        LinearLayout qty=row();qty.addView(text(t("Quantity","الكمية","Quantité"),15,INK,false),new LayoutParams(0,-2,1));
+        int[] count={pantryQuantity(savedMeta,key)};
+        TextView number=text(""+count[0],16,GREEN,true);number.setGravity(Gravity.CENTER);
+        qty.addView(NativeDesign.iconButton(getContext(),"minus",t("Decrease quantity","تقليل الكمية","Diminuer la quantité"),()->{if(count[0]>1)number.setText(""+(--count[0]));},PAPER,GREEN),new LayoutParams(dp(48),dp(48)));
+        qty.addView(number,new LayoutParams(dp(40),dp(48)));
+        qty.addView(NativeDesign.iconButton(getContext(),"plus",t("Increase quantity","زيادة الكمية","Augmenter la quantité"),()->{if(count[0]<99)number.setText(""+(++count[0]));},PAPER,GREEN),new LayoutParams(dp(48),dp(48)));
+        panel.addView(qty);
+        new ShopSheet(getContext(),lang).heading(p==null?key.substring("personal:".length()):p.name(lang)).setView(panel)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(t("Save","حفظ","Enregistrer"),(d,w)->{
+                if(adding&&p!=null){Set<String> ids=items(listKey(name));ids.add(p.id);storeList(name,ids);}
+                savePantryLine(name,key,selected[0],count[0]);render();
+            }).show();
+    }
+    private void pickPantryProduct(String name){
+        LinearLayout panel=col();EditText search=new EditText(getContext());search.setSingleLine();
+        search.setHint(t("Find a product","ابحث عن منتج","Rechercher un produit"));NativeDesign.style(search,false,lang.equals("ar"));panel.addView(search);
+        ListView results=new ListView(getContext());panel.addView(results,new LayoutParams(-1,dp(280)));
+        results.setOnTouchListener((v,event)->{v.getParent().requestDisallowInterceptTouchEvent(event.getActionMasked()!=MotionEvent.ACTION_UP&&event.getActionMasked()!=MotionEvent.ACTION_CANCEL);return false;});
+        ArrayList<Product> visible=new ArrayList<>();ArrayList<String> names=new ArrayList<>();
+        ArrayAdapter<String> choices=new ArrayAdapter<>(getContext(),android.R.layout.simple_list_item_1,names);results.setAdapter(choices);
+        Runnable filter=()->{
+            visible.clear();names.clear();String[] terms=normalize(search.getText().toString()).split(" ");
+            ArrayList<Product> sorted=new ArrayList<>(products);sorted.sort((a,b)->a.name(lang).compareToIgnoreCase(b.name(lang)));
+            outer:for(Product p:sorted){
+                for(String term:terms)if(!matches(p.search,term)){boolean close=false;for(String word:p.search.split(" "))if(near(term,word)){close=true;break;}if(!close)continue outer;}
+                visible.add(p);names.add(p.name(lang));
+            }choices.notifyDataSetChanged();
+        };
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){filter.run();}public void afterTextChanged(Editable e){}});
+        filter.run();ShopSheet picker=new ShopSheet(getContext(),lang).heading(t("Add product","أضف منتجاً","Ajouter un produit")).setView(panel);
+        results.setOnItemClickListener((parent,view,index,id)->{Product p=visible.get(index);picker.dismiss();editPantryLine(name,"list:"+p.id,p,true);});
+        picker.setNegativeButton(android.R.string.cancel,null).show();
+    }
+    private JSONArray pantryOrder(String name){
+        JSONArray lines=new JSONArray();Set<String> done=items("done:"+name);JSONObject meta=pantryMeta(name);
+        for(String id:items(listKey(name))){
+            String key="list:"+id;if(done.contains(key))continue;
+            Product p=product(id);JSONObject v=pantrySelection(p,meta,key);
+            String variant=v==null?pantryVariant(meta,key):v.optString("id");
+            try{lines.put(new JSONObject().put("product_id",id).put("variant_id",variant).put("qty",pantryQuantity(meta,key)));}catch(JSONException ignored){}
+        }return lines;
+    }
+    private void pantryTotals(String name,TextView progress,TextView estimate,TextView purchase){
+        Set<String> done=items("done:"+name);Set<String> products=items(listKey(name)),personal=items("personal:"+name);
+        int checked=0;for(String id:products)if(done.contains("list:"+id))checked++;
+        for(String id:personal)if(done.contains("personal:"+id))checked++;
+        progress.setText(checked+" / "+(products.size()+personal.size())+" "+t("checked","مكتمل","cochés"));
+        long sum=0;int missing=0;JSONObject meta=pantryMeta(name);
+        JSONArray lines=pantryOrder(name);
+        for(int i=0;i<lines.length();i++){
+            JSONObject l=lines.optJSONObject(i);String key="list:"+l.optString("product_id");JSONObject v=pantrySelection(product(l.optString("product_id")),meta,key);
+            if(v==null)missing++;else sum+=NativeShopActivity.cents(v)*l.optInt("qty",1);
+        }
+        estimate.setVisibility(lines.length()==0?GONE:VISIBLE);
+        String value=t("Estimated products: ","تقدير المنتجات: ","Estimation des produits : ")+String.format(Locale.US,"$%.2f",sum/100.0);
+        if(missing>0)value=(missing==lines.length()?t("Prices need verification","الأسعار بحاجة للتحقق","Prix à vérifier"):value+" · "+t("Some prices unavailable","بعض الأسعار غير متاحة","Certains prix indisponibles"));
+        estimate.setText(value);purchase.setVisibility(lines.length()>0?VISIBLE:GONE);
+    }
+    private String reminderDate(String name){
+        long date=PantryReminder.when(getContext(),name);
+        if(date==0)return "";
+        if(date<=System.currentTimeMillis())return t("Due","حان الموعد","À faire");
+        return java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM,Locale.forLanguageTag(lang)).format(new Date(date));
+    }
+    private void pantryReminder(String name){
+        Calendar date=Calendar.getInstance();long current=PantryReminder.when(getContext(),name);
+        if(current>System.currentTimeMillis())date.setTimeInMillis(current);else date.add(Calendar.DAY_OF_YEAR,1);
+        Runnable choose=()->{
+            android.app.DatePickerDialog picker=new android.app.DatePickerDialog(getContext(),(view,y,m,d)->{
+                Calendar selected=Calendar.getInstance();selected.clear();selected.set(y,m,d,9,0);
+                if(selected.getTimeInMillis()<=System.currentTimeMillis()){selected=Calendar.getInstance();selected.add(Calendar.MINUTE,1);}
+                PantryReminder.schedule(getContext(),name,selected.getTimeInMillis());render();host.requestPantryNotifications();
+            },date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH));
+            picker.getDatePicker().setMinDate(System.currentTimeMillis()-1000);picker.show();
+        };
+        if(current==0){choose.run();return;}
+        new ShopSheet(getContext(),lang).heading(t("Pantry reminder","تذكير المونة","Rappel du garde-manger"))
+            .setMessage(reminderDate(name)).setNegativeButton(t("Remove reminder","إلغاء التذكير","Supprimer le rappel"),(d,w)->{PantryReminder.cancel(getContext(),name);render();})
+            .setPositiveButton(t("Change date","تغيير التاريخ","Modifier la date"),(d,w)->choose.run()).show();
     }
     private void pantryBody(){
         ScrollView sc=new ScrollView(getContext());LinearLayout body=col();pad(body,16,16,16,24);
@@ -240,41 +396,53 @@ final class NativeStorefront extends LinearLayout {
         String n=pantryName;
         String title=t("My Pantry","مونتي","Mon garde-manger");
         if(n.isEmpty()){
-            body.addView(text(title,22,GREEN,true));space(body,14);
+            body.addView(text(title,22,GREEN,true));body.addView(text(t("Saved on this device","محفوظة على هذا الجهاز","Enregistrées sur cet appareil"),12,MUTED,false));space(body,14);
             for(String name:listNames())accountRow(body,name,String.valueOf(items(listKey(name)).size()+items("personal:"+name).size()),()->pantry(name));
             body.addView(button(t("+ New list","+ قائمة جديدة","+ Nouvelle liste"),()->editPantry("new"),GREEN,PAPER));
             space(body,16);accountRow(body,t("Saved products","المنتجات المحفوظة","Favoris"),String.valueOf(saved.size()),this::openSaved);
+            if(memberStatus.equals("ready")&&memberData.optInt("orders")>0)accountRow(body,t("Buy again","اشترِ مجدداً","Acheter à nouveau"),"",()->open("/account#orders"));
             return;
         }
         body.addView(button(title,()->pantry(""),PAPER,GREEN));space(body,12);
-        body.addView(text(n,21,GREEN,true));
-        Set<String> done=items("done:"+n);
+        body.addView(text(n,21,GREEN,true));TextView progress=text("",13,MUTED,false);body.addView(progress);space(body,10);
+        TextView estimate=text("",14,GREEN,false);
+        TextView purchase=button(t("Review items to buy","راجع المنتجات للشراء","Vérifier les articles à acheter"),()->host.reviewPantry(pantryOrder(n)),GREEN,PAPER);
+        Set<String> done=items("done:"+n);JSONObject meta=pantryMeta(n);
         for(String prefix:new String[]{"list:","personal:"}){
             boolean personal=prefix.equals("personal:");
             for(String id:items(prefix+n)){
-                Product p=personal?null:product(id);
-                String key=prefix+id;
-                LinearLayout line=row();CheckBox cb=new CheckBox(getContext());cb.setText(p==null?id:p.name(lang));
+                Product p=personal?null:product(id);String key=prefix+id;
+                LinearLayout line=row();LinearLayout details=col();
+                CheckBox cb=new CheckBox(getContext());cb.setText(personal?id:p==null?t("Unavailable product","منتج غير متاح","Produit indisponible"):p.name(lang));
                 cb.setButtonTintList(ColorStateList.valueOf(GREEN));cb.setTextColor(INK);cb.setMinHeight(dp(48));cb.setChecked(done.contains(key));
-                cb.setPaintFlags(done.contains(key)?cb.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG:cb.getPaintFlags());cb.setOnCheckedChangeListener((v,on)->{cb.setPaintFlags(on?cb.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG:cb.getPaintFlags()&~Paint.STRIKE_THRU_TEXT_FLAG);
+                cb.setPaintFlags(done.contains(key)?cb.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG:cb.getPaintFlags());cb.setOnCheckedChangeListener((v,on)->{
+                    cb.setPaintFlags(on?cb.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG:cb.getPaintFlags()&~Paint.STRIKE_THRU_TEXT_FLAG);
                     Set<String> next=items("done:"+n);if(on)next.add(key);else next.remove(key);
-                    prefs().edit().putStringSet("done:"+n,next).apply();
+                    prefs().edit().putStringSet("done:"+n,next).apply();pantryTotals(n,progress,estimate,purchase);
                 });
-                line.addView(cb,new LayoutParams(0,-2,1));
-                if(p!=null)line.addView(NativeDesign.iconButton(getContext(),"shop",t("View product","عرض المنتج","Voir le produit"),()->openProduct(p),PAPER,GREEN),new LayoutParams(dp(48),dp(48)));
+                details.addView(cb);JSONObject selected=pantrySelection(p,meta,key);int quantity=pantryQuantity(meta,key);
+                String info="× "+quantity;
+                if(!personal)info+=selected==null?" · "+t("Size / price unverified","الحجم والسعر غير مؤكدين","Format / prix à vérifier"):" · "+pantrySize(selected);
+                TextView sub=text(info,13,MUTED,false);pad(sub,10,0,0,8);
+                if(personal||p!=null){sub.setOnClickListener(v->editPantryLine(n,key,p,false));sub.setContentDescription(t("Edit quantity or size","تعديل الكمية أو الحجم","Modifier quantité ou format")+" · "+info);}
+                details.addView(sub);line.addView(details,new LayoutParams(0,-2,1));
+                if(personal||p!=null)line.addView(NativeDesign.iconButton(getContext(),"list",t("Edit item","تعديل العنصر","Modifier l’article"),()->editPantryLine(n,key,p,false),PAPER,GREEN),new LayoutParams(dp(48),dp(48)));
                 line.addView(NativeDesign.iconButton(getContext(),"trash",t("Remove","إزالة","Retirer"),()->{
-                    Set<String> next=items(prefix+n);next.remove(id);Set<String> marks=items("done:"+n);marks.remove(key);
-                    prefs().edit().putStringSet(prefix+n,next).putStringSet("done:"+n,marks).apply();render();
-                },PAPER,MUTED),new LayoutParams(dp(48),dp(48)));body.addView(line);
+                    Set<String> next=items(prefix+n);next.remove(id);prefs().edit().putStringSet(prefix+n,next).apply();clearPantryLine(n,key);render();
+                },PAPER,MUTED),new LayoutParams(dp(48),dp(48)));body.addView(line);body.addView(NativeDesign.divider(getContext()));
             }
         }
-        space(body,10);body.addView(button(t("+ Personal item","+ غرض شخصي","+ Article personnel"),()->editPantry("item"),GREEN,PAPER));
-        space(body,12);body.addView(text(t("Hold a product heart in Shop to add it here.","اضغط مطولاً على قلب المنتج في المتجر لإضافته هنا.","Dans la boutique, appuyez longuement sur le cœur pour ajouter un produit."),14,MUTED,false));
-        space(body,12);accountRow(body,t("Reuse list","إعادة استخدام القائمة","Réutiliser"),"",()->{prefs().edit().remove("done:"+n).apply();render();});
+        space(body,10);LinearLayout actions=row();
+        actions.addView(button(t("+ Product","+ منتج","+ Produit"),()->pickPantryProduct(n),PAPER,GREEN),new LayoutParams(0,-2,1));
+        LayoutParams right=new LayoutParams(0,-2,1);right.setMarginStart(dp(8));
+        actions.addView(button(t("+ Personal item","+ غرض شخصي","+ Article personnel"),()->editPantry("item"),PAPER,GREEN),right);body.addView(actions);
+        space(body,12);body.addView(estimate);space(body,6);body.addView(purchase);pantryTotals(n,progress,estimate,purchase);
+        space(body,12);accountRow(body,t("Reminder","تذكير","Rappel"),reminderDate(n),()->pantryReminder(n));
+        accountRow(body,t("Reuse list","إعادة استخدام القائمة","Réutiliser"),"",()->{prefs().edit().remove("done:"+n).apply();render();});
         accountRow(body,t("Rename","تغيير الاسم","Renommer"),"",()->editPantry("rename"));
         accountRow(body,t("Delete list","حذف القائمة","Supprimer la liste"),"",()->new ShopSheet(getContext(),lang).heading(n)
             .setMessage(t("Delete this list?","حذف هذه القائمة؟","Supprimer cette liste ?")).setNegativeButton(android.R.string.cancel,null)
-            .setPositiveButton(android.R.string.ok,(d,w)->{prefs().edit().remove(listKey(n)).remove("personal:"+n).remove("done:"+n).apply();pantry("");}).show());
+            .setPositiveButton(android.R.string.ok,(d,w)->{prefs().edit().remove(listKey(n)).remove("personal:"+n).remove("done:"+n).remove("pantry-details:"+n).apply();PantryReminder.cancel(getContext(),n);pantry("");}).show());
     }
     private String listKey(String name){return "list:"+name;}
     private ArrayList<String> listNames(){
@@ -286,7 +454,7 @@ final class NativeStorefront extends LinearLayout {
         prefs().edit().putStringSet(listKey(name),new HashSet<>(ids)).apply();
         if(activeList.equals(name)){listIds=new HashSet<>(ids);if(adapter!=null)applyFilter();}
     }
-    private void newList(String id){
+    private void newList(String id,String variant,int quantity){
         EditText field=new EditText(getContext());field.setSingleLine();field.setHint(t("List name","اسم القائمة","Nom de liste"));
         field.setBackground(shape(Color.WHITE,14,LINE));pad(field,12,10,12,10);field.setMinHeight(dp(52));field.setTextSize(16);NativeDesign.style(field,false,lang.equals("ar"));field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
         new ShopSheet(getContext(),lang).heading(t("New list","قائمة جديدة","Nouvelle liste")).setView(field)
@@ -294,32 +462,23 @@ final class NativeStorefront extends LinearLayout {
             String name=field.getText().toString().trim();if(name.isEmpty())return;
             Set<String> ids=new HashSet<>(prefs().getStringSet(listKey(name),Collections.emptySet()));
             if(id!=null)ids.add(id);storeList(name,ids);
-            if(id==null)manageLists(null);
+            if(id!=null)savePantryLine(name,"list:"+id,variant,quantity);
+            if(tab.equals("list"))render();
         }).setNegativeButton(android.R.string.cancel,null).show();
     }
-    void manageLists(String id){
+    void manageLists(String id){manageLists(id,id==null?"":choice(id),1);}
+    void manageLists(String id,String variant,int quantity){
+        if(id==null){pantry("");return;}
         ArrayList<String> names=listNames();
         ShopSheet b=new ShopSheet(getContext(),lang).heading(t("Shopping lists","قوائم التسوق","Listes de courses"));
-        if(id==null){
-            if(names.isEmpty())b.setMessage(t("Long press a heart to add a product to a list.","اضغط مطوّلاً على القلب لإضافة منتج إلى قائمة.","Appuyez longuement sur un cœur pour y ajouter un produit."));
-            else b.setItems(names.toArray(new String[0]),(d,i)->{
-                String name=names.get(i);showCatalogue("");activeList=name;
-                listIds=new HashSet<>(prefs().getStringSet(listKey(name),Collections.emptySet()));applyFilter();
-            });
-            if(!names.isEmpty())b.setNeutralButton(t("Delete","حذف","Supprimer"),(d,w)->new ShopSheet(getContext(),lang)
-               .heading(t("Delete a list","حذف قائمة","Supprimer une liste")).setItems(names.toArray(new String[0]),(dd,i)->new ShopSheet(getContext(),lang)
-               .heading(names.get(i)).setMessage(t("Delete this list?","حذف هذه القائمة؟","Supprimer cette liste ?")).setNegativeButton(android.R.string.cancel,null)
-               .setPositiveButton(android.R.string.ok,(dlg,k)->{prefs().edit().remove(listKey(names.get(i))).remove("personal:"+names.get(i)).remove("done:"+names.get(i)).apply();if(activeList.equals(names.get(i)))showCatalogue("");}).show()).show());
-        }else{
             boolean[] checked=new boolean[names.size()];
             for(int i=0;i<names.size();i++)checked[i]=prefs().getStringSet(listKey(names.get(i)),Collections.emptySet()).contains(id);
-            if(names.isEmpty()){newList(id);return;}
+            if(names.isEmpty()){newList(id,variant,quantity);return;}
             b.setMultiChoiceItems(names.toArray(new String[0]),checked,(d,i,on)->{
                 String n=names.get(i);Set<String> ids=new HashSet<>(prefs().getStringSet(listKey(n),Collections.emptySet()));
-                if(on)ids.add(id);else ids.remove(id);storeList(n,ids);
+                if(on){ids.add(id);savePantryLine(n,"list:"+id,variant,quantity);}else{ids.remove(id);clearPantryLine(n,"list:"+id);}storeList(n,ids);
             });
-        }
-        b.setPositiveButton(t("+ New list","+ قائمة جديدة","+ Nouvelle liste"),(d,w)->newList(id)).setNegativeButton(android.R.string.ok,null).show();
+        b.setPositiveButton(t("+ New list","+ قائمة جديدة","+ Nouvelle liste"),(d,w)->newList(id,variant,quantity)).setNegativeButton(android.R.string.ok,null).show();
     }
     private ArrayList<String> recent(String key){
         String raw=prefs().getString(key,"");return raw.isEmpty()?new ArrayList<>():new ArrayList<>(Arrays.asList(raw.split("\\n")));

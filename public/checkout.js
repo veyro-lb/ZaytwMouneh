@@ -476,9 +476,9 @@ function renderSummary(){
     ?t("Cash on delivery after you approve the confirmed total.","الدفع نقداً عند الاستلام بعد موافقتك على المجموع النهائي.","Paiement à la livraison après validation du total final.")
     :t("Pay the confirmed total in cash on delivery.","ادفع المجموع المؤكد نقداً عند الاستلام.","Payez le total confirmé à la livraison.");
   var notice=$("checkoutDeliveryNotice");
-  if(notice)notice.textContent=!q.hasArea?"":q.free
+  if(notice)notice.textContent=q.hasArea&&!q.available?"":q.free
     ?t("Your free-delivery offer will be honored.","سيتم احترام عرض التوصيل المجاني الخاص بك.","Votre offre de livraison gratuite sera respectée.")
-    :t("TDS delivery is estimated here. The final fee depends on area, parcel size and weight. We will confirm the exact total with you before dispatch; no higher amount is charged without your approval.","رسوم توصيل TDS هنا تقديرية وقد تختلف بحسب المنطقة وحجم ووزن الطرد. سنؤكد المجموع النهائي معك قبل الإرسال، ولن تُفرض زيادة دون موافقتك.","La livraison TDS est estimée. Le tarif final dépend de la zone, du volume et du poids. Nous confirmerons le total avant l'expédition ; aucun supplément sans votre accord.");
+    :t("Delivery costs $4–$6. We’ll confirm the exact fee with you before dispatch. The total is an estimate and no higher amount is charged without your approval.","تتراوح رسوم التوصيل بين 4 و6 دولارات. سنؤكد معك الرسوم النهائية قبل إرسال الطلب. أي زيادة تتطلب موافقتك.","La livraison coûte entre 4 et 6 $. Nous vous confirmerons les frais exacts avant l’expédition. Toute augmentation nécessite votre accord.");
 
   var remain=Math.max(0,q.threshold-q.eligible),pct=q.threshold>0?Math.min(100,q.eligible/q.threshold*100):100,msg="";
   if(!q.deliveryEnabled)msg=t("Delivery is temporarily paused","التوصيل متوقف مؤقتاً","La livraison est temporairement suspendue");

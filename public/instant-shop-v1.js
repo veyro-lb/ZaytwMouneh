@@ -13,7 +13,7 @@
       full:"Explore the full shop ↗",cash:"Cash on Delivery",fees:"Clear sizes & prices",delivery:"Delivery across Lebanon",
       all:"All products",budget:"Under $10",results:"Choose your favourites — prices shown for each size",size:"Choose size",add:"+ Add",added:"✓ Added",unavailable:"Unavailable",
       cart:"Your basket",empty:"Choose something you love to get started.",remaining:"away from free delivery",unlocked:"Free delivery unlocked ✓",
-      shipping:"Delivery fee confirmed at checkout",review:"Review basket →",checkout:"Checkout now ↗",
+      shipping:"Delivery costs $4–$6. We’ll confirm the exact fee with you before dispatch.",review:"Review basket →",checkout:"Checkout now ↗",
       load:"Show more products",bonusTitle:"A little thank-you for your first order",bonus:"Join Mouneh Points before ordering and earn 20 bonus points after your first paid and delivered order.",bonusLink:"How it works ↗",noItems:"No matching available products right now.",view:"Quick view",minus:"Decrease quantity",plus:"Increase quantity",error:"Could not add the item. Please try again."
     },
     ar:{
@@ -21,7 +21,7 @@
       full:"تصفّح كل المنتجات ↖",cash:"الدفع عند الاستلام",fees:"أحجام وأسعار واضحة",delivery:"توصيل لكل لبنان",
       all:"كل المنتجات",budget:"أقل من ١٠$",results:"اختار اللي بتحبّه — السعر واضح لكل حجم",size:"اختار الحجم",add:"+ ضيف",added:"✓ انضاف",unavailable:"غير متوفر",
       cart:"سلّة المونة",empty:"ضيف شغلة بتحبّها وبلّش.",remaining:"للتوصيل المجاني",unlocked:"صار التوصيل مجاني ✓",
-      shipping:"رسوم التوصيل النهائية بتظهر عند إتمام الطلب",review:"راجع السلّة ←",checkout:"كمّل الطلب ↖",
+      shipping:"تتراوح رسوم التوصيل بين 4 و6 دولارات. سنؤكد معك الرسوم النهائية قبل إرسال الطلب.",review:"راجع السلّة ←",checkout:"كمّل الطلب ↖",
       load:"عرض منتجات إضافية",bonusTitle:"هديّة صغيرة على أول طلب",bonus:"اشترك بنقاط المونة قبل الطلب وخد ٢٠ نقطة إضافية بعد دفع وتسليم أول طلب إلك.",bonusLink:"تفاصيل المكافأة ↖",noItems:"ما في منتجات متوفرة بهالقسم حالياً.",view:"نظرة سريعة",minus:"تقليل الكمية",plus:"زيادة الكمية",error:"تعذّرت إضافة المنتج. جرّب مرّة تانية."
     },
     fr:{
@@ -29,7 +29,7 @@
       full:"Voir tous les produits ↗",cash:"Paiement à la livraison",fees:"Formats et prix transparents",delivery:"Livraison au Liban",
       all:"Tous les produits",budget:"Moins de 10 $",results:"Choisissez vos produits — prix selon le format",size:"Choisir le format",add:"+ Ajouter",added:"✓ Ajouté",unavailable:"Indisponible",
       cart:"Votre panier",empty:"Choisissez un produit pour commencer.",remaining:"avant la livraison gratuite",unlocked:"Livraison gratuite débloquée ✓",
-      shipping:"Frais de livraison confirmés au paiement",review:"Voir le panier →",checkout:"Commander ↗",
+      shipping:"La livraison coûte entre 4 et 6 $. Nous vous confirmerons les frais exacts avant l’expédition.",review:"Voir le panier →",checkout:"Commander ↗",
       load:"Voir plus de produits",bonusTitle:"Un merci pour votre première commande",bonus:"Rejoignez Mouneh Points avant de commander et obtenez 20 points bonus après paiement et livraison de votre première commande.",bonusLink:"Conditions de l’offre ↗",noItems:"Aucun produit disponible pour le moment.",view:"Aperçu rapide",minus:"Diminuer la quantité",plus:"Augmenter la quantité",error:"Impossible d’ajouter le produit. Veuillez réessayer."
     }
   };

@@ -214,7 +214,7 @@ function render(){
       ?tr("Delivery fee confirmed with you. The total above is final.","تم تأكيد رسوم التوصيل معك. المجموع أعلاه نهائي.","Les frais de livraison sont confirmés. Le total affiché est définitif.")
       :freePending
         ?tr("Your free delivery is guaranteed. You will not be charged a delivery fee.","التوصيل المجاني مضمون لطلبك، ولن تُفرض عليك أي رسوم توصيل.","Votre livraison gratuite est garantie. Aucun frais de livraison ne sera ajouté.")
-        :tr("Delivery fee and total are estimates until we contact you to confirm the TDS charge before dispatch. Any change requires your approval.","رسوم التوصيل والمجموع تقديريان حتى نتواصل معك لتأكيد تكلفة TDS قبل الإرسال. أي تغيير يحتاج موافقتك.","Les frais et le total restent estimatifs jusqu'à notre confirmation avant expédition. Votre accord est requis pour tout changement.");
+        :tr("Delivery costs $4–$6. We’ll confirm the exact fee with you before dispatch. The total is an estimate. Any change requires your approval.","تتراوح رسوم التوصيل بين 4 و6 دولارات. سنؤكد معك الرسوم النهائية قبل إرسال الطلب. المجموع تقديري وأي تغيير يتطلب موافقتك.","La livraison coûte entre 4 et 6 $. Nous vous confirmerons les frais exacts avant l’expédition. Le total est estimatif. Tout changement nécessite votre accord.");
     var isEstimate=feeStatus==="pending"&&!freePending;
     $("delLabel").textContent=isEstimate?tr("Estimated delivery","التوصيل التقديري","Livraison estimée"):tr("Delivery","التوصيل","Livraison");
     $("totalLabel").textContent=isEstimate?tr("Estimated total","المجموع التقديري","Total estimé"):tr("Total","الإجمالي","Total");

@@ -7,7 +7,7 @@ const data=JSON.parse(read("android/app/src/main/assets/native/catalogue.json"))
 assert(data.items.length>=200);
 assert(data.items.every(p=>!Object.hasOwn(p,"price")&&!Object.hasOwn(p,"variants")&&!Object.hasOwn(p,"stock")));
 assert(config.key.startsWith("sb_publishable_")&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url));
-assert(ui.includes("new GridView")&&ui.includes("showNavigationMenu")&&!ui.includes("Open full online shop"));
+assert(ui.includes("new ListView")&&ui.includes("gridCard()")&&ui.includes("columns()")&&ui.includes("showNavigationMenu")&&!ui.includes("Open full online shop"));
 assert(ui.includes("showMember(true)")&&ui.includes("showMember(false)")&&ui.includes("if(liveCatalogue&&p.price!=null)"));
 assert(sync.includes('setRequestMethod("GET")')&&sync.includes("setInstanceFollowRedirects(false)")&&sync.includes("extractProducts"));
 assert(!sync.includes("evaluateJavascript")&&!sync.includes("Authorization")&&!sync.includes("access_token"));

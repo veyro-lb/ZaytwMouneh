@@ -18,6 +18,14 @@ final class NativeCatalogueSync {
         return new String(result.toByteArray(),StandardCharsets.UTF_8);
     }
     private static String get(String address,String key)throws Exception{
+        try{return readPublic(address,key);}
+        catch(IOException first){
+            if(Thread.currentThread().isInterrupted())throw first;
+            Thread.sleep(800);
+            return readPublic(address,key);
+        }
+    }
+    private static String readPublic(String address,String key)throws Exception{
         URL url=new URL(address);if(!"https".equals(url.getProtocol()))throw new IOException("HTTPS required");
         HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
         c.setInstanceFollowRedirects(false);c.setConnectTimeout(6500);c.setReadTimeout(8000);c.setUseCaches(false);
@@ -81,8 +89,8 @@ final class NativeCatalogueSync {
             JSONObject payload=row.optJSONObject("payload");if(payload==null)payload=new JSONObject();
             String status=payload.optString("status",row.optString("action").equals("hide")?"hidden":"live");
             if(payload.optBoolean("deleted")||status.equals("hidden")||status.equals("draft")){live.remove(id);continue;}
-            JSONObject p=live.get(id);if(p==null)p=new JSONObject();
-            for(String name:new String[]{"nameEn","nameAr","nameFr","descriptionEn","descriptionAr","descriptionFr","category","original","variants","availability","image","photoRemoved"})if(payload.has(name))p.put(name,payload.get(name));
+            JSONObject p=live.get(id);if(p==null){p=new JSONObject();p.put("addedAt",payload.optString("addedAt",""));}
+            for(String name:new String[]{"nameEn","nameAr","nameFr","descriptionEn","descriptionAr","descriptionFr","category","original","variants","availability","image","photoRemoved","ingredientsEn","ingredientsAr","ingredientsFr","storageEn","storageAr","storageFr"})if(payload.has(name))p.put(name,payload.get(name));
             p.put("id",id);live.put(id,p);
         }
         return live;

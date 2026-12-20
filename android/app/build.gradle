@@ -6,8 +6,8 @@ android {
         applicationId 'com.zaytwmouneh.app'
         minSdk 24
         targetSdk 36
-        versionCode 10
-        versionName '2.2.1'
+        versionCode 12
+        versionName '2.4.0'
         def clientId = providers.gradleProperty("GOOGLE_WEB_CLIENT_ID").orElse(providers.environmentVariable("GOOGLE_WEB_CLIENT_ID")).getOrElse("").trim()
         resValue "string", "google_web_client_id", clientId ?: '""'
     }

@@ -11,8 +11,8 @@ import java.util.HashMap;
 
 /** Shared native brand system. No remote fonts, webpages, or layout dependencies. */
 final class NativeDesign {
-    static final int GREEN=0xff12452b, DEEP=0xff103c26, CREAM=0xfff7f4ec, PAPER=0xfffffdf8, INK=0xff24372a,
-        MUTED=0xff657166, GOLD=0xffefc451, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5;
+    static final int GREEN=0xff0f4a20, DEEP=0xff082d13, CREAM=0xfff7f0e2, PAPER=0xfffffaf0, INK=0xff1b211a,
+        MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5;
     private static final HashMap<String,Typeface> fonts=new HashMap<>();
     private NativeDesign(){}
     static int dp(Context c,float v){return Math.round(c.getResources().getDisplayMetrics().density*v);}
@@ -27,7 +27,32 @@ final class NativeDesign {
         fonts.put(key,result);return result;
     }
     static boolean arabic(CharSequence t){if(t==null)return false;for(int i=0;i<t.length();i++){char c=t.charAt(i);if(c>=0x0600&&c<=0x06ff)return true;}return false;}
-    static void style(TextView v,boolean bold,boolean ar){v.setTypeface(font(bold,ar));v.setIncludeFontPadding(true);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
+    private static synchronized Typeface brand(Context c,String face,boolean bold){
+        String key=face+"-"+bold;
+        if(fonts.containsKey(key))return fonts.get(key);
+        try{
+            String file="native/fonts/"+face+(face.equals("arabic")&&bold?"-bold":"")+".ttf";
+            Typeface result;
+            if(android.os.Build.VERSION.SDK_INT>=26&&!face.equals("arabic"))
+                result=new Typeface.Builder(c.getAssets(),file).setFontVariationSettings("'wght' "+(bold?700:400)).build();
+            else result=Typeface.createFromAsset(c.getAssets(),file);
+            if(result!=null){fonts.put(key,result);return result;}
+        }catch(RuntimeException ignored){}
+        return font(bold,face.equals("arabic"));
+    }
+    static void appear(View v){
+        if(android.os.Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        v.setAlpha(.74f);v.setTranslationY(dp(v.getContext(),5));
+        v.animate().alpha(1f).translationY(0).setDuration(165).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    static GradientDrawable wash(Context c,int start,int end,int radius){
+        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});
+        d.setCornerRadius(dp(c,radius));return d;
+    }
+    static Typeface brandPrice(Context c,boolean ar){return brand(c,ar?"arabic":"body",true);}
+    static void style(TextView v,boolean bold,boolean ar){boolean title=bold&&!ar&&v.getTextSize()/v.getResources().getDisplayMetrics().scaledDensity>=19.9f;
+        v.setTypeface(brand(v.getContext(),ar?"arabic":title?"display":"body",bold));
+        v.setIncludeFontPadding(false);if(!ar&&bold)v.setLetterSpacing(title?0:-.012f);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
     static GradientDrawable shape(Context c,int fill,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,radius));if(stroke!=0)d.setStroke(dp(c,1),stroke);return d;}
     static RippleDrawable ripple(Context c,int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(fill==GREEN||fill==DEEP?0x28ffffff:0x1b12452b),shape(c,fill,radius,stroke),null);}
     static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);r.run();});}
@@ -49,6 +74,14 @@ final class NativeDesign {
         private void path(Canvas c,float... pts){Path a=new Path();a.moveTo(pts[0],pts[1]);for(int i=2;i<pts.length;i+=2)a.lineTo(pts[i],pts[i+1]);c.drawPath(a,p);}
         protected void onDraw(Canvas c){super.onDraw(c);float size=Math.min(getWidth(),getHeight());c.save();c.translate((getWidth()-size)/2,(getHeight()-size)/2);c.scale(size/24,size/24);
             switch(name){
+                case "heart": {
+                    Path a=new Path();a.moveTo(12,21);a.cubicTo(7,17,2,13,2,8);
+                    a.cubicTo(2,2,9,1,12,6);a.cubicTo(15,1,22,2,22,8);a.cubicTo(22,13,17,17,12,21);
+                    c.drawPath(a,p);break;
+                }
+                case "list":c.drawRoundRect(4,3,20,21,3,3,p);path(c,7,9,8.5f,10.5f,11,7);path(c,13,9,17,9);path(c,7,15,8.5f,16.5f,11,13);path(c,13,15,17,15);break;
+                case "truck":path(c,2,17,2,6,14,6,14,17,9,17);path(c,14,10,19,10,22,14,22,17,20,17);c.drawCircle(6,17,2.5f,p);c.drawCircle(17,17,2.5f,p);break;
+                case "store":path(c,4,11,4,21,20,21,20,11);path(c,2,10,5,3,19,3,22,10,2,10);path(c,10,21,10,15,14,15,14,21);break;
                 case "menu": for(int i=6;i<=18;i+=6)c.drawLine(4,i,20,i,p);break;
                 case "back": if(getLayoutDirection()==LAYOUT_DIRECTION_RTL)path(c,9,5,16,12,9,19);else path(c,15,5,8,12,15,19);break;
                 case "chevron": if(getLayoutDirection()==LAYOUT_DIRECTION_RTL)path(c,14,6,8,12,14,18);else path(c,10,6,16,12,10,18);break;

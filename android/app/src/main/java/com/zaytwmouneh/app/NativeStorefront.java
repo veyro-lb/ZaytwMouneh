@@ -468,7 +468,7 @@ final class NativeStorefront extends LinearLayout {
         String benefit=guest?t("Create your account and verify your email for 20 welcome points.","أنشئ حسابك وأكّد بريدك لتحصل على ٢٠ نقطة ترحيبية.","Créez votre compte et confirmez votre e-mail pour obtenir 20 points."):
             ready?memberData.optInt("balance")+t(" points"," نقطة"," points")+" · "+voucherValue(memberData):
             t("Open your wallet","افتح محفظتك","Ouvrir le portefeuille");
-        click(points,benefit,()->showMember(true),0xff70263b,20);
+        click(points,benefit,()->showMember(true),NativeDesign.GREEN,20);
         if(guest){
         TextView ticket=text("+20",17,NativeDesign.DEEP,true);ticket.setGravity(Gravity.CENTER);
         ticket.setBackground(shape(GOLD,10,0));points.addView(ticket,new LayoutParams(dp(56),dp(44)));
@@ -620,7 +620,7 @@ final class NativeStorefront extends LinearLayout {
         boolean signed=memberStatus.equals("ready");
         if(signed||memberStatus.equals("guest")){
             LinearLayout wallet=col();pad(wallet,19,19,19,19);
-            wallet.setBackground(NativeDesign.wash(getContext(),0xff812d46,0xff451423,24));wallet.setElevation(dp(3));
+            wallet.setBackground(NativeDesign.wash(getContext(),NativeDesign.GREEN,NativeDesign.DEEP,24));wallet.setElevation(dp(3));
             LinearLayout top=row();
             top.addView(text(t("Mouneh Wallet","محفظة المونة","Portefeuille Mouneh"),20,PAPER,true),new LayoutParams(0,-2,1));
             ImageView seal=new ImageView(getContext());seal.setImageResource(R.drawable.app_icon);seal.setBackground(shape(PAPER,23,0));seal.setClipToOutline(true);

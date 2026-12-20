@@ -36,16 +36,32 @@ body[data-page="shop"] .shop-trust-grid>div>span svg{
   display:block;width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;
   stroke-linecap:round;stroke-linejoin:round;
 }
-/* Homepage transition: botanical art has its own full-height slot. */
-body[data-page="home"] .zwm-home-divider{
+/* Collections lead directly into the trust section on the home page. */
+body[data-page="home"] #premiumCollections{
+  padding-bottom:clamp(24px,3vw,42px);
+  background:linear-gradient(180deg,rgba(255,250,241,.45),#f7f1e4);
+}
+body[data-page="home"] #trust{
+  padding-top:clamp(12px,1.5vw,20px);
+  background:#f7f1e4;
+  border-top:0;
+}
+body[data-page="home"] #trust .zwm-home-divider{
   display:flex;align-items:center;justify-content:center;
-  width:min(calc(100% - 40px),760px);min-width:0;
-  padding:12px 0 20px;margin:0 auto;
+  width:min(calc(100% - 40px),440px);min-width:0;
+  padding:0;margin:0 auto clamp(14px,2vw,26px);
+  pointer-events:none;
 }
-body[data-page="home"] .zwm-home-divider img{
-  display:block;width:min(100%,460px);height:auto;aspect-ratio:700/144;max-width:100%;
-  object-fit:contain;object-position:center;
+body[data-page="home"] #trust .zwm-home-divider img{
+  display:block;width:100%;height:auto;aspect-ratio:700/144;max-width:100%;
+  object-fit:contain;object-position:center;mix-blend-mode:multiply;
 }
+body[data-page="home"] #trust .trust-heading{
+  display:flex;flex-direction:column;align-items:center;
+  gap:10px;text-align:center;margin:0 auto clamp(22px,3vw,34px);
+}
+body[data-page="home"] #trust .trust-heading .eyebrow{margin:0}
+body[data-page="home"] #trust .trust-heading h2{max-width:22ch;text-wrap:balance}
 /* The recipe chapter gets its own blossom motif, not the footer garland. */
 body[data-page="recipes"] .zwm-recipes-divider{
   display:flex;align-items:center;justify-content:center;box-sizing:border-box;
@@ -80,11 +96,13 @@ body[data-page="shop"] .seasonal-story-card::before{
   body[data-page="shop"] .zwm-mouneh-divider-art .zwm-mouneh-script{
     margin-top:10px;font-size:1.07rem;line-height:1.45;
   }
-  body[data-page="home"] .zwm-home-divider{
-    width:min(calc(100% - 48px),330px);
-    padding:12px 0 18px;
+  body[data-page="home"] #premiumCollections{padding-bottom:24px}
+  body[data-page="home"] #trust{padding-top:8px}
+  body[data-page="home"] #trust .zwm-home-divider{
+    width:min(calc(100% - 48px),275px);
+    margin-bottom:12px;
   }
-  body[data-page="home"] .zwm-home-divider img{width:min(100%,330px)}
+  body[data-page="home"] #trust .trust-heading{gap:8px}
   body[data-page="recipes"] .zwm-recipes-divider{
     width:min(calc(100% - 64px),300px);
     margin:8px auto 16px;

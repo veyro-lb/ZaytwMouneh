@@ -725,7 +725,7 @@ final class NativeStorefront extends LinearLayout {
         ShopSheet dialog=new ShopSheet(getContext(),lang).heading(t("Filters & sorting","تصفية وترتيب","Filtres et tri"))
             .setView(panel).setNegativeButton(android.R.string.cancel,null)
             .setNeutralButton(t("Reset","إعادة ضبط","Réinitialiser"),(d,i)->{stockOnly=false;pack=budget="";sort="featured";applyFilter();list.setSelection(0);})
-            .setPositiveButton(t("Apply","تطبيق","Appliquer"),null).create();
+            .setPositiveButton(t("Apply","تطبيق","Appliquer"),null);
         sorting.setOnClickListener(v->{dialog.dismiss();sortProducts();});
         dialog.show();dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=price.getText().toString().trim().replace(',','.').replace('٫','.');

@@ -408,7 +408,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         ArrayList<String> visible=new ArrayList<>(),names=new ArrayList<>();ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,names);list.setAdapter(adapter);
         Runnable filter=()->{String q=val(search).toLowerCase(Locale.ROOT);visible.clear();names.clear();for(String code:codes){String name=new Locale("",code).getDisplayCountry(loc);if((name+" "+new Locale("",code).getDisplayCountry(Locale.ENGLISH)+" "+code+" "+new Locale("",code).getDisplayCountry(new Locale("ar"))+" "+new Locale("",code).getDisplayCountry(Locale.FRENCH)).toLowerCase(Locale.ROOT).contains(q)){visible.add(code);names.add(name);}}adapter.notifyDataSetChanged();};
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){filter.run();}public void afterTextChanged(android.text.Editable e){}});filter.run();
-        ShopSheet dialog=new ShopSheet(this,language).heading(t("Choose country","اختر الدولة","Choisir un pays")).setView(panel).setNegativeButton(android.R.string.cancel,null).create();
+        ShopSheet dialog=new ShopSheet(this,language).heading(t("Choose country","اختر الدولة","Choisir un pays")).setView(panel).setNegativeButton(android.R.string.cancel,null);
         list.setOnItemClickListener((parent,v,pos,id)->{selection[0]=visible.get(pos);target.setText(names.get(pos));dialog.dismiss();});dialog.show();
     }
     private long configCents(JSONObject zone,String a,String b,JSONObject global,String g,long def){
@@ -919,7 +919,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                         values.add(j("product_id",p.optString("id"),"product_name_snapshot",pn(p),"selected_variant",format,"notes",""));
                     }
                 }
-                ShopSheet dialog=new ShopSheet(this,language).heading(browse.getText()).setNegativeButton(android.R.string.cancel,null).create();
+                ShopSheet dialog=new ShopSheet(this,language).heading(browse.getText()).setNegativeButton(android.R.string.cancel,null);
                 LinearLayout panel=col();pad(panel,16,8,16,8);EditText search=field(panel,t("Search","بحث","Rechercher"),"",txt);
                 ListView list=new ListView(this);ArrayAdapter<String> choices=new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,new ArrayList<>(labels));
                 list.setAdapter(choices);panel.addView(list,new LinearLayout.LayoutParams(-1,dp(280)));dialog.setView(panel);

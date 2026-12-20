@@ -85,10 +85,10 @@ final class ShopSheet extends Dialog {
     ShopSheet setNeutralButton(CharSequence s,DialogInterface.OnClickListener on){return add(BUTTON_NEUTRAL,s,on);}
     ShopSheet setPositiveButton(int id,DialogInterface.OnClickListener on){return setPositiveButton(t("OK","موافق","OK"),on);}
     ShopSheet setNegativeButton(int id,DialogInterface.OnClickListener on){
-        if(id==android.R.string.cancel&&on==null)return this;
+        if(id==android.R.string.cancel&&on==null&&(!rows.isEmpty()||custom!=null))return this;
         return setNegativeButton(id==android.R.string.ok?t("Done","تم","Terminé"):t("Cancel","إلغاء","Annuler"),on);
     }
-    ShopSheet create(){return this;}
+
     TextView getButton(int type){return buttons.get(type);}
     @Override protected void onCreate(android.os.Bundle state){
         super.onCreate(state);

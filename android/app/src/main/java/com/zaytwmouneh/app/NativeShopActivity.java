@@ -620,9 +620,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             boolean waived=hasThreshold && eligible>=free;
             deliveryHint.setVisibility(foreign||waived?View.GONE:View.VISIBLE);
             long net=subtotal-disc;
-            String estimate=waived?money(net):money(net+400)+"–"+money(net+600);
+            String deliveryRangeTotal=waived?money(net):money(net+400)+"–"+money(net+600);
             quote.setText(foreign?t("Product estimate: ","قيمة المنتجات التقديرية: ","Estimation des produits : ")+money(subtotal):
-                (zoneReady?t("Estimated total: ","الإجمالي التقديري: ","Total estimé : ")+estimate:
+                (zoneReady?t("Estimated total: ","الإجمالي التقديري: ","Total estimé : ")+deliveryRangeTotal:
                 t("Subtotal: ","المجموع الفرعي: ","Sous-total : ")+money(net))+
                 "\n"+(waived?t("Free delivery","توصيل مجاني","Livraison offerte"):
                 t("Delivery pending confirmation · $4–$6","التوصيل بانتظار التأكيد · ٤–٦ دولار","Livraison à confirmer · 4 à 6 $"))+

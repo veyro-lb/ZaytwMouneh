@@ -15,8 +15,8 @@ var COPY={
   language:"Language",home:"Home",menu:"Menu",explore:"Explore Zayt w Mouneh",menuSubtitle:"Everything has its own place.",announcement:"Authentic Lebanese pantry essentials · Since 2006",browseShop:"Continue shopping",viewCart:"View my cart",wholesale:"Wholesale & Business",decreaseQty:"Decrease quantity",increaseQty:"Increase quantity",shop:"Shop",gifts:"Gifts",recipes:"Recipes",about:"About",account:"Account",terms:"Terms",privacy:"Privacy",returns:"Returns",contactPage:"Contact",back:"Shop",pantry:"My pantry",
   category:"Pantry product",size:"Choose size",qty:"Quantity",add:"Add to cart",unavailable:"Not currently orderable",
   verified:"Verified purchase reviews",verifiedCopy:"Only reviews tied to delivered purchases are shown here.",noReviews:"No verified reviews yet.",
-  facts:"Product information",factsNote:"Descriptions reflect the catalogue listing. Please check packaging for ingredients, allergens, origin and directions; missing facts are not guessed.",
-  origin:"Origin",ingredients:"Ingredients",storage:"Storage",allergens:"Allergens",details:"Product-specific details",nutrition:"Nutrition",
+  facts:"Product information",factsNote:"Descriptions reflect the catalogue listing. Please check packaging for ingredients, allergens and directions; missing facts are not guessed.",
+  ingredients:"Ingredients",storage:"Storage",allergens:"Allergens",details:"Product-specific details",nutrition:"Nutrition",
   payment:"Accepted payment",delivery:"Delivery across Lebanon",deliveryNote:"We deliver across Lebanon, subject to service availability. Delivery costs $4–$6. We’ll confirm the exact fee with you before dispatch. Any increase requires your approval.",deliveryDetails:"Delivery & ordering information",copyLink:"Copy this product link:",shareFailed:"Select and copy the product link.",
   related:"Related products",relatedCopy:"More products from the same catalogue category.",
   recipe:"Related recipes",recipeCopy:"Recipes that use this exact pantry item.",viewRecipe:"Open recipes",
@@ -30,8 +30,8 @@ var COPY={
   language:"اللغة",home:"الرئيسية",menu:"القائمة",explore:"اكتشف زيت ومونة",menuSubtitle:"كل شي بمحلّه.",announcement:"مونة لبنانية أصيلة · من سنة ٢٠٠٦",browseShop:"كمّل تسوّق",viewCart:"عرض السلة",wholesale:"طلبات الجملة والشركات",decreaseQty:"خفّض الكمية",increaseQty:"زِد الكمية",shop:"المتجر",gifts:"الهدايا",recipes:"الوصفات",about:"من نحن",account:"الحساب",terms:"الشروط",privacy:"الخصوصية",returns:"المرتجعات",contactPage:"تواصل معنا",back:"المتجر",pantry:"سلّتي",
   category:"منتج من المونة",size:"اختر الحجم",qty:"الكمية",add:"أضف إلى السلة",unavailable:"غير متاح للطلب حالياً",
   verified:"مراجعات شراء موثّقة",verifiedCopy:"تظهر هنا فقط المراجعات المرتبطة بطلبات تم تسليمها.",noReviews:"لا توجد مراجعات موثّقة بعد.",
-  facts:"تفاصيل المنتج",factsNote:"تعتمد الأوصاف على بيانات الكتالوج. يُرجى مراجعة العبوة لمعرفة المكوّنات ومسبّبات الحساسية والمنشأ وتعليمات الاستخدام. لا نضيف معلومات غير مؤكدة.",
-  origin:"المنشأ",ingredients:"المكونات",storage:"الحفظ",allergens:"مسببات الحساسية",details:"تفاصيل خاصة بالمنتج",nutrition:"معلومات غذائية",
+  facts:"تفاصيل المنتج",factsNote:"تعتمد الأوصاف على بيانات الكتالوج. يُرجى مراجعة العبوة لمعرفة المكوّنات ومسبّبات الحساسية وتعليمات الاستخدام. لا نضيف معلومات غير مؤكدة.",
+  ingredients:"المكونات",storage:"الحفظ",allergens:"مسببات الحساسية",details:"تفاصيل خاصة بالمنتج",nutrition:"معلومات غذائية",
   payment:"طرق الدفع المقبولة",delivery:"التوصيل إلى مختلف مناطق لبنان",deliveryNote:"منوصّل إلى مختلف المناطق بلبنان حسب توفر الخدمة. تتراوح رسوم التوصيل بين 4 و6 دولارات. سنؤكد معك الرسوم النهائية قبل إرسال الطلب. أي زيادة تتطلب موافقتك.",deliveryDetails:"تفاصيل التوصيل والطلب",copyLink:"انسخ رابط المنتج:",shareFailed:"حدّد رابط المنتج وانسخه.",
   related:"منتجات مرتبطة",relatedCopy:"منتجات أخرى من الفئة نفسها في الكتالوج.",
   recipe:"وصفات مرتبطة",recipeCopy:"وصفات تستخدم هذا المنتج تحديداً.",viewRecipe:"افتح الوصفات",
@@ -45,8 +45,8 @@ var COPY={
   language:"Langue",home:"Accueil",menu:"Menu",explore:"Explorer Zayt w Mouneh",menuSubtitle:"Chaque chose à sa place.",announcement:"Épicerie libanaise authentique · Depuis 2006",browseShop:"Continuer mes achats",viewCart:"Voir mon panier",wholesale:"Grossiste & professionnels",decreaseQty:"Diminuer la quantité",increaseQty:"Augmenter la quantité",shop:"Boutique",gifts:"Cadeaux",recipes:"Recettes",about:"À propos",account:"Compte",terms:"Conditions",privacy:"Confidentialité",returns:"Retours",contactPage:"Contact",back:"Boutique",pantry:"Mon panier",
   category:"Produit de la mouneh",size:"Choisir le format",qty:"Quantité",add:"Ajouter au panier",unavailable:"Non commandable actuellement",
   verified:"Avis d’achat vérifié",verifiedCopy:"Seuls les avis liés à des commandes livrées sont affichés ici.",noReviews:"Aucun avis vérifié pour le moment.",
-  facts:"Détails du produit",factsNote:"Les descriptions reposent sur le catalogue. Vérifiez sur l’emballage les ingrédients, allergènes, l’origine et le mode d’emploi ; aucune donnée manquante n’est inventée.",
-  origin:"Origine",ingredients:"Ingrédients",storage:"Conservation",allergens:"Allergènes",details:"Détails spécifiques au produit",nutrition:"Informations nutritionnelles",
+  facts:"Détails du produit",factsNote:"Les descriptions reposent sur le catalogue. Vérifiez sur l’emballage les ingrédients, allergènes et le mode d’emploi ; aucune donnée manquante n’est inventée.",
+  ingredients:"Ingrédients",storage:"Conservation",allergens:"Allergènes",details:"Détails spécifiques au produit",nutrition:"Informations nutritionnelles",
   payment:"Paiement accepté",delivery:"Livraison partout au Liban",deliveryNote:"Livraison dans les régions du Liban, selon la disponibilité du service. La livraison coûte entre 4 et 6 $. Nous vous confirmerons les frais exacts avant l’expédition. Toute augmentation nécessite votre accord.",deliveryDetails:"Informations sur la livraison",copyLink:"Copiez ce lien produit :",shareFailed:"Sélectionnez et copiez le lien du produit.",
   related:"Produits associés",relatedCopy:"Autres produits de la même catégorie du catalogue.",
   recipe:"Recettes associées",recipeCopy:"Recettes utilisant exactement ce produit.",viewRecipe:"Voir les recettes",
@@ -100,7 +100,6 @@ function sizeName(v){
 }
 function valueFor(p,key){
  var keys={
-  origin:{en:["originEn","origin","sourceEn","source"],ar:["originAr","sourceAr","originEn","origin","sourceEn","source"],fr:["originFr","sourceFr","originEn","origin","sourceEn","source"]},
   ingredients:{en:["ingredientsEn","ingredients"],ar:["ingredientsAr","ingredientsEn","ingredients"],fr:["ingredientsFr","ingredientsEn","ingredients"]},
   storage:{en:["storageEn","storage"],ar:["storageAr","storageEn","storage"],fr:["storageFr","storageEn","storage"]},
   allergens:{en:["allergensEn","allergens"],ar:["allergensAr","allergensEn","allergens"],fr:["allergensFr","allergensEn","allergens"]},
@@ -248,7 +247,7 @@ function photoMarkup(p,variantId){
  return '<div class="c6-product-placeholder" aria-hidden="true">'+esc((productName(p)||"ZW").slice(0,2).toUpperCase())+'</div>';
 }
 function factsMarkup(p){
- var fields=[["origin",t("origin")],["ingredients",t("ingredients")],["allergens",t("allergens")],["storage",t("storage")],["nutrition",t("nutrition")]];
+ var fields=[["ingredients",t("ingredients")],["allergens",t("allergens")],["storage",t("storage")],["nutrition",t("nutrition")]];
  var rows=fields.map(function(x){var v=valueFor(p,x[0]);return v?'<div class="c6-info-card"><span>'+esc(x[1])+'</span><p>'+esc(v)+'</p></div>':""}).join("");
  if(!rows)return "";
  return '<div class="c6-info-grid">'+rows+'</div>';

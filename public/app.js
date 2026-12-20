@@ -276,15 +276,15 @@ const UI={
     categoriesEyebrow:"Shop by category",
     categoriesTitle:"What are you looking for?",
     categoriesCopy:"Choose a pantry family below, or search the full catalogue if you already know what you need.",
-    aboutEyebrow:"A pantry with roots",
+    aboutEyebrow:"Our shop",
     aboutTitle:'Lebanese pantry essentials.<br><em>Close to home since 2006.</em>',
     aboutLetterKicker:"The short version",
     aboutP1:"Zayt w Mouneh brings together mouneh and everyday Lebanese pantry staples, from grains and herbs to honey, olive oil, spices and more.",
-    aboutP2:"The selection includes products associated with the Bekaa, Koura, Mount Lebanon and Chouf — roots we show more fully on the About page.",
-    value1Title:"Origin",value1Copy:"Keep source information visible where it is known.",
+    aboutP2:"Visit us in Sebline or browse the full selection online.",
+    value1Title:"Sizes",value1Copy:"Choose the size that suits your kitchen.",
     value2Title:"Everyday",value2Copy:"A useful pantry for cooking, breakfast and the table.",
     value3Title:"Care",value3Copy:"Keep browsing and ordering clear.",
-    signKicker:"Our story · since 2006",signTitle:"See the roots<br>behind the pantry.",signCopy:"Read the fuller story of the selection, its provenance and what Zayt w Mouneh is today.",signCta:"Read our story <b>↘</b>",
+    signKicker:"Our story · since 2006",signTitle:"Get to know<br>Zayt w Mouneh.",signCopy:"Read how our shop has grown since 2006.",signCta:"Read our story <b>↘</b>",
     shopEyebrow:"Current product catalogue",shopTitle:'Names, sizes and<br><em>prices — clearly.</em>',shopNote:"Choose a category, search a product, select the exact pack size, then add it to your cart. Prices below come from the supplied retail price list.",
     searchPlaceholder:"Search zaatar, lentils, honey, grains, spices…",categorySelectLabel:"Category",resultLabel:"products",
     emptyTitle:"Nothing found.",emptyCopy:"Try a different spelling or another category.",clearFilters:"Clear filters",loadMore:"Load more products",
@@ -330,15 +330,15 @@ const UI={
     categoriesEyebrow:"تسوّق حسب القسم",
     categoriesTitle:"ماذا تبحث عنه؟",
     categoriesCopy:"اختر قسماً من المونة أدناه، أو ابحث في كامل المنتجات إذا كنت تعرف ما تحتاجه.",
-    aboutEyebrow:"مونة لها جذور",
+    aboutEyebrow:"متجرنا",
     aboutTitle:'أساسيات المونة اللبنانية.<br><em>قريبة من البيت منذ 2006.</em>',
     aboutLetterKicker:"باختصار",
     aboutP1:"تجمع زيت ومونة بين المونة وأساسيات المطبخ اللبناني اليومية، من الحبوب والأعشاب إلى العسل وزيت الزيتون والبهارات وغيرها.",
-    aboutP2:"تضم التشكيلة منتجات مرتبطة بالبقاع والكورة وجبل لبنان والشوف — جذور نعرضها بشكل أوسع في صفحة قصتنا.",
-    value1Title:"المصدر",value1Copy:"نُبقي معلومات المصدر ظاهرة عندما تكون معروفة.",
+    aboutP2:"زورونا في سبلين أو تصفّحوا التشكيلة كاملة عبر الموقع.",
+    value1Title:"الأحجام",value1Copy:"اختاروا الحجم الذي يناسب مطبخكم.",
     value2Title:"للحياة اليومية",value2Copy:"مونة مفيدة للطبخ والفطور والمائدة.",
     value3Title:"العناية",value3Copy:"نُبقي التصفّح والطلب واضحين.",
-    signKicker:"قصتنا · منذ 2006",signTitle:"اكتشف جذور<br>المونة.",signCopy:"اقرأ القصة الأوسع للتشكيلة ومصادرها وما تمثّله زيت ومونة اليوم.",signCta:"اقرأ قصتنا <b>↙</b>",
+    signKicker:"قصتنا · منذ 2006",signTitle:"تعرّفوا إلى<br>زيت ومونة.",signCopy:"اقرأوا كيف تطوّر متجرنا منذ عام 2006.",signCta:"اقرأ قصتنا <b>↙</b>",
     shopEyebrow:"لائحة المنتجات الحالية",shopTitle:'الأسماء والأحجام<br><em>والأسعار بوضوح.</em>',shopNote:"اختر القسم وابحث عن المنتج وحدّد الحجم المطلوب ثم أضفه إلى السلة. الأسعار أدناه مأخوذة من لائحة أسعار البيع المرفقة.",
     searchPlaceholder:"ابحث عن زعتر، عدس، عسل، حبوب، بهارات…",categorySelectLabel:"القسم",resultLabel:"منتج",
     emptyTitle:"لا توجد نتائج.",emptyCopy:"جرّب اسماً آخر أو قسماً مختلفاً.",clearFilters:"مسح عوامل التصفية",loadMore:"عرض المزيد",
@@ -586,8 +586,8 @@ const PAGE_I18N={
     ar:{title:"زيت ومونة | المتجر الإلكتروني للمونة اللبنانية وزيت الزيتون",description:"تسوّق أونلاين من زيت ومونة: مونة لبنانية، زيت زيتون، زعتر، عسل، بهارات وهدايا. اختر الأحجام واطلب مع التوصيل إلى مختلف المناطق في لبنان.",skip:"الانتقال إلى المنتجات"}
   },
   about:{
-    en:{title:"Our Story & Provenance | Zayt w Mouneh",description:"Learn about Zayt w Mouneh since 2006 and the origins behind the pantry: Bekaa, Koura, Mount Lebanon and Chouf.",skip:"Skip to our story"},
-    ar:{title:"قصتنا ومصادر المونة | زيت ومونة",description:"تعرّف إلى قصة زيت ومونة منذ 2006 وإلى مصادر المونة من البقاع والكورة وجبل لبنان والشوف.",skip:"الانتقال إلى قصتنا"}
+    en:{title:"Our Story | Zayt w Mouneh",description:"Discover the story of Zayt w Mouneh and our shop in Sebline since 2006.",skip:"Skip to our story"},
+    ar:{title:"قصتنا | زيت ومونة",description:"تعرّف إلى قصة زيت ومونة ومتجرنا في سبلين منذ عام 2006.",skip:"الانتقال إلى قصتنا"}
   },
   contact:{
     en:{title:"Contact, Delivery & Visit | Zayt w Mouneh",description:"Contact Zayt w Mouneh in Sebline and learn about secure website ordering and delivery across Lebanon.",skip:"Skip to contact"},
@@ -624,8 +624,8 @@ const PAGE_FR_COPY={
     "skip": "Aller au catalogue"
   },
   "about": {
-    "title": "Notre histoire et nos origines | Zayt w Mouneh",
-    "description": "Découvrez l’histoire de Zayt w Mouneh depuis 2006 et les origines de nos produits : Bekaa, Koura, Mont-Liban et Chouf.",
+    "title": "Notre histoire | Zayt w Mouneh",
+    "description": "Découvrez l’histoire de Zayt w Mouneh et de notre boutique à Sebline depuis 2006.",
     "skip": "Aller à notre histoire"
   },
   "contact": {
@@ -802,7 +802,6 @@ function currentSize(v){
 }
 function categoryName(cat){return lang==="ar"?(CATEGORY_AR[cat]||cat):lang==="fr"?(CATEGORY_FR[cat]||cat):cat}
 const VERIFIED_PRODUCT_KEYS={
-  origin:{en:["originEn","origin","sourceEn","source"],ar:["originAr","sourceAr","originEn","origin","sourceEn","source"],fr:["originFr","sourceFr","originEn","origin","sourceEn","source"]},
   ingredients:{en:["ingredientsEn","ingredients"],ar:["ingredientsAr","ingredientsEn","ingredients"],fr:["ingredientsFr","ingredientsEn","ingredients"]},
   allergens:{en:["allergensEn","allergens"],ar:["allergensAr","allergensEn","allergens"],fr:["allergensFr","allergensEn","allergens"]},
   storage:{en:["storageEn","storage"],ar:["storageAr","storageEn","storage"],fr:["storageFr","storageEn","storage"]},
@@ -828,29 +827,14 @@ function verifiedProductValue(p,key){
 function verifiedProductFacts(p){
   const locale=lang==="ar"?"ar":lang==="fr"?"fr":"en";
   const labels={
-    en:{origin:"Origin",ingredients:"Ingredients",allergens:"Allergens",storage:"Storage",details:"Product-specific details",nutrition:"Nutrition"},
-    ar:{origin:"المنشأ",ingredients:"المكونات",allergens:"مسببات الحساسية",storage:"الحفظ",details:"تفاصيل خاصة بالمنتج",nutrition:"معلومات غذائية"},
-    fr:{origin:"Origine",ingredients:"Ingrédients",allergens:"Allergènes",storage:"Conservation",details:"Détails spécifiques au produit",nutrition:"Informations nutritionnelles"}
+    en:{ingredients:"Ingredients",allergens:"Allergens",storage:"Storage",details:"Product-specific details",nutrition:"Nutrition"},
+    ar:{ingredients:"المكونات",allergens:"مسببات الحساسية",storage:"الحفظ",details:"تفاصيل خاصة بالمنتج",nutrition:"معلومات غذائية"},
+    fr:{ingredients:"Ingrédients",allergens:"Allergènes",storage:"Conservation",details:"Détails spécifiques au produit",nutrition:"Informations nutritionnelles"}
   }[locale];
-  return ["origin","ingredients","allergens","storage","details","nutrition"].map(key=>{
+  return ["ingredients","allergens","storage","details","nutrition"].map(key=>{
     const value=verifiedProductValue(p,key);
     return value?{key,label:labels[key],value}:null;
   }).filter(Boolean);
-}
-function originKeyFor(p){
-  const source=normalize(verifiedProductValue(p,"origin"));
-  if(!source)return "";
-  if(source.includes("chouf")||source.includes("الشوف"))return "Chouf";
-  if(source.includes("koura")||source.includes("الكورة"))return "Koura";
-  if(source.includes("mount lebanon")||source.includes("mont liban")||source.includes("جبل لبنان"))return "Mount Lebanon";
-  if(source.includes("beqaa")||source.includes("bekaa")||source.includes("البقاع"))return "Bekaa";
-  return "";
-}
-function originFor(p){
-  const value=verifiedProductValue(p,"origin");
-  if(!value)return "";
-  const label=lang==="ar"?"المنشأ":lang==="fr"?"Origine":"Origin";
-  return label+" · "+(lang==="ar"?plainArabic(value):value);
 }
 function plainArabic(s){
   return String(s||"")
@@ -1818,7 +1802,7 @@ function renderModal(productId,variantId){
   ask.textContent=lang==="ar"?"اسأل عن هالمنتج عالواتساب ↗":lang==="fr"?"Une question sur ce produit ? WhatsApp ↗":"Ask about this product on WhatsApp ↗";
   const askIntro=lang==="ar"?"مرحبا، عندي سؤال عن هالمنتج:":lang==="fr"?"Bonjour, j’ai une question sur ce produit :":"Hello, I have a question about this product:";
   ask.href="https://wa.me/"+currentWhatsAppNumber()+"?text="+encodeURIComponent(askIntro+"\n"+currentName(p)+" · "+currentSize(v)+"\n"+location.origin+"/product/"+encodeURIComponent(p.id));
-  const t=UI[lang],summary=productDescriptionFor(p),facts=verifiedProductFacts(p).filter(item=>item.key!=="details"&&item.key!=="origin"),availability=productAvailability(p);
+  const t=UI[lang],summary=productDescriptionFor(p),facts=verifiedProductFacts(p).filter(item=>item.key!=="details"),availability=productAvailability(p);
   $("#productModalMark").innerHTML=productVisualMarkup(p,"product-modal-image",v.id);
   $("#productModalCategory").textContent=categoryName(p.category);
   $("#productModalTitle").textContent=currentName(p);
@@ -1826,7 +1810,6 @@ function renderModal(productId,variantId){
   const fav=$("#modalFavorite");
   if(fav){const saved=favorites.has(p.id);fav.classList.toggle("is-active",saved);fav.setAttribute("aria-pressed",String(saved));fav.innerHTML=`${uiIcon("heart",saved)} <span id="modalFavoriteLabel">${escapeHtml(saved?EXTRA_UI[lang].favorited:EXTRA_UI[lang].favorite)}</span>`;}
   if($("#relatedLabel"))$("#relatedLabel").textContent=EXTRA_UI[lang].related;
-  const origin=$("#productOrigin");if(origin){const value=originFor(p);origin.textContent=value;origin.hidden=!value;}
   $("#relatedProducts").innerHTML=PRODUCTS_DATA.filter(x=>x.category===p.category&&x.id!==p.id).slice(0,4).map(x=>`<button type="button" data-related="${escapeHtml(x.id)}"><span>${escapeHtml(currentName(x))}</span><strong>${money(productPriceSummary(x).min)}</strong></button>`).join("");
   $$("[data-related]").forEach(btn=>btn.addEventListener("click",()=>openProduct(btn.dataset.related,btn)));
   $("#productModalDescription").textContent=summary;
@@ -1960,7 +1943,6 @@ function renderFeaturedProducts(){
       <div class="featured-product-copy">
         <p>${escapeHtml(categoryName(p.category))}</p>
         <h3>${escapeHtml(currentName(p))}</h3>
-        ${originFor(p)?`<span class="featured-origin">${escapeHtml(originFor(p))}</span>`:""}
         <div class="featured-product-foot"><span><strong>${money(ps.min)}</strong><small>${p.variants.length>1?(lang==="ar"?"من ":"from ")+money(ps.min):escapeHtml(currentSize(v))}</small></span><button type="button" data-featured-add="${escapeHtml(p.id)}" ${canOrder?"":"disabled"}>${escapeHtml(canOrder?UI[lang].add:availabilityLabel(p))} <b>${canOrder?"+":""}</b></button></div>
       </div>
     </article>`;

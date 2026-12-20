@@ -392,9 +392,45 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         }
         storefront.related(body,p);footer.addView(add,new LinearLayout.LayoutParams(-1,-2));gap(footer,6);footer.addView(viewBag,new LinearLayout.LayoutParams(-1,-2));update.run();
     }
+    private JSONObject basketDelivery;
+    private LinearLayout basketMeter;
+    private void deliveryMeter(LinearLayout box,long eligible,long goal){
+        box.removeAllViews();
+        box.setVisibility(goal>0?View.VISIBLE:View.GONE);
+        if(goal<=0)return;
+        long remaining=Math.max(0,goal-eligible);
+        int percent=remaining==0?100:(int)Math.max(0,Math.min(99,Math.floor(100.0*eligible/goal)));
+        box.setBackground(shape(NativeDesign.SOFT,18,true));pad(box,14,12,14,12);
+        LinearLayout line=row();
+        line.addView(new NativeDesign.Icon(this,"truck",GREEN),new LinearLayout.LayoutParams(dp(26),dp(26)));
+        String message=remaining==0?t("Free delivery unlocked","التوصيل مجاني","Livraison offerte"):
+            t("Only ","تبقّى ","Encore ")+money(remaining)+t(" to free delivery"," للتوصيل المجاني"," pour la livraison offerte");
+        TextView title=label(message,15,GREEN,true);pad(title,9,0,8,0);
+        line.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView pill=label(percent+"%",15,GREEN,true);pill.setTextDirection(View.TEXT_DIRECTION_LTR);
+        pill.setBackground(shape(Color.WHITE,18,false));pad(pill,10,5,10,5);line.addView(pill);
+        box.addView(line);gap(box,8);
+        LinearLayout track=row();track.setWeightSum(100f);track.setBackground(shape(0xffd5e1cc,5,false));
+        track.setClipToOutline(true);
+        View fill=new View(this);fill.setBackground(NativeDesign.wash(this,0xff708b3c,GREEN,5));
+        track.addView(fill,new LinearLayout.LayoutParams(0,-1,percent));
+        box.addView(track,new LinearLayout.LayoutParams(-1,dp(8)));gap(box,6);
+        box.addView(label(t("Free delivery from ","توصيل مجاني ابتداءً من ","Livraison offerte dès ")+money(goal),13,MUTED,false));
+    }
+    private void refreshBasketMeter(){
+        if(basketMeter==null||basketDelivery==null)return;
+        long goal=basketDelivery.optBoolean("enabled",true)&&basketDelivery.optBoolean("freeEnabled",true)?
+            configCents(basketDelivery,"freeAbove","freeAbove",basketDelivery,"freeAbove",0):0;
+        deliveryMeter(basketMeter,subtotal(),goal);
+    }
     private void basketScreen(){
         String title=t("Basket","سلتك","Votre panier");if(basket.isEmpty()){screen(title);gap(body,32);LinearLayout c=card(body);c.setGravity(Gravity.CENTER_HORIZONTAL);pad(c,20,25,20,24);FrameLayout holder=new FrameLayout(this);holder.setBackground(shape(NativeDesign.SOFT,35,false));holder.addView(new NativeDesign.Icon(this,"bag",GREEN),new FrameLayout.LayoutParams(dp(35),dp(35),Gravity.CENTER));c.addView(holder,new LinearLayout.LayoutParams(dp(72),dp(72)));gap(c,15);TextView h=label(t("Basket is empty","سلتك فارغة","Votre panier est vide"),21,INK,true);h.setGravity(Gravity.CENTER);c.addView(h);gap(c,5);TextView n=label(t("Discover the pantry and add the products you love.","اكتشف المونة وأضف المنتجات التي تحبّها.","Découvrez la boutique et ajoutez vos produits favoris."),14,MUTED,false);n.setGravity(Gravity.CENTER);c.addView(n);gap(c,17);c.addView(goldButton(t("Start shopping","ابدأ التسوّق","Commencer les achats"),()->openRoute("/shop")),new LinearLayout.LayoutParams(-1,-2));return;}
-        loading(title);work(()->currentCatalogue(true),this::renderBasket,e->renderBasket(new LinkedHashMap<>(catalogue),false));
+        basketDelivery=null;basketMeter=null;
+        loading(title);work(()->currentCatalogue(true),rows->{
+            renderBasket(rows);
+            work(()->object(client().rpc("zwm_checkout","config",j(),false),"delivery"),
+                rates->{basketDelivery=rates;refreshBasketMeter();},ignored->{});
+        },e->renderBasket(new LinkedHashMap<>(catalogue),false));
     }
     private void sizeEditor(LinearLayout parent,Line line,JSONObject p,Map<String,JSONObject> data){
         if(!safeProduct(p))return;
@@ -435,7 +471,16 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             TextView n=label(""+l.qty,17,INK,true);n.setGravity(Gravity.CENTER);step.addView(n,new LinearLayout.LayoutParams(dp(38),dp(44)));FrameLayout plus=icon("plus",t("Increase quantity","زيادة الكمية","Augmenter la quantité"),()->{if(l.qty<99&&(!verified||v!=null)){l.qty++;saveBasket();renderBasket(data,verified);}},NativeDesign.SURFACE,GREEN);step.addView(plus,new LinearLayout.LayoutParams(dp(44),dp(44)));plus.setEnabled(l.qty<99&&(!verified||v!=null));plus.setAlpha(plus.isEnabled()?1f:.45f);bottom.addView(step);c.addView(bottom);
         }
         saveBasket();if(changed){LinearLayout warning=card(body);note(warning,t("Prices have been refreshed. Review your basket.","تم تحديث الأسعار. راجع سلتك.","Les prix ont été actualisés. Vérifiez votre panier."));}
-        infoRow(footer,verified?t("Subtotal","المجموع الفرعي","Sous-total"):t("Last saved subtotal","آخر مجموع محفوظ","Dernier sous-total enregistré"),money(total),true);note(footer,verified?deliveryNotice():t("Prices need verification.","الأسعار بحاجة إلى التحقق.","Les prix doivent être vérifiés."));
+        basketMeter=null;
+        if(all){
+            basketMeter=col();basketMeter.setVisibility(View.GONE);
+            body.addView(basketMeter,new LinearLayout.LayoutParams(-1,-2));refreshBasketMeter();
+        }
+        LinearLayout summary=row();summary.setBackground(shape(NativeDesign.DEEP,16,false));pad(summary,15,10,15,10);
+        summary.addView(label(verified?t("Subtotal","المجموع الفرعي","Sous-total"):t("Saved subtotal","المجموع المحفوظ","Sous-total enregistré"),15,PAPER,true),new LinearLayout.LayoutParams(0,-2,1));
+        summary.addView(label(money(total),22,NativeDesign.GOLD,true));footer.addView(summary);
+        gap(footer,8);
+        if(!verified)note(footer,t("Prices need verification.","الأسعار بحاجة إلى التحقق.","Les prix doivent être vérifiés."));
         TextView checkout=goldButton(t("Continue to checkout","متابعة الطلب","Passer la commande"),()->openRoute("/checkout"));checkout.setEnabled(all);checkout.setAlpha(all?1f:.45f);footer.addView(checkout,new LinearLayout.LayoutParams(-1,-2));
         ScrollView now=pageScroll;now.post(()->now.scrollTo(0,position));
     }
@@ -652,7 +697,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         notes.setGravity(Gravity.TOP|Gravity.START);
         LinearLayout legal=card(body);CheckBox consent=new CheckBox(this);NativeDesign.style(consent,false,language.equals("ar"));consent.setText(t("I accept the Terms of Service and acknowledge the Privacy Policy.","أوافق على شروط الخدمة وأقرّ بسياسة الخصوصية.","J’accepte les conditions et reconnais la politique de confidentialité."));consent.setTextColor(INK);consent.setButtonTintList(ColorStateList.valueOf(GREEN));legal.addView(consent);addButton(legal,t("Read terms","اقرأ الشروط","Lire les conditions"),()->legalDialog("terms"),false);addButton(legal,t("Privacy policy","سياسة الخصوصية","Confidentialité"),()->legalDialog("privacy"),false);
         String[] quote={""};LinearLayout totals=col();footer.addView(totals);gap(footer,6);TextView review=goldButton("",()->{});footer.addView(review);
-        TextView threshold=label("",14,GREEN,true);local.addView(threshold);
+        LinearLayout threshold=col();local.addView(threshold);gap(local,8);
         TextView deliveryHint=label(deliveryNotice(),14,GREEN,false);
         deliveryHint.setBackground(shape(NativeDesign.SOFT,14,false));pad(deliveryHint,12,10,12,10);
         local.addView(deliveryHint);
@@ -662,10 +707,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             long disc=(!foreign&&voucherPicker.getSelectedItemPosition()>0)?Math.min(subtotal,Math.round(voucherItems.get(voucherPicker.getSelectedItemPosition()-1).optDouble("value",0)*100)):0;long eligible="after_discount".equals(z.optString("eligibility_basis",settings.optString("eligibilityBasis")))?subtotal-disc:subtotal;
 
             boolean hasThreshold=zoneReady&&free>0&&z.optBoolean("free_enabled",settings.optBoolean("freeEnabled",true))&&(z.has("free_delivery_threshold")||z.has("freeAbove")||settings.has("freeAbove"));
-            threshold.setVisibility(hasThreshold?View.VISIBLE:View.GONE);
-            if(hasThreshold)threshold.setText(eligible>=free?t("Free delivery unlocked","التوصيل مجاني","Livraison offerte"):t("Add ","أضف ","Ajoutez ")+money(free-eligible)+t(" for free delivery"," للتوصيل المجاني"," pour la livraison offerte"));
+            deliveryMeter(threshold,eligible,!foreign&&hasThreshold?free:0);
             boolean waived=hasThreshold && eligible>=free;
-            deliveryHint.setVisibility(foreign||waived?View.GONE:View.VISIBLE);
+            deliveryHint.setVisibility(foreign||hasThreshold?View.GONE:View.VISIBLE);
             long net=subtotal-disc;
             // Use the same zone / global fee precedence as zwm_delivery_quote.
             long fee=waived?0:configCents(z,"fee","fee",settings,"fee",-1);

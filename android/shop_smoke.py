@@ -85,6 +85,7 @@ try:
     left_button('+  Add to basket')
     find('View basket  (1)   ·   $12.00')
     time.sleep(4)
+    find('24%',False)
     snap('basket')
     find('Continue to checkout')
     time.sleep(5)

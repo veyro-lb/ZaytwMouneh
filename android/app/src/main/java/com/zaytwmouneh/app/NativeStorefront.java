@@ -535,7 +535,7 @@ final class NativeStorefront extends LinearLayout {
         addView(header,new LayoutParams(-1,dp(62)));addView(NativeDesign.divider(getContext()));
         main=col();main.setBackgroundColor(CREAM);addView(main,new LayoutParams(-1,0,1));
         if(isHome())home();else if(isMemberTab())member();else if(tab.equals("list"))pantryBody();else catalogue();
-        if(!isMemberTab()&&getResources().getConfiguration().screenHeightDp>=520){
+        if(isHome()&&getResources().getConfiguration().screenHeightDp>=520){
             basketLink=button("",()->open("/basket"),GREEN,PAPER);
             basketLink.setBackground(NativeDesign.ripple(getContext(),NativeDesign.DEEP,19,0));basketLink.setElevation(dp(4));
             basketLink.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);

@@ -1785,3 +1785,9 @@ html[lang="ar"] #mounehRewardsDrawer .mr-intro-heading h2{font-family:"Noto Kufi
 #mounehRewardsDrawer .mr-first-order-offer .mr-first-order-top strong small{display:block!important;font:700 9px/1.4 "DM Sans","Noto Kufi Arabic",sans-serif!important;max-width:90px;white-space:normal;text-align:center;color:#fff!important}
 #mounehRewardsDrawer .mr-first-order-offer .mr-first-order-top b{min-width:0;overflow-wrap:anywhere;font-size:14px!important}
 #mounehRewardsDrawer .mr-first-order-offer summary{min-height:36px!important}
+
+.iq-bonus[hidden]{display:none!important}
+.mr-welcome-credit{position:fixed;inset-inline:12px;bottom:calc(90px + env(safe-area-inset-bottom));margin:auto;max-width:380px;padding:15px 18px;z-index:2147483646;background:#70263b;color:#fff5d7;border-radius:18px;box-shadow:0 8px 25px #30131a30;text-align:center;pointer-events:none;font-weight:700}
+#mounehRewardsDrawer .mr-wallet-hero,.account-card.mr-premium-wallet{background:linear-gradient(135deg,#812d46,#451423)!important;border:0!important;border-radius:20px!important}
+#mounehRewardsDrawer .mr-wallet-hero .mr-wallet-title :is(h3,p),.mr-premium-wallet .account-section-title :is(h2,p){color:#fff7e5!important}
+#mounehRewardsDrawer .mr-wallet-hero .mr-wallet-title h3,.mr-premium-wallet .account-section-title strong{color:#ffdb85!important}

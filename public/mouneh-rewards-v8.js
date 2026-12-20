@@ -443,6 +443,14 @@
     const code=normalizeReferral(referral);
     const out=await rpc("join_secure",{name,phone,referral:code});
     clearPendingReferral();
+    if(Number(out?.welcome_points)===20){
+      const welcome=document.createElement("div");
+      welcome.className="mr-welcome-credit";
+      welcome.setAttribute("role","status");
+      welcome.textContent=tr("Welcome! 20 points added to your wallet.","أهلاً بك! أضفنا ٢٠ نقطة إلى محفظتك.","Bienvenue ! 20 points ajoutés à votre portefeuille.");
+      document.body.appendChild(welcome);
+      setTimeout(()=>welcome.remove(),6000);
+    }
     return out;
   }
   async function loadReferralStatus(){
@@ -713,7 +721,9 @@
     const available=rows.filter(w=>w.status==="available");
     const value=available.reduce((sum,w)=>sum+Number(w.value||0),0);
     const points=Number(state.dashboard?.member?.balance)||0;
-    return '<section class="mr-wallet-hero"><div class="mr-wallet-title"><span>◫</span><div><p>'+tr("Mouneh Points Wallet","محفظة نقاط المونة")+'</p><h3>'+tr("Your points & vouchers in one place","نقاطك وقسائمك في مكان واحد")+'</h3></div></div><div class="mr-wallet-kpis"><div><small>'+tr("Points balance","رصيد النقاط")+'</small><strong>'+points.toLocaleString()+' 🌿</strong></div><div><small>'+tr("Available vouchers","القسائم المتاحة")+'</small><strong>'+available.length+' · '+money(value)+'</strong></div></div></section>';
+    const levels=activeRewards();
+    const best=Math.max(0,...levels.filter(r=>Number(r.points)<=points).map(r=>Number(r.value)||0));
+    return '<section class="mr-wallet-hero"><div class="mr-wallet-title"><span>◫</span><div><p>'+tr("Mouneh Wallet","محفظة المونة","Portefeuille Mouneh")+'</p><h3>'+(levels.length?tr("Best voucher ","أعلى قسيمة ","Meilleur bon ")+money(best):tr("Your vouchers","قسائمك","Vos bons"))+'</h3></div></div><div class="mr-wallet-kpis"><div><small>'+tr("Points balance","رصيد النقاط")+'</small><strong>'+points.toLocaleString()+' 🌿</strong></div><div><small>'+tr("Available vouchers","القسائم المتاحة")+'</small><strong>'+available.length+' · '+money(value)+'</strong></div></div></section>';
   }
 
   function ledgerView(){

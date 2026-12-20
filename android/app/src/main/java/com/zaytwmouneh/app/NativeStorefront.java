@@ -525,7 +525,7 @@ final class NativeStorefront extends LinearLayout {
             WindowManager.LayoutParams lp=window.getAttributes();lp.x=dp(8);lp.verticalMargin=.012f;window.setAttributes(lp);
             window.setDimAmount(.46f);
         }
-        NativeDesign.appear(drawer);
+        drawer.setAlpha(1f);
     }
     private LayoutParams tileParams(LinearLayout parent,int height){
         LayoutParams lp=new LayoutParams(0,height,1);if(parent.getChildCount()>0)lp.setMarginStart(dp(8));return lp;

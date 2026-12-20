@@ -59,15 +59,30 @@ class Blocks(HTMLParser):
         # Preserve link text in legal paragraphs, but omit links that are website navigation only.
         if tag=="a" and not any(t in ("p","li","dd","h1","h2","h3","h4") and not sk for t,sk,_ in self.stack): skip=True
         old=self.kind
+        skip=skip or bool({"eyebrow","legal-number","is-head"} & set(classes))
+        inline=any(t in ("p","li","h1","h2","h3","h4","dt","dd") for t,_,_ in self.stack)
         if not skip:
             if tag in self.breaks:self.flush();self.kind=self.breaks[tag]
+            elif "legal-callout" in classes:
+                self.flush();self.kind="summary"
+            elif "data-label" in a:
+                self.flush()
+                self.kind="rowTitle" if tag=="strong" else "cell"
+                self.parts.append(a["data-label"]+" · ")
+            elif tag in ("strong","small") and not inline:
+                in_date=any(t=="aside" for t,_,_ in self.stack)
+                if in_date and tag=="strong":
+                    self.kind="meta";self.parts.append(" ")
+                else:
+                    self.flush()
+                    self.kind="meta" if in_date else ("summary" if old=="summary" else "subheading")
             elif tag=="br":self.parts.append(" ")
         if tag not in self.void:self.stack.append((tag,skip,old))
     def handle_endtag(self,tag):
         for i in range(len(self.stack)-1,-1,-1):
             if self.stack[i][0]==tag:
                 _,skip,old=self.stack[i]
-                if not skip and tag in self.breaks:self.flush();self.kind=old
+                if not skip and (tag in self.breaks or old!=self.kind or (tag=="strong" and old=="summary")):self.flush();self.kind=old
                 del self.stack[i:];break
     def handle_data(self,d):
         if not self.stack or not self.stack[-1][1]:self.parts.append(d)

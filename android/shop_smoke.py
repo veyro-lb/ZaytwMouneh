@@ -105,6 +105,13 @@ try:
     time.sleep(1)
     shell('input','keyevent',111)
     find('Sibline',False)
+    find('Total',False)
+    shell('uiautomator','dump','/sdcard/ui.xml')
+    labels=[node.get('text','') for node in ET.fromstring(shell('cat','/sdcard/ui.xml')).iter('node')]
+    import decimal
+    values=[decimal.Decimal(v[1:]) for v in labels if re.fullmatch(r'\$\d+\.\d{2}',v)]
+    assert len(values)>=3 and sum(values[-3:-1])==values[-1], values
+    print('Delivery totals',values[-3:])
     snap('delivery')
     # Inspect only payment controls. Never tap review or place an order.
     for attempt in range(9):

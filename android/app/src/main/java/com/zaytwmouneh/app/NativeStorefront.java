@@ -480,10 +480,10 @@ final class NativeStorefront extends LinearLayout {
         body.addView(story,new LayoutParams(-1,dp(wide?235:178)));space(body,14);
         LinearLayout delivery=row();pad(delivery,14,12,14,12);
         delivery.addView(new NativeDesign.Icon(getContext(),"truck",GREEN),new LayoutParams(dp(25),dp(25)));
-        String deliveryText=t("Delivery · $4–$6","التوصيل · ٤–٦ دولار","Livraison · 4 à 6 $");
+        String deliveryText=t("Delivery","التوصيل","Livraison");
         LinearLayout deliveryCopy=col();pad(deliveryCopy,10,0,10,0);
         deliveryCopy.addView(text(deliveryText,15,GREEN,true));
-        deliveryCopy.addView(text(t("Estimate by location. We’ll confirm the fee before dispatch.","تقدير حسب المنطقة. نؤكد الكلفة قبل الإرسال.","Estimation selon l’adresse. Frais confirmés avant l’expédition."),14,MUTED,false));
+        deliveryCopy.addView(text(t("Fees depend on your address. We confirm before dispatch.","تقدير حسب المنطقة. نؤكد الكلفة قبل الإرسال.","Estimation selon l’adresse. Frais confirmés avant l’expédition."),14,MUTED,false));
         delivery.addView(deliveryCopy,new LayoutParams(0,-2,1));
         delivery.addView(new NativeDesign.Icon(getContext(),"chevron",GREEN),new LayoutParams(dp(20),dp(20)));
         delivery.setOnClickListener(v->open("/returns"));delivery.setBackground(NativeDesign.ripple(getContext(),PAPER,16,LINE));body.addView(delivery);

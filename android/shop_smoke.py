@@ -84,16 +84,23 @@ try:
     snap('basket')
     find('Continue to checkout')
     time.sleep(5)
-    find('City / village',False)
+    find('Contact details',False)
     snap('checkout')
-    shell('uiautomator','dump','/sdcard/ui.xml')
-    tree=ET.fromstring(shell('cat','/sdcard/ui.xml'))
-    field=next(n for n in tree.iter('node') if n.get('class')=='android.widget.EditText')
+    for attempt in range(5):
+        shell('uiautomator','dump','/sdcard/ui.xml')
+        nodes=list(ET.fromstring(shell('cat','/sdcard/ui.xml')).iter('node'))
+        label=next((i for i,n in enumerate(nodes) if n.get('text')=='City / village'),None)
+        field=next((n for n in nodes[label+1:] if n.get('class')=='android.widget.EditText'),None) if label is not None else None
+        if field is not None and int(re.findall(r'\d+',field.get('bounds'))[3])<1150:break
+        shell('input','swipe',380,1160,380,680,500)
+        time.sleep(.6)
+    assert field is not None, 'City input missing'
     x,y,u,v=map(int,re.findall(r'\d+',field.get('bounds')))
     shell('input','tap',(x+u)//2,(y+v)//2)
     shell('input','text','Sibline')
     time.sleep(1)
     shell('input','keyevent',111)
+    find('Sibline',False)
     snap('delivery')
     # Inspect only payment controls. Never tap review or place an order.
     for attempt in range(9):

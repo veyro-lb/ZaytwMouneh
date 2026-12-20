@@ -586,12 +586,11 @@
     }).join("")+"</div>";
   }
 
-  function firstOrderOffer(){
-    if(state.dashboard?.orders?.length||state.bonusStatus?.first_order?.claimed===true)return "";
-    if(state.session&&(!state.dashboard||!Array.isArray(state.dashboard.orders)))return "";
-    const title=tr("Bonus points on your first order","نقاط مكافأة على أول طلب","Points bonus sur votre première commande");
-    const body=tr("Join before ordering. Get 20 extra points after your first eligible website order is paid and delivered.","انضم قبل الطلب. احصل على 20 نقطة إضافية على أول طلب مؤهل من الموقع بعد تأكيد الدفع والتسليم.","Inscrivez-vous avant de commander. Recevez 20 points supplémentaires sur votre première commande éligible, payée et livrée.");
-    const terms=tr("Once per customer, phone and email. Cancelled or refunded orders do not qualify.","مرة واحدة لكل عميل ورقم هاتف وبريد إلكتروني. الطلبات الملغاة أو المستردة لا تتأهل.","Une fois par client, téléphone et e-mail. Les commandes annulées ou remboursées sont exclues.");
+  function signupOffer(){
+    if(state.session||state.dashboard?.member)return "";
+    const title=tr("Welcome bonus","مكافأة الترحيب","Bonus de bienvenue");
+    const body=tr("Create your account and verify your email to earn 20 Mouneh Points. No order needed.","أنشئ حسابك وأكّد بريدك الإلكتروني لتحصل على 20 نقطة مونة من دون أي طلب.","Créez votre compte et confirmez votre adresse e-mail pour gagner 20 points Mouneh, sans commande.");
+    const terms=tr("Once per customer, phone number and email address.","مرة واحدة لكل عميل ورقم هاتف وبريد إلكتروني.","Une seule fois par client, numéro de téléphone et adresse e-mail.");
     return '<section class="mr-first-order-offer"><div class="mr-first-order-top"><strong dir="ltr">+20<small>'+esc(tr("BONUS POINTS","نقطة مكافأة","POINTS BONUS"))+'</small></strong><b>'+esc(title)+'</b></div><p>'+esc(body)+'</p><details><summary>'+esc(tr("Offer details","تفاصيل العرض","Détails de l’offre"))+'</summary><p>'+esc(terms)+'</p></details></section>';
   }
   function publicView(){
@@ -599,7 +598,7 @@
     const preview=rows.length?'<div class="mr-intro-rewards">'+rows.slice(0,3).map(r=>'<div class="mr-intro-reward"><strong>'+money(r.value)+' '+tr("off","خصم","de remise")+'</strong><span>'+esc(r.points)+' '+tr("points","نقطة","points")+'</span><small>'+tr("Min. order ","حد أدنى ","Commande min. ")+money(r.minimum)+'</small></div>').join("")+'</div>':'<p class="mr-intro-note">'+tr("Reward amounts will appear when the catalogue is available.","تظهر قيم المكافآت عند توفر قائمة المكافآت.","Les montants s’afficheront lorsque les récompenses seront disponibles.")+'</p>';
     return '<section class="mr-intro" data-no-fr>'+
       '<div class="mr-intro-heading"><h2>'+tr("Shop, earn & save.","تسوّق، اجمع نقاط ووفّر.","Achetez, cumulez et économisez.")+'</h2><p>'+tr("Turn your Mouneh Points into discounts on future orders.","حوّل نقاط المونة إلى خصومات على طلباتك القادمة.","Transformez vos points Mouneh en réductions sur vos prochaines commandes.")+'</p></div>'+
-      firstOrderOffer()+
+      signupOffer()+
       '<div class="mr-intro-actions"><button class="mr-primary" type="button" data-mr-auth="signup">'+tr("Join free & start saving","انضم مجاناً وابدأ بالتوفير","Inscrivez-vous gratuitement")+'</button><button type="button" data-mr-auth="signin">'+tr("Sign in to save your points","سجّل الدخول لحفظ نقاطك","Connectez-vous pour conserver vos points")+'</button></div>'+
       '<div class="mr-intro-how"><h3>'+tr("How it works","كيف بتشتغل؟","Comment ça marche ?")+'</h3><div class="mr-intro-steps">'+
       '<div><b>1</b><strong>'+tr("Join","انضم","Inscrivez-vous")+'</strong><small>'+tr("Create your free account","أنشئ حسابك مجاناً","Créez votre compte gratuit")+'</small></div>'+
@@ -607,7 +606,7 @@
       '<div><b>3</b><strong>'+tr("Save","وفّر","Économisez")+'</strong><small>'+tr("Redeem for discounts","استبدل النقاط بخصومات","Échangez contre des réductions")+'</small></div></div>'+
       '<p class="mr-intro-note">'+tr("*Base rate on eligible paid and delivered orders.","*المعدل الأساسي على الطلبات المؤهلة المدفوعة والمسلّمة.","*Taux de base sur les commandes éligibles, payées et livrées.")+'</p></div>'+
       '<div class="mr-intro-discounts"><h3>'+tr("Turn points into discounts","حوّل نقاطك إلى خصومات","Échangez vos points contre des réductions")+'</h3>'+preview+'</div>'+
-      '<details class="mr-intro-details"><summary>'+tr("See all reward levels & benefits","كل مستويات المكافآت والمزايا","Tous les niveaux et avantages")+'</summary>'+rewardCards(true)+'<div class="mr-benefits"><span>+10 '+tr("welcome points","نقاط ترحيبية","points de bienvenue")+'</span><span>+50 '+tr("when a referred friend qualifies","عند تأهل صديق مُحال","lorsqu’un ami parrainé est éligible")+'</span></div><a data-mr-legal-link="terms" href="/terms?rev=20261004-legal7#terms-rewards">'+tr("Rewards terms","شروط المكافآت","Conditions des récompenses")+'</a></details></section>';
+      '<details class="mr-intro-details"><summary>'+tr("See all reward levels & benefits","كل مستويات المكافآت والمزايا","Tous les niveaux et avantages")+'</summary>'+rewardCards(true)+'<div class="mr-benefits"><span>+20 '+tr("welcome points","نقاط ترحيبية","points de bienvenue")+'</span><span>+50 '+tr("when a referred friend qualifies","عند تأهل صديق مُحال","lorsqu’un ami parrainé est éligible")+'</span></div><a data-mr-legal-link="terms" href="/terms?rev=20261004-legal7#terms-rewards">'+tr("Rewards terms","شروط المكافآت","Conditions des récompenses")+'</a></details></section>';
   }
 
   function googleButton(){
@@ -621,7 +620,7 @@
     return '<div class="mr-auth">'+
       '<div class="mr-auth-tabs"><button type="button" data-mr-auth="signin" class="'+(!signup?"is-active":"")+'">'+tr("Sign in","دخول")+'</button><button type="button" data-mr-auth="signup" class="'+(signup?"is-active":"")+'">'+tr("Create account","إنشاء حساب")+"</button></div>"+
       '<h2>'+(signup?tr("Create your Zayt w Mouneh account","أنشئ حساب زيت ومونة"):tr("Welcome back","أهلاً بعودتك"))+'</h2>'+
-      '<p>'+(signup?tr("One account for Mouneh Points, your wallet, rewards and future orders.","حساب واحد لنقاط المونة والمحفظة والمكافآت والطلبات القادمة."):tr("Sign in to open your Mouneh Points Wallet and rewards.","سجّل الدخول لفتح محفظة نقاط المونة ومكافآتك."))+'</p>'+
+      '<p>'+(signup?tr("Create your account and verify your email to earn 20 Mouneh Points. No order needed.","أنشئ حسابك وأكّد بريدك الإلكتروني لتحصل على 20 نقطة مونة من دون أي طلب.","Créez votre compte et confirmez votre adresse e-mail pour gagner 20 points Mouneh, sans commande."):tr("Sign in to open your Mouneh Points Wallet and rewards.","سجّل الدخول لفتح محفظة نقاط المونة ومكافآتك."))+'</p>'+
       '<div class="mr-legal-consent mr-auth-consent">'+
         '<label class="mr-legal-toggle" for="mrLegalConsent"><input id="mrLegalConsent" type="checkbox" form="mrAuthForm" required aria-required="true"><span class="mr-legal-check" aria-hidden="true">✓</span><span>'+tr("I agree to the Terms of Service and confirm that I have read the Privacy Policy.","أوافق على شروط الخدمة وأقرّ بأنني قرأت سياسة الخصوصية.")+'</span></label>'+
         '<div class="mr-legal-links"><a data-mr-legal-link="terms" href="/terms-and-rewards.html?rev=20261004-legal7" target="_blank" rel="noopener noreferrer">'+tr("Terms of Service","شروط الخدمة")+' ↗</a><a data-mr-legal-link="privacy" href="/privacy-and-data.html?rev=20261004-legal7" target="_blank" rel="noopener noreferrer">'+tr("Privacy Policy","سياسة الخصوصية")+' ↗</a></div>'+
@@ -765,7 +764,7 @@
       if(navBtn)navBtn.setAttribute("aria-label",memberName&&Number.isFinite(points)?tr("Open Mouneh Points for ","فتح نقاط المونة لحساب ")+memberName+" · "+points+" "+tr("points","نقطة"):tr("Mouneh Points · sign in to see your balance","نقاط المونة · سجّل الدخول لرؤية رصيدك"));
     }
     if(state.loading){body.innerHTML='<div class="mr-loading"><span>🌿</span><p>'+tr("Loading your Mouneh Points…","جارٍ تحميل نقاط المونة…")+"</p></div>";notifyAccount();return;}
-    if(state.session&&state.dashboard?.member)body.innerHTML=firstOrderOffer()+dashboardView();
+    if(state.session&&state.dashboard?.member)body.innerHTML=dashboardView();
     else if(state.session&&state.dashboard)body.innerHTML=joinView();
     else if(state.authMode==="verify")body.innerHTML=verifyView();
     else if(state.authMode==="signin-form"||state.authMode==="signup-form")body.innerHTML=authView();

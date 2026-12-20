@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
 const legacy=fs.readFileSync('public/first-order-bonus-v1.js','utf8');
 const rewards=fs.readFileSync('public/mouneh-rewards-v8.js','utf8');
-const offer=rewards.slice(rewards.indexOf('  function firstOrderOffer(){'),rewards.indexOf('  function publicView(){'));
+const offer=rewards.slice(rewards.indexOf('  function signupOffer(){'),rewards.indexOf('  function publicView(){'));
 const guard=rewards.slice(rewards.indexOf('  function prepareOverlay(kind){'),rewards.indexOf('  window.ZWM_OVERLAYS='));
 for(const lang of ['en','ar','fr']){
  const dom=new JSDOM('<html lang="'+lang+'"><body><button id="mounehRewardsButton">Points</button></body></html>',{url:'https://zaytwmouneh.com/shop?welcome=points',runScripts:'outside-only'});
@@ -12,16 +12,16 @@ for(const lang of ['en','ar','fr']){
  assert.equal(timers,0,'No automatic promotion timers, including legacy preview URLs');
  assert.equal(w.document.querySelector('.fob-card'),null);
  const tr=(en,ar,fr)=>lang==='ar'?ar:lang==='fr'?fr:en;
- const render=state=>new Function('state','tr','esc',offer+'return firstOrderOffer();')(state,tr,x=>String(x));
+ const render=state=>new Function('state','tr','esc',offer+'return signupOffer();')(state,tr,x=>String(x));
  const html=render({session:false,dashboard:null});
  const el=w.document.createElement('div');el.innerHTML=html;
  assert.match(el.querySelector('.mr-first-order-top strong').textContent,/^\+20/);
  assert.equal(el.querySelector('.mr-first-order-top strong small').textContent,tr('BONUS POINTS','نقطة مكافأة','POINTS BONUS'));
  assert.ok(el.querySelector('details summary'));
- assert.match(el.textContent,lang==='en'?/paid and delivered/:lang==='ar'?/الدفع والتسليم/:/payée et livrée/);
+ assert.match(el.textContent,lang==='en'?/No order needed/:lang==='ar'?/من دون أي طلب/:/sans commande/);
  assert.equal(render({session:true,dashboard:{orders:[{}]}}),'');
  assert.equal(render({session:true,dashboard:null}),'','Do not claim eligibility before account state loads');
- assert.ok(render({session:true,dashboard:{orders:[]}}).includes('+20'));
+ assert.equal(render({session:true,dashboard:{member:{},orders:[]}}),'');
  let closed=0,navClosed=0;
  const prepare=new Function('document','window','$','setDrawer',guard+'return prepareOverlay;')(w.document,{ZWM_CLOSE_NAV:()=>navClosed++,ZWM_CLOSE_SHOP_OVERLAYS:()=>w.document.body.classList.remove('cart-open','modal-open')},()=>null,()=>closed++);
  w.document.body.className='welcome-open';assert.equal(prepare('rewards'),false);
@@ -30,7 +30,7 @@ for(const lang of ['en','ar','fr']){
  assert.equal(prepare('product'),true);assert.ok(closed>0);
  dom.window.close();
 }
-assert.ok(rewards.includes('firstOrderOffer()+dashboardView()'));
-assert.ok(rewards.includes('firstOrderOffer()+'));
+assert.ok(rewards.includes('body.innerHTML=dashboardView()'));
+assert.ok(rewards.includes('signupOffer()+'));
 assert.ok(rewards.includes('back.hidden=true;'));
-console.log('Quiet points dropdown: PASS (EN/AR/FR, no automatic promotional timers, conditional first-order offer, native overlay coordination).');
+console.log('Quiet points dropdown: PASS (EN/AR/FR, no automatic promotional timers, guest signup offer, native overlay coordination).');

@@ -5,6 +5,19 @@
   const root=document.getElementById("instant-shop");
   if(!root||root.dataset.instantBound)return;
   root.dataset.instantBound="1";
+  function syncWelcomeOffer(){
+    const offer=root.querySelector(".iq-bonus");
+    if(!offer)return;
+    const current=window.ZWM_REWARDS?.getState?.();
+    let signedIn=!!(current?.session||current?.member);
+    try{signedIn=signedIn||!!JSON.parse(localStorage.getItem("zwm:mouneh:session:v1")||"null")?.access_token}catch{}
+    offer.hidden=signedIn;
+    if(signedIn)offer.open=false;
+  }
+  document.addEventListener("zwm:account-updated",syncWelcomeOffer);
+  window.addEventListener("pageshow",syncWelcomeOffer);
+  window.addEventListener("storage",syncWelcomeOffer);
+  syncWelcomeOffer();
   const $=selector=>root.querySelector(selector);
   const preferred=["extra-virgin-olive-oil","labneh-mkaazleh-naanaa","makdous-el-beqaa-seda","carob-molasses-glass-jar","kabees-meete","flower-honey","semaq","zaytoun-akhdar-baladi"];
   const labels={
@@ -14,7 +27,7 @@
       all:"All products",budget:"Under $10",results:"Choose your favourites — prices shown for each size",size:"Choose size",add:"+ Add",added:"✓ Added",unavailable:"Unavailable",
       cart:"Your basket",empty:"Choose something you love to get started.",remaining:"away from free delivery",unlocked:"Free delivery unlocked ✓",
       shipping:"Delivery costs $4–$6. We’ll confirm the exact fee with you before dispatch.",review:"Review basket →",checkout:"Checkout now ↗",
-      load:"Show more products",bonusTitle:"A little thank-you for your first order",bonus:"Join Mouneh Points before ordering and earn 20 bonus points after your first paid and delivered order.",bonusLink:"How it works ↗",noItems:"No matching available products right now.",view:"Quick view",minus:"Decrease quantity",plus:"Increase quantity",error:"Could not add the item. Please try again."
+      load:"Show more products",bonusTitle:"Earn +20 Mouneh Points",bonus:"Create your account and verify your email to earn 20 Mouneh Points. No order needed.",bonusLink:"How it works ↗",noItems:"No matching available products right now.",view:"Quick view",minus:"Decrease quantity",plus:"Increase quantity",error:"Could not add the item. Please try again."
     },
     ar:{
       eyebrow:"مونتك على ذوقك",title:"كل شي بتحبّه… بطلب واحد.",description:"اختار منتجاتك والأحجام اللي بتناسبك، وضيفها عالسلّة دغري.",
@@ -22,7 +35,7 @@
       all:"كل المنتجات",budget:"أقل من ١٠$",results:"اختار اللي بتحبّه — السعر واضح لكل حجم",size:"اختار الحجم",add:"+ ضيف",added:"✓ انضاف",unavailable:"غير متوفر",
       cart:"سلّة المونة",empty:"ضيف شغلة بتحبّها وبلّش.",remaining:"للتوصيل المجاني",unlocked:"صار التوصيل مجاني ✓",
       shipping:"تتراوح رسوم التوصيل بين 4 و6 دولارات. سنؤكد معك الرسوم النهائية قبل إرسال الطلب.",review:"راجع السلّة ←",checkout:"كمّل الطلب ↖",
-      load:"عرض منتجات إضافية",bonusTitle:"هديّة صغيرة على أول طلب",bonus:"اشترك بنقاط المونة قبل الطلب وخد ٢٠ نقطة إضافية بعد دفع وتسليم أول طلب إلك.",bonusLink:"تفاصيل المكافأة ↖",noItems:"ما في منتجات متوفرة بهالقسم حالياً.",view:"نظرة سريعة",minus:"تقليل الكمية",plus:"زيادة الكمية",error:"تعذّرت إضافة المنتج. جرّب مرّة تانية."
+      load:"عرض منتجات إضافية",bonusTitle:"اربح 20 نقطة مونة",bonus:"أنشئ حسابك وأكّد بريدك الإلكتروني لتحصل على 20 نقطة مونة من دون أي طلب.",bonusLink:"تفاصيل المكافأة ↖",noItems:"ما في منتجات متوفرة بهالقسم حالياً.",view:"نظرة سريعة",minus:"تقليل الكمية",plus:"زيادة الكمية",error:"تعذّرت إضافة المنتج. جرّب مرّة تانية."
     },
     fr:{
       eyebrow:"Votre épicerie, à votre façon",title:"Le goût du Liban. Une commande simple.",description:"Choisissez vos produits, vos formats et ajoutez-les directement au panier.",
@@ -30,7 +43,7 @@
       all:"Tous les produits",budget:"Moins de 10 $",results:"Choisissez vos produits — prix selon le format",size:"Choisir le format",add:"+ Ajouter",added:"✓ Ajouté",unavailable:"Indisponible",
       cart:"Votre panier",empty:"Choisissez un produit pour commencer.",remaining:"avant la livraison gratuite",unlocked:"Livraison gratuite débloquée ✓",
       shipping:"La livraison coûte entre 4 et 6 $. Nous vous confirmerons les frais exacts avant l’expédition.",review:"Voir le panier →",checkout:"Commander ↗",
-      load:"Voir plus de produits",bonusTitle:"Un merci pour votre première commande",bonus:"Rejoignez Mouneh Points avant de commander et obtenez 20 points bonus après paiement et livraison de votre première commande.",bonusLink:"Conditions de l’offre ↗",noItems:"Aucun produit disponible pour le moment.",view:"Aperçu rapide",minus:"Diminuer la quantité",plus:"Augmenter la quantité",error:"Impossible d’ajouter le produit. Veuillez réessayer."
+      load:"Voir plus de produits",bonusTitle:"Gagnez 20 points Mouneh",bonus:"Créez votre compte et confirmez votre adresse e-mail pour gagner 20 points Mouneh, sans commande.",bonusLink:"Conditions de l’offre ↗",noItems:"Aucun produit disponible pour le moment.",view:"Aperçu rapide",minus:"Diminuer la quantité",plus:"Augmenter la quantité",error:"Impossible d’ajouter le produit. Veuillez réessayer."
     }
   };
   const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));

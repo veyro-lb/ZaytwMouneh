@@ -555,6 +555,7 @@
       #instant-shop .iq-quantity button{width:44px;min-height:44px}
       #instant-shop .iq-review,#instant-shop .iq-checkout{min-width:0;white-space:normal;text-align:center}
       #instant-shop .iq-basket-actions{gap:7px}
+      #instant-shop .iq-bonus[hidden]{display:none!important}
       #instant-shop .iq-bonus summary{line-height:1.4}
     }
     @media(max-width:330px){#instant-shop .iq-grid{grid-template-columns:minmax(0,1fr)}}
@@ -840,10 +841,10 @@
             <a class="iq-checkout" data-iq-checkout href="/checkout" hidden>Checkout now ↗</a>
           </div>
         </div>
-        <details class="iq-bonus">
-          <summary data-iq-bonus-title>A little thank-you for your first order</summary>
+        <details class="iq-bonus" hidden>
+          <summary data-iq-bonus-title>Earn +20 Mouneh Points</summary>
           <div>
-            <p><span data-iq-bonus-copy>Join Mouneh Points before ordering and earn 20 bonus points after your first paid and delivered order.</span>
+            <p><span data-iq-bonus-copy>Create your account and verify your email to earn 20 Mouneh Points. No order needed.</span>
             <a href="/terms#terms-rewards" data-iq-bonus-link>How it works ↗</a></p>
           </div>
         </details>

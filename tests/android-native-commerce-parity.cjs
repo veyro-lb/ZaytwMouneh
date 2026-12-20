@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const base=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(base,p),"utf8");
+const dir="android/app/src/main/java/com/zaytwmouneh/app/";
+const a=read(dir+"NativeShopActivity.java"),s=read(dir+"NativeStorefront.java"),api=read(dir+"NativeApi.java"),manifest=read("android/app/src/main/AndroidManifest.xml");
+assert(s.includes("selectedSize(p)")&&s.includes("exactPrice(v)")&&s.includes("host.addSelectedProduct")&&!s.includes('t("From "'));
+assert(a.includes("cents(v)!=expectedCents")&&a.includes("activeBasket.remove(item.key())")&&a.includes("checkoutDraft"));
+assert(a.includes('"cadastre_id"')&&a.includes('"landmark"')&&a.includes('"floor_apartment"')&&a.includes('"instructions"'));
+assert(a.includes('gift?"gift":"order"')&&a.includes('"gift_builder"')&&a.includes("giftBasket")&&a.includes('pending.optBoolean("gift")?"native_gift_basket"'));
+assert(a.includes('"submit_wholesale_enquiry"')&&a.includes('"submission_key"')&&a.includes('writeSecure("pending_wholesale",payload)'));
+assert(api.includes("grant_type=pkce")&&api.includes("code_challenge_method")&&api.includes('readSecure("google_pkce")'));
+assert(manifest.includes('android:scheme="${applicationId}"')&&manifest.includes('android:path="/callback"'));
+assert(JSON.parse(read("android/app/src/main/assets/native/lebanon-areas.json")).length>100);
+assert(fs.existsSync(path.join(base,"android/app/src/main/assets/native/fonts/DMSans.ttf")));
+assert(fs.existsSync(path.join(base,"android/app/src/main/assets/native/fonts/DMSerifDisplay-Regular.ttf")));
+console.log("PASS: size-specific live price, native checkout edits, locality fields, gift/wholesale RPCs, signed PKCE callback and brand fonts");

@@ -1,0 +1,58 @@
+name: Capture native Android screenshots
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android-screenshots.yml'
+      - '.github/scripts/capture-native-screens.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screenshots:
+    if: github.head_ref == 'android-native-commerce-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified 2.2.0 test build
+        uses: actions/download-artifact@v4
+        with:
+          name: android-native-commerce-2.2.0
+          run-id: '50627819141'
+          github-token: ${{ github.token }}
+          path: /tmp/zwm-apk
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 666 /dev/kvm
+      - name: Boot Android and capture native screens
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 33
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 2048M
+          emulator-boot-timeout: 180
+          emulator-options: '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none'
+          disable-animations: true
+          script: |
+            adb shell wm size 720x1600
+            adb shell wm density 320
+            adb shell settings put system font_scale 1.0
+            adb shell settings put system screen_off_timeout 1800000
+            adb install -r "$(find /tmp/zwm-apk -name app-debug.apk -print -quit)"
+            adb shell am start -n com.zaytwmouneh.app.debug/com.zaytwmouneh.app.NativeShopActivity
+            mkdir -p screenshots
+            timeout 420 python3 .github/scripts/capture-native-screens.py
+      - name: Save screenshot images and capture notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zwm-native-app-screenshots-2.2.0
+          path: screenshots/
+          retention-days: 7
+          if-no-files-found: warn

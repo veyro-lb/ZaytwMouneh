@@ -115,7 +115,7 @@ final class NativeApi {
     }
     synchronized void signOut()throws Exception{
         // Local scope preserves independent website sessions.
-        try{if(signed())request("/auth/v1/logout?scope=local","POST",null,token());}finally{writeSecure("session",null);session=null;}
+        try{if(signed())request("/auth/v1/logout?scope=local","POST",null,token());}finally{writeSecure("session",null);session=null;writeSecure("checkout_draft",null);session=null;}
     }
     synchronized JSONObject rpc(String name,String action,JSONObject payload,boolean auth)throws Exception{
         if(!name.matches("mouneh_api|zwm_checkout|mouneh_addresses"))throw new IOException("Invalid endpoint");
@@ -126,7 +126,7 @@ final class NativeApi {
         String owner=userId();if(owner.isEmpty()||!email.equalsIgnoreCase(email()))throw new IOException("Account mismatch");
         signIn(email,password);if(!owner.equals(userId()))throw new IOException("Account mismatch");
         request("/rest/v1/rpc/mouneh_delete_account","POST",obj("confirm_email",email),token());
-        writeSecure("session",null);writeSecure("last_receipt",null);session=null;
+        writeSecure("session",null);session=null;writeSecure("checkout_draft",null);writeSecure("last_receipt",null);session=null;
     }
     synchronized JSONObject shipping(String id,JSONObject payload)throws Exception{
         return request("/rest/v1/rpc/zwm_shipping_request","POST",obj("request_id",id,"p",payload),signed()?token():null);

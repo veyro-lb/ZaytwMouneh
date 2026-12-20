@@ -106,13 +106,11 @@ try:
     time.sleep(1)
     shell('input','keyevent',111)
     find('Sibline',False)
-    find('Total',False)
+    find('Total excluding delivery',False)
     shell('uiautomator','dump','/sdcard/ui.xml')
     labels=[node.get('text','') for node in ET.fromstring(shell('cat','/sdcard/ui.xml')).iter('node')]
-    import decimal
-    values=[decimal.Decimal(v[1:]) for v in labels if re.fullmatch(r'\$\d+\.\d{2}',v)]
-    assert len(values)>=3 and sum(values[-3:-1])==values[-1], values
-    print('Delivery totals',values[-3:])
+    assert '$4–$6' in labels and '$12.00' in labels and '$15.00' not in labels
+    print('Verified merchandise total and separate delivery range')
     snap('delivery')
     # Inspect only payment controls. Never tap review or place an order.
     for attempt in range(9):
@@ -133,6 +131,13 @@ try:
             tree=ET.fromstring(shell('cat','/sdcard/ui.xml'))
             assert [n.get('text') for n in tree.iter('node') if n.get('class')=='android.widget.RadioButton' and n.get('checked')=='true']==[target.get('text')]
             snap('payment-'+target.get('checked'))
+    start(780,1688)
+    find('View basket  (1)   ·   $12.00')
+    find('Continue to checkout')
+    time.sleep(6)
+    find('Total excluding delivery',False)
+    find('24%',False)
+    snap('restored')
     start(780,1688)
     find('Open menu')
     find('Recipes')
@@ -183,6 +188,8 @@ try:
     snap('account')
     find('Points')
     time.sleep(3)
+    find('Mouneh Wallet',False)
+    find('+20 points',False)
     snap('points')
     find('Search')
     time.sleep(1)

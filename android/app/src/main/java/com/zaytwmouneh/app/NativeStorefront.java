@@ -93,7 +93,10 @@ final class NativeStorefront extends LinearLayout {
     boolean isMemberTab(){return tab.equals("account")||tab.equals("points");}
     void showMember(boolean points){tab=points?"points":"account";memberStatus="loading";memberData=new JSONObject();render();host.loadMember();}
     void clearMember(){memberStatus="loading";memberData=new JSONObject();if(isMemberTab())render();}
-    void setMember(String state,JSONObject data){memberStatus=state;memberData=data==null?new JSONObject():data;if(isMemberTab())render();}
+    void setMember(String state,JSONObject data){memberStatus=state;memberData=data==null?new JSONObject():data;if(isMemberTab())render();else if(isHome()){
+            View old=main.getChildAt(0);int y=old==null?0:old.getScrollY();render();
+            View updated=main.getChildAt(0);if(updated!=null)updated.post(()->updated.scrollTo(0,y));
+        }}
     private void refreshMember(){memberStatus="loading";memberData=new JSONObject();render();host.loadMember();}
     void refreshCatalogue(){
         if(syncingCatalogue||System.currentTimeMillis()-lastCatalogueRefresh<120000L)return;
@@ -421,12 +424,12 @@ final class NativeStorefront extends LinearLayout {
 
         Product oil=product("extra-virgin-olive-oil");if(oil!=null){
             LinearLayout feature=row();feature.setOnClickListener(v->showCatalogue("Olive Oil"));pad(feature,12,12,12,12);feature.setBackground(NativeDesign.wash(getContext(),0xff344c22,0xff172f1c,20));ImageView photo=image("",ImageView.ScaleType.CENTER_CROP);showProductPhoto(photo,oil.id,oil.live,false);photo.setBackground(shape(PAPER,16,0));photo.setClipToOutline(true);feature.addView(photo,new LayoutParams(dp(115),dp(146)));
-            LinearLayout details=col();pad(details,13,0,0,0);details.setGravity(Gravity.CENTER_VERTICAL);details.addView(text(t("Extra virgin olive oil","زيت زيتون بكر ممتاز","Huile d’olive vierge extra"),21,PAPER,true));space(details,10);details.addView(button(t("Shop olive oil","تسوّق الزيت","Voir les huiles"),()->showCatalogue("Olive Oil"),GOLD,NativeDesign.DEEP),new LayoutParams(-2,-2));feature.addView(details,new LayoutParams(0,-2,1));body.addView(feature,new LayoutParams(-1,-2));space(body,23);
+            LinearLayout details=col();pad(details,13,0,0,0);details.setGravity(Gravity.CENTER_VERTICAL);details.addView(text(t("Extra virgin olive oil","زيت زيتون بكر ممتاز","Huile d’olive vierge extra"),21,PAPER,true));feature.setFocusable(true);feature.setContentDescription(t("Olive oil","زيت الزيتون","Huile d’olive"));feature.addView(details,new LayoutParams(0,-2,1));feature.addView(new NativeDesign.Icon(getContext(),"chevron",GOLD),new LayoutParams(dp(27),dp(27)));body.addView(feature,new LayoutParams(-1,-2));space(body,23);
         }
         ArrayList<Product> festive=selectProducts("festive-gift-box-10","festive-gift-box-12","festive-gift-box-25");if(!festive.isEmpty()){LinearLayout gifts=row();pad(gifts,15,10,12,10);
-            click(gifts,t("Gifts","هدايا","Cadeaux"),()->open("/gift"),0xff70263b,18);
-            gifts.addView(text(t("Gifts","هدايا","Cadeaux"),23,PAPER,true),new LayoutParams(0,-2,1));
-            gifts.addView(button(t("See gifts","الهدايا","Voir tout"),()->open("/gift"),GOLD,0xff542035));
+            click(gifts,t("Festive Collection","مجموعة الأعياد","Collection festive"),()->open("/gift"),0xff70263b,18);
+            gifts.addView(text(t("Festive Collection","مجموعة الأعياد","Collection festive"),23,PAPER,true),new LayoutParams(0,-2,1));
+            gifts.addView(new NativeDesign.Icon(getContext(),"chevron",GOLD),new LayoutParams(dp(27),dp(27)));
             body.addView(gifts);space(body,10);productRail(body,festive);space(body,24);}
         sectionTitle(body,t("Categories","الفئات","Catégories"),t("View all","عرض الكل","Tout voir"),()->showCatalogue(""));
         LinearLayout categoriesRow=row();categoriesRow.setGravity(Gravity.TOP);String[] cats={"Olive Oil","Honey","Mouneh","Spices"};String[] ids={"extra-virgin-olive-oil","oak-honey","zaatar-baladi-extra","bhar-dajaj"};
@@ -458,15 +461,20 @@ final class NativeStorefront extends LinearLayout {
         }
         body.addView(shortcuts);space(body,20);
         discovery(body);
-        sectionTitle(body,t("Picks","مختارات","Sélection"),t("Shop all","تسوّق الكل","Tout voir"),()->showCatalogue(""));
+        sectionTitle(body,t("Our Favourites","مفضّلاتنا","Nos favoris"),t("Shop all","تسوّق الكل","Tout voir"),()->showCatalogue(""));
         productRail(body,selectProducts("zaatar-baladi-extra","flower-honey","kishek-zayt-w-mouneh","debes-el-remen","zaytoun-akhdar-beqaa","burglur-asmar-kheshen","semaq"));space(body,22);
         LinearLayout points=row();pad(points,16,16,16,16);
-        String benefit=t("20 bonus points on your first eligible website order after payment and delivery.","٢٠ نقطة إضافية بعد دفع وتسليم أول طلب مؤهل عبر الموقع.","20 points bonus après paiement et livraison de votre première commande éligible sur le site.");
-        click(points,benefit,()->showMember(true),0xff843e2b,20);
+        boolean guest=memberStatus.equals("guest"),ready=memberStatus.equals("ready");
+        String benefit=guest?t("Create your account and verify your email for 20 welcome points.","أنشئ حسابك وأكّد بريدك لتحصل على ٢٠ نقطة ترحيبية.","Créez votre compte et confirmez votre e-mail pour obtenir 20 points."):
+            ready?memberData.optInt("balance")+t(" points"," نقطة"," points")+" · "+voucherValue(memberData):
+            t("Open your wallet","افتح محفظتك","Ouvrir le portefeuille");
+        click(points,benefit,()->showMember(true),0xff70263b,20);
+        if(guest){
         TextView ticket=text("+20",17,NativeDesign.DEEP,true);ticket.setGravity(Gravity.CENTER);
         ticket.setBackground(shape(GOLD,10,0));points.addView(ticket,new LayoutParams(dp(56),dp(44)));
+        }else points.addView(new NativeDesign.Icon(getContext(),"points",GOLD),new LayoutParams(dp(36),dp(36)));
         LinearLayout copy=col();pad(copy,12,0,8,0);
-        copy.addView(text(t("Rewards","المكافآت","Récompenses"),19,PAPER,true));
+        copy.addView(text(t("Mouneh Wallet","محفظة المونة","Portefeuille Mouneh"),19,PAPER,true));
         copy.addView(text(benefit,14,PAPER,false));points.addView(copy,new LayoutParams(0,-2,1));
         points.addView(new NativeDesign.Icon(getContext(),"chevron",PAPER),new LayoutParams(dp(20),dp(20)));
         body.addView(points);space(body,18);
@@ -595,20 +603,36 @@ final class NativeStorefront extends LinearLayout {
         line.addView(new NativeDesign.Icon(getContext(),"chevron",MUTED),new LayoutParams(dp(17),dp(17)));
         click(line,title,tap,PAPER,12);line.setMinimumHeight(dp(52));links.addView(line,new LayoutParams(-1,-2));
     }
+    String voucherValue(JSONObject data){
+        JSONArray levels=data.optJSONArray("rewards");
+        if(levels==null||levels.length()==0)return t("Rewards unavailable","المكافآت غير متاحة","Récompenses indisponibles");
+        double best=0;
+        for(int i=0;i<levels.length();i++){
+            JSONObject level=levels.optJSONObject(i);
+            if(level!=null&&level.optBoolean("active",true)&&level.optInt("points")>0&&level.optInt("points")<=data.optInt("balance"))
+                best=Math.max(best,level.optDouble("value",0));
+        }
+        return t("Best voucher ","أعلى قسيمة ","Meilleur bon ")+String.format(Locale.US,"$%.2f",best);
+    }
     private void member(){
         ScrollView sc=new ScrollView(getContext());sc.setVerticalScrollBarEnabled(false);LinearLayout body=col();pad(body,16,14,16,24);sc.addView(body,new ScrollView.LayoutParams(-1,-2));main.addView(sc,new LayoutParams(-1,-1));
         boolean points=tab.equals("points");body.addView(text(points?t("Mouneh Points","نقاط المونة","Mouneh Points"):t("My account","حسابي","Mon compte"),24,INK,true));space(body,12);
         boolean signed=memberStatus.equals("ready");
-        if(points||signed){
-            LinearLayout wallet=col();pad(wallet,16,17,16,17);wallet.setBackground(NativeDesign.wash(getContext(),GREEN,NativeDesign.DEEP,24));wallet.setElevation(dp(3));
-            if(!points||signed)wallet.addView(text(points?t("Your rewards balance","رصيد مكافآتك","Votre solde de récompenses"):t("Mouneh Points","نقاط المونة","Mouneh Points"),14,0xffdce5cd,true));space(wallet,9);
-            String balance=signed&&!memberData.isNull("balance")?memberData.optString("balance"):"—";
-            if(signed){wallet.addView(text(balance,44,GOLD,true));}
-            else{wallet.addView(text(t("Turn points into discounts","استبدل نقاطك بحسومات","Transformez vos points en réductions"),23,GOLD,true));}
-            space(wallet,7);
-            String subtitle=signed?t("Points available","نقاط متاحة","Points disponibles"):memberStatus.equals("loading")?t("Checking your account…","جارٍ التحقّق من حسابك…","Vérification de votre compte…"):t("Sign in to check your balance and redeem rewards.","سجّل الدخول لمعرفة رصيدك واستبدال نقاطك.","Connectez-vous pour consulter votre solde et utiliser vos points.");
-            wallet.addView(text(subtitle,13,0xffe1e5c9,false));
-            body.addView(wallet,new LayoutParams(-1,-2));space(body,13);
+        if(signed||memberStatus.equals("guest")){
+            LinearLayout wallet=col();pad(wallet,19,19,19,19);
+            wallet.setBackground(NativeDesign.wash(getContext(),0xff812d46,0xff451423,24));wallet.setElevation(dp(3));
+            LinearLayout top=row();
+            top.addView(text(t("Mouneh Wallet","محفظة المونة","Portefeuille Mouneh"),20,PAPER,true),new LayoutParams(0,-2,1));
+            ImageView seal=new ImageView(getContext());seal.setImageResource(R.drawable.app_icon);seal.setBackground(shape(PAPER,23,0));seal.setClipToOutline(true);
+            top.addView(seal,new LayoutParams(dp(44),dp(44)));wallet.addView(top);space(wallet,13);
+            wallet.addView(text((signed?memberData.optString("balance","—"):"+20")+t(" points"," نقطة"," points"),32,GOLD,true));
+            space(wallet,6);
+            wallet.addView(text(signed?voucherValue(memberData):t("Create your account and verify your email. One welcome bonus per customer, phone and email.","أنشئ حسابك وأكّد بريدك الإلكتروني. مكافأة واحدة لكل عميل ورقم هاتف وبريد إلكتروني.","Créez votre compte et confirmez votre e-mail. Une prime par client, numéro et adresse e-mail."),15,PAPER,false));
+            if(signed&&points){
+                space(wallet,14);
+                wallet.addView(button(t("Redeem","استبدال","Utiliser"),()->open("/account#points"),GOLD,NativeDesign.DEEP));
+            }
+            body.addView(wallet,new LayoutParams(-1,-2));space(body,14);
         }
         if(memberStatus.equals("loading")){
             LinearLayout status=row();pad(status,12,13,12,13);status.setBackground(shape(PAPER,14,0));ProgressBar p=new ProgressBar(getContext());p.setIndeterminateTintList(ColorStateList.valueOf(GREEN));status.addView(p,new LayoutParams(dp(24),dp(24)));TextView label=text(t("Loading secure account…","جارٍ تحميل الحساب الآمن…","Chargement du compte sécurisé…"),14,MUTED,false);pad(label,12,0,0,0);status.addView(label,new LayoutParams(0,-2,1));body.addView(status);
@@ -621,54 +645,39 @@ final class NativeStorefront extends LinearLayout {
                 accountRow(body,t("Referrals","الإحالات","Parrainages"),"",()->open("/account#referrals"));
                 accountRow(body,t("Manage account","إدارة الحساب","Gérer mon compte"),"",()->open("/account#overview"));
             }else{
-                accountRow(body,t("Available reward vouchers","قسائم المكافآت المتاحة","Bons de récompense disponibles"),memberData.isNull("wallet")?"—":memberData.optString("wallet","—"),()->open("/account#points"));
-                accountRow(body,t("Points history and redeem","سجل النقاط والاستبدال","Historique et utilisation"),"",()->open("/account#points"));
+                accountRow(body,t("Vouchers","القسائم","Bons"),memberData.isNull("wallet")?"—":memberData.optString("wallet","—"),()->open("/account#points"));
+                accountRow(body,t("History","السجل","Historique"),"",()->open("/account#points"));
             }
         }else if(memberStatus.equals("setup")){
             body.addView(text(t("Complete your account setup","أكمل إعداد حسابك","Finalisez votre compte"),18,INK,true));space(body,9);body.addView(button(t("Continue securely","المتابعة بأمان","Continuer en sécurité"),()->open("/account"),GREEN,0xffffffff));
         }else if(memberStatus.equals("guest")){
-            if(!points){
-                LinearLayout welcome=col();welcome.setBackground(NativeDesign.wash(getContext(),GREEN,NativeDesign.DEEP,22));
-                pad(welcome,20,22,20,22);
-                welcome.addView(text(t("Welcome to Zayt w Mouneh","أهلاً بك في زيت ومونة","Bienvenue chez Zayt w Mouneh"),24,PAPER,true));space(welcome,8);
-                welcome.addView(text(t("Track orders, manage addresses and collect Mouneh Points.","تابع طلباتك وأدر عناوينك واجمع نقاط المونة.","Suivez vos commandes, gérez vos adresses et cumulez des points."),14,0xfff3e7c9,false));
-                body.addView(welcome);space(body,16);
-            }
-            LinearLayout offer=col();pad(offer,16,14,16,14);
-            offer.setBackground(shape(0xfffff1cd,18,0xffedd49b));
-            offer.addView(text(t("20 bonus points","20 نقطة إضافية","20 points bonus"),19,GREEN,true));
-            space(offer,5);
-            offer.addView(text(t("Sign up before your first eligible website order. Points are added after payment and delivery.","سجّل قبل أول طلب مؤهل عبر الموقع. تُضاف النقاط بعد الدفع والتسليم.","Inscrivez-vous avant votre première commande éligible sur le site. Points crédités après paiement et livraison."),15,INK,false));
-            if(points){
-                space(offer,6);
-                offer.addView(text(t("Once per customer, phone and email. Cancelled or refunded orders are excluded.","مرة لكل عميل ورقم هاتف وبريد إلكتروني. لا تشمل الطلبات الملغاة أو المستردة.","Une fois par client, téléphone et e-mail. Commandes annulées ou remboursées exclues."),13,INK,false));
-            }
-            body.addView(offer);space(body,12);
-            body.addView(button(t("Sign in","تسجيل الدخول","Se connecter"),()->open("/account?auth=signin#signin"),GREEN,0xffffffff),new LayoutParams(-1,dp(48)));space(body,9);
-            body.addView(button(t("Create account","إنشاء حساب","Créer un compte"),()->open("/account?auth=signup#signup"),PAPER,GREEN),new LayoutParams(-1,dp(48)));
+            body.addView(button(t("Create account","إنشاء حساب","Créer un compte"),()->open("/account?auth=signup#signup"),GREEN,PAPER));space(body,9);
+            body.addView(button(t("Sign in","تسجيل الدخول","Se connecter"),()->open("/account?auth=signin#signin"),PAPER,GREEN));
         }else{
             body.addView(text(t("Account information is unavailable right now.","معلومات الحساب غير متاحة حالياً.","Les informations du compte sont temporairement indisponibles."),15,MUTED,false));space(body,9);
             body.addView(button(t("Try again","حاول مجدداً","Réessayer"),this::refreshMember,GREEN,0xffffffff),new LayoutParams(-1,dp(48)));space(body,8);body.addView(button(t("Continue to secure sign-in","المتابعة لتسجيل الدخول الآمن","Continuer vers la connexion sécurisée"),()->open("/account?auth=signin#signin"),PAPER,GREEN));
         }
         if(points){
             if(signed){
-                int total=memberData.optInt("balance",0),next=Integer.MAX_VALUE;
+                int total=memberData.optInt("balance",0),next=Integer.MAX_VALUE;String nextValue="";
                 JSONArray levels=memberData.optJSONArray("rewards");
                 if(levels!=null)for(int i=0;i<levels.length();i++){
                     JSONObject level=levels.optJSONObject(i);if(level==null)continue;
-                    int target=level.optInt("points",0);if(target>total&&target<next)next=target;
+                    int target=level.optInt("points",0);if(level.optBoolean("active",true)&&target>total&&target<next){next=target;nextValue="$"+level.optString("value");}
                 }
                 if(next<Integer.MAX_VALUE){
                     ProgressBar bar=new ProgressBar(getContext(),null,android.R.attr.progressBarStyleHorizontal);
                     bar.setMax(next);bar.setProgress(total);bar.setProgressTintList(ColorStateList.valueOf(GREEN));
                     body.addView(bar,new LayoutParams(-1,dp(12)));
-                    body.addView(text((next-total)+t(" points to your next reward"," نقطة للمكافأة التالية"," points avant la prochaine récompense"),14,GREEN,true));
+                    body.addView(text((next-total)+t(" points to unlock "," نقطة للحصول على "," points pour débloquer ")+nextValue,14,GREEN,true));
                 }
             }
             JSONArray rewards=memberData.optJSONArray("rewards");if(rewards!=null&&rewards.length()>0){space(body,20);body.addView(text(t("Reward options","خيارات المكافآت","Options de récompense"),18,INK,true));space(body,9);
                 for(int i=0;i<rewards.length();i++){JSONObject reward=rewards.optJSONObject(i);if(reward==null)continue;
-                    String label=reward.optString("points")+" "+t("points","نقطة","points"),value="$"+reward.optString("value");accountRow(body,label,value,()->open("/account#points"));}
+                    if(!reward.optBoolean("active",true))continue;String label=reward.optString("points")+" "+t("points","نقطة","points"),value="$"+reward.optString("value");accountRow(body,label,value,()->open("/account#points"));}
             }
+            space(body,14);body.addView(text(t("Earn","اكسب","Gagner"),19,INK,true));space(body,6);
+            body.addView(text(t("Sign in before ordering. Points are credited after payment and delivery. Choose a reward to check its minimum spend and redeem it for a voucher.","سجّل الدخول قبل الطلب. تُضاف النقاط بعد الدفع والتسليم. اختر مكافأة لمعرفة الحد الأدنى واستبدلها بقسيمة.","Connectez-vous avant de commander. Les points sont crédités après paiement et livraison. Choisissez une récompense pour voir le minimum requis et obtenir un bon."),15,INK,false));
             space(body,12);accountRow(body,t("How Mouneh Points work","كيف تعمل نقاط المونة","Fonctionnement des points"),"",()->open("/terms#terms-rewards"));
         }else if(!memberStatus.equals("loading")){
             space(body,17);accountRow(body,t("Privacy & account deletion","الخصوصية وحذف الحساب","Confidentialité et suppression"),"",()->open("/account-deletion"));
@@ -831,8 +840,8 @@ final class NativeStorefront extends LinearLayout {
     private int rank(String c){int i=Arrays.asList("Olive Oil","Honey","Mouneh","Spices","Olives","Pickles","Sweets + Candy").indexOf(c);return i<0?10:i;}
     private String productPrice(Product p){if(liveCatalogue&&p.price!=null){String value=String.format(Locale.US,"$%.2f",p.price[0]);return value;}if(liveCatalogue&&!p.availability.isEmpty()&&!p.availability.equals("in_stock"))return t("Check availability","تحقّق من التوفّر","Vérifier la disponibilité");return t("View product","عرض المنتج","Voir le produit");}
     private final Map<String,String> choices=new HashMap<>();
-    String choice(String id){return choices.getOrDefault(id,"");}
-    void choose(String id,String variant){choices.put(id,variant);if(adapter!=null)adapter.notifyDataSetChanged();}
+    String choice(String id){return choices.containsKey(id)?choices.get(id):prefs().getString("size:"+id,"");}
+    void choose(String id,String variant){prefs().edit().putString("size:"+id,variant).apply();choices.put(id,variant);if(adapter!=null)adapter.notifyDataSetChanged();}
     private void bindSize(LinearLayout card,Product p,TextView price){
         LinearLayout buy=(LinearLayout)card.getChildAt(5);
         steppers.remove(buy);buy.removeAllViews();
@@ -924,7 +933,7 @@ final class NativeStorefront extends LinearLayout {
         if(!liveCatalogue||product(p.id)!=p||!NativeShopActivity.safeProduct(p.live)){
             refreshCatalogue();openProduct(p);return;
         }
-        choices.put(p.id,variant);
+        prefs().edit().putString("size:"+p.id,variant).apply();choices.put(p.id,variant);
         host.adjust(p.id,variant,price,delta);
     }
     private boolean bestSeller(Product item){

@@ -1,0 +1,65 @@
+name: Capture native Android screenshots
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android-screenshots.yml'
+      - '.github/scripts/capture-native-screens.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screenshots:
+    if: github.head_ref == 'android-native-commerce-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified 2.2.0 test build
+        uses: actions/download-artifact@v4
+        with:
+          name: android-native-commerce-2.2.0
+          run-id: '50627819141'
+          github-token: ${{ github.token }}
+          path: /tmp/zwm-apk
+      - name: Set up Android tooling
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator system-images;android-34;google_apis;x86_64'
+      - name: Launch standard Android emulator
+        timeout-minutes: 8
+        run: |
+          set -euxo pipefail
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          echo no | avdmanager create avd --force --name zwm-review --package 'system-images;android-34;google_apis;x86_64' --device 'pixel_2'
+          nohup emulator -avd zwm-review -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > /tmp/zwm-emulator.log 2>&1 &
+          timeout 360 adb wait-for-device
+          for n in $(seq 1 90); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          adb shell input keyevent 82
+          adb shell wm size 720x1600
+          adb shell wm density 320
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell settings put system font_scale 1.0
+          adb shell settings put system screen_off_timeout 1800000
+          APK="$(find /tmp/zwm-apk -name app-debug.apk -print -quit)"
+          test -n "$APK"
+          adb install -r "$APK"
+          adb shell am start -n com.zaytwmouneh.app.debug/com.zaytwmouneh.app.NativeShopActivity
+      - name: Capture real native shopping screens without submitting orders
+        timeout-minutes: 8
+        run: |
+          mkdir -p screenshots
+          python3 .github/scripts/capture-native-screens.py
+      - name: Save screenshot images and capture notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zwm-native-app-screenshots-2.2.0
+          path: screenshots/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/zwm_launch_ivory" />
+    <item android:drawable="@drawable/zwm_launch_logo"
+        android:width="180dp" android:height="180dp" android:gravity="center" />
+</layer-list>

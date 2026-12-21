@@ -130,8 +130,8 @@ final class NativeDesign {
     static final class CartButton extends FrameLayout{
         final TextView badge;final String desc;
         CartButton(Context c,String description,Runnable tap){super(c);desc=description;setBackground(ripple(c,HEADER_SAGE,24,0));Icon icon=new Icon(c,"bag",HEADER_GREEN);FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(dp(c,24),dp(c,24),Gravity.CENTER);addView(icon,ip);
-            badge=new TextView(c);badge.setTextSize(10);badge.setTextColor(DEEP);style(badge,true,false);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(c,17));badge.setPadding(dp(c,3),0,dp(c,3),0);badge.setBackground(shape(c,HEADER_GOLD,10,0));
-            FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(c,17),Gravity.TOP|Gravity.END);bp.setMargins(dp(c,2),dp(c,2),dp(c,2),0);addView(badge,bp);action(this,description,tap,HEADER_SAGE,24,0);setCount(0);}
+            badge=new TextView(c);badge.setTextSize(10);if(c.getResources().getConfiguration().fontScale>1.25f)badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,11);badge.setMaxLines(1);badge.setTextColor(DEEP);style(badge,true,false);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(c,c.getResources().getConfiguration().fontScale>1.25f?20:17));badge.setPadding(dp(c,3),0,dp(c,3),0);badge.setBackground(shape(c,HEADER_GOLD,10,0));
+            FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(c,c.getResources().getConfiguration().fontScale>1.25f?20:17),Gravity.TOP|Gravity.END);bp.setMargins(dp(c,2),dp(c,2),dp(c,2),0);addView(badge,bp);action(this,description,tap,HEADER_SAGE,24,0);setCount(0);}
         void setCount(int n){badge.setText(n>99?"99+":String.valueOf(Math.max(0,n)));badge.setVisibility(n>0?VISIBLE:GONE);setContentDescription(desc+" · "+n);}
     }
     /** Vector icons drawn in Android Canvas for native scaling and accessibility. */

@@ -8,5 +8,5 @@
         </shape>
     </item>
     <item android:drawable="@drawable/zwm_launch_logo"
-        android:width="180dp" android:height="180dp" android:gravity="center" />
+        android:width="@dimen/zwm_launch_mark_size" android:height="@dimen/zwm_launch_mark_size" android:gravity="center" />
 </layer-list>

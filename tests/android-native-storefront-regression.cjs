@@ -54,3 +54,23 @@ assert(ui.includes('brandGroup.setTag("side-brand")')&&ui.includes("brandGroup.s
 assert(ui.includes("bindHomeWallet(homeWallet)")&&ui.includes("refreshHomeLayout()")&&ui.includes("render(false)")&&ui.includes("target.scrollTo(0,y)")&&ui.includes("int i=homeSlide"));
 assert(activity.includes("NativeDesign.edgeToEdge(getWindow())")&&activity.includes("new NativeDesign.EdgeFrame(this)")&&d.includes("getPaddingTop(),insetPaint")&&ui.includes("NativeDesign.roundLogo(getContext())"));
 console.log("PASS: original olive oil photograph, separated Home palette, refresh continuity and matched status bar");
+
+// The category illustrations must ship inside the APK, not exist only in a PDF preview.
+const artNames=["honey","mouneh","spices","molasses","olives","pickles","herbs","nuts-seeds","dates","carob","distillates-syrups","dried-foods","flour","grains","pulses","soap","sweets-candy","oils","vinegars","condiments"];
+for(const name of artNames){
+ const bytes=fs.readFileSync(path.join(root,"android/app/src/main/assets/native/category-art/"+name+".webp"));
+ assert(bytes.subarray(0,4).toString()==="RIFF"&&bytes.subarray(8,12).toString()==="WEBP",name);
+ assert(ui.includes('return "'+name+'"'),name);
+}
+assert(ui.includes('bitmap("category-art/"+art+".webp")'));
+assert(activity.includes("Selected size: ")&&!activity.includes("private String unitPrice("));
+assert(activity.includes("confirmCheckout(")&&activity.includes('reviewSection(reviewDetails,')&&activity.includes("rewardTableRow("));
+for(const lang of ["en","ar","fr"]){
+ const blocks=JSON.parse(read("android/app/src/main/assets/native/docs/terms-"+lang+".json"));
+ const rows=blocks.map((b,i)=>[b,i]).filter(([b])=>b.kind==="rowTitle");
+ assert(rows.length>=6,lang+" reward ladder");
+ for(const [b,i] of rows)assert(blocks[i+1]?.kind==="cell"&&blocks[i+2]?.kind==="cell",lang+" reward row");
+}
+assert(ui.includes("Nothing saved yet")&&ui.includes("No products found")&&ui.includes("This list is empty"));
+console.log("PASS: packaged category artwork, actual pack prices, contextual empty states, structured checkout and website reward ladder");
+

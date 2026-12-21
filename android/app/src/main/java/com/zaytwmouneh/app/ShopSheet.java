@@ -108,21 +108,31 @@ final class ShopSheet extends Dialog {
     TextView getButton(int type){return buttons.get(type);}
     @Override protected void onCreate(android.os.Bundle state){
         super.onCreate(state);
-        if(custom instanceof ScrollView)shell.addView(custom,new LinearLayout.LayoutParams(-1,-2,1));
+        android.content.res.Configuration config=ctx.getResources().getConfiguration();
+        boolean compact=config.screenHeightDp<520||config.fontScale>1.4f;
+        ScrollView outer=null;
+        if(custom instanceof ScrollView)shell.addView(custom,compact?lp(-1,-2):new LinearLayout.LayoutParams(-1,-2,1));
         else{
             if(custom!=null)body.addView(custom);
-            shell.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
+            if(compact){scroll.removeView(body);shell.addView(body,lp(-1,-2));}
+            else shell.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
         }
         if(!buttons.isEmpty()){
             LinearLayout actions=new LinearLayout(ctx);actions.setGravity(Gravity.CENTER_VERTICAL);actions.setPadding(0,d(8),0,0);
+            boolean stacked=config.fontScale>1.4f&&buttons.size()>1;
+            if(stacked)actions.setOrientation(LinearLayout.VERTICAL);
             for(int id:new int[]{BUTTON_NEGATIVE,BUTTON_NEUTRAL,BUTTON_POSITIVE}){
                 TextView button=buttons.get(id);if(button==null)continue;
-                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,id==BUTTON_POSITIVE?1.3f:1f);
-                if(actions.getChildCount()>0)cell.setMarginStart(d(6));actions.addView(button,cell);
+                LinearLayout.LayoutParams cell=stacked?lp(-1,-2):new LinearLayout.LayoutParams(0,-2,id==BUTTON_POSITIVE?1.3f:1f);
+                if(actions.getChildCount()>0){if(stacked)cell.topMargin=d(6);else cell.setMarginStart(d(6));}actions.addView(button,cell);
             }
             shell.addView(actions);
         }
-        setContentView(shell);setCanceledOnTouchOutside(true);
+        if(compact){
+            outer=new ScrollView(ctx);outer.setVerticalScrollBarEnabled(false);
+            outer.addView(shell,new ScrollView.LayoutParams(-1,-2));setContentView(outer);
+        }else setContentView(shell);
+        setCanceledOnTouchOutside(true);
         Window w=getWindow();if(w==null)return;
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));w.setDimAmount(.42f);
         int width=ctx.getResources().getDisplayMetrics().widthPixels;
@@ -131,7 +141,8 @@ final class ShopSheet extends Dialog {
         w.setGravity(wide?Gravity.CENTER:Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         WindowManager.LayoutParams params=w.getAttributes();params.y=wide?0:d(10);w.setAttributes(params);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        shell.post(()->{for(View row:rows)if(row.isSelected()){scroll.scrollTo(0,Math.max(0,row.getTop()-d(60)));break;}});
+        final ScrollView target=outer==null?scroll:outer;
+        shell.post(()->{for(View row:rows)if(row.isSelected()){target.scrollTo(0,Math.max(0,row.getTop()+(compact?body.getTop():0)-d(60)));break;}});
         appear(shell);
     }
 }

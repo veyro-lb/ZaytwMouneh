@@ -429,16 +429,21 @@ async function submitShipping(){
   finally{state.busy=false;renderSummary()}
 }
 
-function renderSummary(){
-  renderPayment();
-  var box=$("summaryItems"),sub=subtotal(),disc=roundMoney(rewardDiscount()),q=quote(),total=roundMoney(Math.max(0,sub-disc)+q.fee),qty=state.rows.reduce(function(n,r){return n+r.qty},0),issueBox=$("cartIssueBox"),giftBox=$("summaryGift");
+function renderBasket(){
+  var box=$("summaryItems"),qty=state.rows.reduce(function(n,r){return n+r.qty},0);
   $("summaryCount").textContent=t(qty+" item"+(qty===1?"":"s"),qty+" "+(qty===1?"قطعة":"قطع"),qty+" article"+(qty===1?"":"s"));
   box.innerHTML=state.rows.map(function(r){
     var name=state.lang==="ar"?(r.p.nameAr||r.p.nameEn):(r.p.nameEn||r.p.nameAr),size=state.lang==="ar"?(r.v.sizeAr||r.v.sizeEn):(r.v.sizeEn||r.v.sizeAr),photo=productPhoto(r.p,r.v.id),line=roundMoney(Number(r.v.price)*r.qty),unit=roundMoney(r.v.price);
-    var locked=state.busy||!state.ready||!!state.cartIssues.length,disabled=locked?" disabled":"";
+    var locked=state.busy||!state.ready||!!state.cartIssues.length,disabled=locked?" disabled":"",pending=!state.ready&&!state.catalogVerified;
     var control=function(action,label,content,blocked){return '<button type="button" data-checkout-edit="'+action+'" data-row-key="'+esc(r.key)+'" aria-label="'+esc(label+" · "+name+" · "+size)+'"'+(blocked?" disabled":"")+'>'+content+'</button>'};
-    return '<div class="summary-item '+(photo?"":"no-photo")+'">'+(photo?'<img class="summary-item-photo" src="'+esc(photo.url)+'" alt="" loading="lazy" decoding="async">':"")+'<div class="checkout-item-copy"><strong>'+esc(name)+'</strong><small>'+esc(size)+" · "+money(unit)+" "+t("each","للوحدة","l’unité")+(r.available?"":(" · "+t("Unavailable","غير متوفر","Indisponible")))+'</small></div><b>'+money(line)+'</b><div class="checkout-item-controls"><div class="checkout-item-stepper">'+control("minus",t("Decrease quantity","تقليل الكمية","Diminuer la quantité"),"−",locked||r.qty<=1)+'<span aria-label="'+esc(t("Quantity","الكمية","Quantité"))+'" dir="ltr">'+r.qty+'</span>'+control("plus",t("Increase quantity","زيادة الكمية","Augmenter la quantité"),"+",locked||r.qty>=99||!r.available)+'</div>'+control("remove",t("Remove product","حذف المنتج","Retirer le produit"),esc(t("Remove","حذف","Retirer")),!!disabled)+'</div></div>'
+    return '<div class="summary-item '+(photo?"":"no-photo")+'">'+(photo?'<img class="summary-item-photo" src="'+esc(photo.url)+'" alt="" loading="lazy" decoding="async">':"")+'<div class="checkout-item-copy"><strong>'+esc(name)+'</strong><small>'+esc(size)+(pending?"":(" · "+money(unit)+" "+t("each","للوحدة","l’unité")+(r.available?"":(" · "+t("Unavailable","غير متوفر","Indisponible")))))+'</small></div><b>'+(pending?'—':money(line))+'</b><div class="checkout-item-controls"><div class="checkout-item-stepper">'+control("minus",t("Decrease quantity","تقليل الكمية","Diminuer la quantité"),"−",locked||r.qty<=1)+'<span aria-label="'+esc(t("Quantity","الكمية","Quantité"))+'" dir="ltr">'+r.qty+'</span>'+control("plus",t("Increase quantity","زيادة الكمية","Augmenter la quantité"),"+",locked||r.qty>=99||!r.available)+'</div>'+control("remove",t("Remove product","حذف المنتج","Retirer le produit"),esc(t("Remove","حذف","Retirer")),!!disabled)+'</div></div>'
   }).join("");
+ }
+function renderSummary(){
+  if(!state.ready){renderBasket();return}
+  renderPayment();
+  var sub=subtotal(),disc=roundMoney(rewardDiscount()),q=quote(),total=roundMoney(Math.max(0,sub-disc)+q.fee),issueBox=$("cartIssueBox"),giftBox=$("summaryGift");
+  renderBasket();
   if(issueBox){
     issueBox.hidden=!state.cartIssues.length;
     issueBox.textContent=state.cartIssues.length?t(
@@ -589,7 +594,13 @@ async function init(){
   state.lang=(function(){var route=location.pathname.match(/^\/(ar|fr)(?:\/|$)/);if(route)return route[1];try{return window.ZWM_LOCALE?.get?.()||localStorage.getItem("zwm-locale-v3")||localStorage.getItem(LANG_KEY)||"en"}catch{return "en"}})();
   setLang(state.lang);
   state.cart=read(CART_KEY,{})||{};
-  await Promise.all([loadOverrides(),rpc("zwm_checkout",{action:"config",p:{}}).then(function(x){state.config=x}),rpc("mouneh_api",{action:"public",p:{}}).then(function(x){state.publicRewards=x;}).catch(function(){state.publicRewards={config:{base_rate:1}}}),authUser().then(function(x){state.authUser=x})]);
+  // Render known basket items immediately; totals and ordering remain locked until
+  // the existing verification and account-loading sequence completes.
+  state.products=productBase();
+  rebuildRows();
+  renderBasket();
+  $("checkoutStatus").textContent=t("Checking your basket and delivery details…","جارٍ التحقق من السلة وتفاصيل التوصيل…","Vérification de votre panier et de la livraison…");
+  await Promise.all([loadOverrides().then(function(){rebuildRows();renderBasket()}),rpc("zwm_checkout",{action:"config",p:{}}).then(function(x){state.config=x}),rpc("mouneh_api",{action:"public",p:{}}).then(function(x){state.publicRewards=x;}).catch(function(){state.publicRewards={config:{base_rate:1}}}),authUser().then(function(x){state.authUser=x})]);
   rebuildRows();
   if(!state.rows.length){
     $("nativeCheckoutForm").hidden=true;$("checkoutEmpty").hidden=false;
@@ -607,7 +618,7 @@ async function init(){
   }
   state.walletId=String(read(WALLET_KEY,"")||"");
   var remembered=readArea();if(remembered&&!$("checkoutArea").value)$("checkoutArea").value=remembered;
-  state.ready=true;renderAll();
+  state.ready=true;renderAll();$("checkoutStatus").textContent="";
   if(!state.catalogVerified){
     $("checkoutStatus").textContent=t("We couldn't verify the latest prices and availability. Retry before placing the order.","تعذّر التحقق من أحدث الأسعار والتوفر. أعد المحاولة قبل إرسال الطلب.","Impossible de vérifier les derniers prix et disponibilités. Réessayez avant de commander.");
     var retry=document.createElement("button");retry.type="button";retry.className="checkout-retry";retry.textContent=t("Retry","إعادة المحاولة","Réessayer");

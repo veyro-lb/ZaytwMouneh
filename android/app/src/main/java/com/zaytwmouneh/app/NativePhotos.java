@@ -89,14 +89,14 @@ final class NativePhotos {
         boolean removed=product!=null&&product.optBoolean("photoRemoved");JSONObject image=product==null?null:product.optJSONObject("image");String override=product==null?"":image!=null?image.optString("url"):product.optString("image","");
         if(removed){view.setTag("");view.setImageBitmap(missing(language));return;}
         String url=safe(override);if(url.isEmpty())url=safe(map.optString(id));
-        int target=detail?1600:768;String key=url+"#"+target;view.setTag(key);
+        int target=detail?2200:960;String key=url+"#"+target;view.setTag(key);
         if(bundled!=null)view.setImageBitmap(bundled);else view.setImageBitmap("lokmet-el-nahel".equals(id)?beeBite(language):missing(language));
         if(url.isEmpty()||(bundled!=null&&override.isEmpty()&&(!detail||Math.max(bundled.getWidth(),bundled.getHeight())>=target)))return;
         Bitmap cached=cache.get(key);if(cached!=null){view.setImageBitmap(cached);return;}
         final String address=url;
         tasks.execute(()->{
             try{
-                File file=detail?null:previewFile(address);
+                File file=detail?null:previewFile(address+"#"+target);
                 Bitmap result=null;
                 if(file!=null&&file.isFile()&&System.currentTimeMillis()-file.lastModified()<86400000L)
                     result=BitmapFactory.decodeFile(file.getPath());

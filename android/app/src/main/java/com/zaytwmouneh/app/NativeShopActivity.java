@@ -159,12 +159,12 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private void screen(String title){
         hideKeyboard();if(page!=null)root.removeView(page);storefront.setVisibility(View.GONE);
         page=col();page.setBackgroundColor(CREAM);page.setLayoutDirection(language.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        LinearLayout bar=row();pad(bar,12,5,12,5);bar.setBackgroundColor(NativeDesign.DEEP);
-        FrameLayout backButton=NativeDesign.iconButton(this,"back",t("Back","رجوع","Retour"),this::back,NativeDesign.DEEP,PAPER);bar.addView(backButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView ttl=label(title,20,PAPER,true);ttl.setMaxLines(2);ttl.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(ttl,12,0,8,0);bar.addView(ttl,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout bar=row();pad(bar,12,5,12,5);bar.setBackgroundColor(NativeDesign.HEADER_IVORY);
+        FrameLayout backButton=NativeDesign.iconButton(this,"back",t("Back","رجوع","Retour"),this::back,NativeDesign.HEADER_IVORY,NativeDesign.HEADER_GREEN);bar.addView(backButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView ttl=label(title,21,NativeDesign.HEADER_GREEN,true);ttl.setMaxLines(2);ttl.setEllipsize(android.text.TextUtils.TruncateAt.END);pad(ttl,12,0,8,0);bar.addView(ttl,new LinearLayout.LayoutParams(0,-2,1));
         pageBag=null;if(!route.equals("/basket")&&!route.equals("/checkout")){pageBag=new NativeDesign.CartButton(this,t("Basket","السلة","Panier"),()->openRoute("/basket"));pageBag.setCount(basketCount());bar.addView(pageBag,new LinearLayout.LayoutParams(dp(48),dp(48)));}else{TextView count=label(String.valueOf(basketCount()),14,GREEN,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(NativeDesign.SOFT,13,false));bar.addView(count,new LinearLayout.LayoutParams(dp(42),dp(42)));}
-        page.addView(bar,new LinearLayout.LayoutParams(-1,dp(64)));page.addView(NativeDesign.divider(this));
-        pageScroll=new ScrollView(this);pageScroll.setFillViewport(true);pageScroll.setVerticalScrollBarEnabled(false);body=col();pad(body,15,14,15,22);pageScroll.addView(body,new ScrollView.LayoutParams(-1,-2));page.addView(pageScroll,new LinearLayout.LayoutParams(-1,0,1));
+        page.addView(bar,new LinearLayout.LayoutParams(-1,dp(64)));page.addView(NativeDesign.headerDivider(this));
+        pageScroll=new ScrollView(this);pageScroll.setFillViewport(true);pageScroll.setVerticalScrollBarEnabled(false);pageScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->bar.setElevation(y>0?dp(3):0));body=col();pad(body,15,14,15,22);pageScroll.addView(body,new ScrollView.LayoutParams(-1,-2));page.addView(pageScroll,new LinearLayout.LayoutParams(-1,0,1));
         footer=new LinearLayout(this){@Override protected void onMeasure(int w,int h){if(getChildCount()==0){setMeasuredDimension(MeasureSpec.getSize(w),0);return;}super.onMeasure(w,h);}};footer.setOrientation(LinearLayout.VERTICAL);pad(footer,15,10,15,10);footer.setBackgroundColor(PAPER);footer.setElevation(dp(3));page.addView(footer,new LinearLayout.LayoutParams(-1,-2));root.addView(page,new FrameLayout.LayoutParams(-1,-1));NativeDesign.appear(page);
     }
     private void loading(String title){

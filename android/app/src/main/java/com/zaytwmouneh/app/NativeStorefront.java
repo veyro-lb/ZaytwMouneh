@@ -39,7 +39,7 @@ final class NativeStorefront extends LinearLayout {
     private final ArrayList<Product> products=new ArrayList<>(), filtered=new ArrayList<>();
     private final ArrayList<String> categories=new ArrayList<>();
     private final JSONObject frenchCategories;
-    private final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(24*1024*1024){
+    private final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(32*1024*1024){
         @Override protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
     };
     private String lang, tab="home", selectedCategory="", query="";
@@ -547,27 +547,44 @@ final class NativeStorefront extends LinearLayout {
     private void render(boolean animate){
         steppers.clear();basketLink=null;homeWallet=null;hideKeyboard();removeAllViews();list=null;adapter=null;categoryRail=null;categoryButton=null;
         setLayoutDirection(lang.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        header=row();int headerPad=getResources().getConfiguration().screenWidthDp<360?8:16;
-        pad(header,headerPad,0,headerPad,0);header.setBackgroundColor(NativeDesign.HEADER_IVORY);
+        // Symmetrical accessory slots keep the logo and wordmark centred on the screen.
+        int screenWidth=getResources().getConfiguration().screenWidthDp;
+        boolean directLanguage=screenWidth>=390&&getResources().getConfiguration().fontScale<=1.15f;
+        int side=directLanguage?96:48, headerPad=8;
+        header=row();pad(header,headerPad,0,headerPad,0);header.setBackgroundColor(NativeDesign.HEADER_IVORY);
+        LinearLayout leading=row(),trailing=row();leading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);trailing.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         FrameLayout menuButton=NativeDesign.iconButton(getContext(),"menu",t("Open menu","افتح القائمة","Ouvrir le menu"),()->showNavigationMenu(null),NativeDesign.HEADER_IVORY,NativeDesign.HEADER_GREEN);
-        header.addView(menuButton,new LayoutParams(dp(48),dp(48)));
-        ImageView logo=NativeDesign.roundLogo(getContext());
-        LayoutParams lpLogo=new LayoutParams(dp(38),dp(38));lpLogo.setMarginEnd(dp(6));header.addView(logo,lpLogo);
+        leading.addView(menuButton,new LayoutParams(dp(48),dp(48)));
+        header.addView(leading,new LayoutParams(dp(side),dp(48)));
+        LinearLayout brandGroup=row();brandGroup.setGravity(Gravity.CENTER);brandGroup.setTag("centered-brand");
+        ImageView logo=NativeDesign.roundLogo(getContext());logo.setContentDescription(null);
+        int logoSize=directLanguage&&screenWidth<420?34:40;
+        LayoutParams lpLogo=new LayoutParams(dp(logoSize),dp(logoSize));lpLogo.setMarginEnd(dp(6));brandGroup.addView(logo,lpLogo);
         LinearLayout wordmark=col();wordmark.setGravity(Gravity.CENTER_VERTICAL);
+        int available=Math.max(64,screenWidth-2*headerPad-2*side-logoSize-6);
         TextView brand=text(t("Zayt w Mouneh","زيت ومونة","Zayt w Mouneh"),20,NativeDesign.HEADER_GREEN,false);
-        NativeDesign.headerTypeface(brand,lang.equals("ar"));brand.setMaxLines(1);brand.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        if(android.os.Build.VERSION.SDK_INT>=26)brand.setAutoSizeTextTypeUniformWithConfiguration(14,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        else if(getResources().getConfiguration().screenWidthDp<360)brand.setTextSize(16);
+        NativeDesign.headerTypeface(brand,lang.equals("ar"));brand.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);brand.setMaxLines(1);
+        if(android.os.Build.VERSION.SDK_INT>=26)brand.setAutoSizeTextTypeUniformWithConfiguration(12,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        else if(available<150)brand.setTextSize(15);
         wordmark.addView(brand,new LayoutParams(-1,dp(27)));
         TextView subtitle=text(t("LEBANON · EST. 2006","لبنان · منذ ٢٠٠٦","LIBAN · EST. 2006"),9,NativeDesign.HEADER_GREEN,false);
-        if(!lang.equals("ar"))subtitle.setLetterSpacing(.07f);subtitle.setMaxLines(1);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        wordmark.addView(subtitle,new LayoutParams(-1,-2));header.addView(wordmark,new LayoutParams(0,dp(48),1));
-        LinearLayout language=row();language.setGravity(Gravity.CENTER);
-        TextView code=text(lang.toUpperCase(Locale.ROOT),12,NativeDesign.HEADER_GREEN,false);
-        language.addView(code,new LayoutParams(-2,-2));language.addView(new NativeDesign.Icon(getContext(),"down",NativeDesign.HEADER_GREEN),new LayoutParams(dp(13),dp(13)));
-        NativeDesign.action(language,t("Choose language","اختر اللغة","Choisir la langue"),host::chooseLanguage,NativeDesign.HEADER_IVORY,12,0);
-        header.addView(language,new LayoutParams(dp(48),dp(48)));
-        basketBadge=new NativeDesign.CartButton(getContext(),t("Basket","السلة","Panier"),()->open("/basket"));header.addView(basketBadge,new LayoutParams(dp(48),dp(48)));updateBasketBadge();
+        subtitle.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        if(!lang.equals("ar"))subtitle.setLetterSpacing(.045f);subtitle.setMaxLines(1);
+        if(android.os.Build.VERSION.SDK_INT>=26)subtitle.setAutoSizeTextTypeUniformWithConfiguration(7,9,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        wordmark.addView(subtitle,new LayoutParams(-1,dp(15)));
+        int naturalWidth=(int)Math.ceil(Math.max(brand.getPaint().measureText(brand.getText().toString()),subtitle.getPaint().measureText(subtitle.getText().toString())+dp(9)))+dp(2);
+        brandGroup.addView(wordmark,new LayoutParams(Math.min(dp(available),naturalWidth),dp(48)));
+        header.addView(brandGroup,new LayoutParams(0,dp(56),1));
+        // Small screens retain the language selector in the existing navigation menu.
+        if(directLanguage){
+            LinearLayout language=row();language.setGravity(Gravity.CENTER);
+            TextView code=text(lang.toUpperCase(Locale.ROOT),12,NativeDesign.HEADER_GREEN,false);
+            language.addView(code,new LayoutParams(-2,-2));language.addView(new NativeDesign.Icon(getContext(),"down",NativeDesign.HEADER_GREEN),new LayoutParams(dp(13),dp(13)));
+            NativeDesign.action(language,t("Choose language","اختر اللغة","Choisir la langue"),host::chooseLanguage,NativeDesign.HEADER_IVORY,12,0);
+            trailing.addView(language,new LayoutParams(dp(48),dp(48)));
+        }
+        basketBadge=new NativeDesign.CartButton(getContext(),t("Basket","السلة","Panier"),()->open("/basket"));trailing.addView(basketBadge,new LayoutParams(dp(48),dp(48)));updateBasketBadge();
+        header.addView(trailing,new LayoutParams(dp(side),dp(48)));
         addView(header,new LayoutParams(-1,dp(64)));addView(NativeDesign.headerDivider(getContext()));
         main=col();main.setBackgroundColor(CREAM);addView(main,new LayoutParams(-1,0,1));
         if(isHome())home();else if(isMemberTab())member();else if(tab.equals("list"))pantryBody();else catalogue();
@@ -633,6 +650,22 @@ final class NativeStorefront extends LinearLayout {
         if(!season.isEmpty()){sectionTitle(body,t("In season","موسميات","De saison"),t("Shop","المتجر","Boutique"),()->showCatalogue(""));productRail(body,season);space(body,20);}
         if(!picked.isEmpty()){sectionTitle(body,t("You may like","قد يعجبك","Pour vous"),t("Shop","المتجر","Boutique"),()->showCatalogue(""));productRail(body,picked);space(body,20);}
     }
+    private String oilSizeRange(Product oil){
+        if(oil.live==null)return t("500 ml to 17.54 L","٥٠٠ مل – ١٧٫٥٤ لتر","500 ml à 17,54 L");
+        if(!NativeShopActivity.safeProduct(oil.live))return "";
+        JSONArray variants=oil.live.optJSONArray("variants");if(variants==null)return "";
+        double min=Double.POSITIVE_INFINITY,max=0;String small="",large="";
+        java.util.regex.Pattern volume=java.util.regex.Pattern.compile("^([0-9]+(?:[.,][0-9]+)?)\\s*(ml|l)$",java.util.regex.Pattern.CASE_INSENSITIVE);
+        for(int i=0;i<variants.length();i++){
+            JSONObject v=variants.optJSONObject(i);if(v==null||NativeShopActivity.cents(v)<=0)continue;
+            String en=v.optString("sizeEn","").trim();java.util.regex.Matcher match=volume.matcher(en);if(!match.matches())continue;
+            double ml=Double.parseDouble(match.group(1).replace(',','.'))*("l".equalsIgnoreCase(match.group(2))?1000:1);
+            if(!Double.isFinite(ml)||ml<=0)continue;
+            String label=lang.equals("ar")?v.optString("sizeAr",en):lang.equals("fr")?v.optString("sizeFr",en.replace('.',',')):en;
+            if(ml<min){min=ml;small=label;}if(ml>max){max=ml;large=label;}
+        }
+        return small.isEmpty()?"":small.equals(large)?small:small+t(" to "," – "," à ")+large;
+    }
     private void home(){
         ScrollView scroll=new ScrollView(getContext());scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);
         scroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->header.setElevation(y>0?dp(3):0));
@@ -689,21 +722,35 @@ final class NativeStorefront extends LinearLayout {
         cover.setMinimumHeight(dp(wide?230:284));cover.setElevation(dp(2));body.addView(cover,new LayoutParams(-1,-2));space(body,18);
 
         Product oil=product("extra-virgin-olive-oil");if(oil!=null){
-            // Warm harvest neutrals distinguish the signature oil from the dark-green hero.
-            LinearLayout feature=row();pad(feature,12,12,12,12);
+            // Signature olive oil: a full-bleed, unpadded original photograph and editorial copy.
+            LinearLayout feature=row();feature.setTag("signature-oil");feature.setGravity(Gravity.CENTER_VERTICAL);
             String oilTitle=t("Extra virgin olive oil","زيت زيتون بكر ممتاز","Huile d’olive vierge extra");
-            click(feature,oilTitle,()->showCatalogue("Olive Oil"),NativeDesign.HARVEST,20);
-            feature.setBackground(NativeDesign.ripple(getContext(),NativeDesign.HARVEST,20,NativeDesign.HARVEST_LINE));
-            ImageView photo=image("",ImageView.ScaleType.FIT_CENTER);
-            showProductPhoto(photo,oil.id,oil.live,false);
-            photo.setBackground(shape(PAPER,15,0));photo.setClipToOutline(true);
-            int photoSize=dp(getResources().getConfiguration().screenWidthDp<360?96:116);
-            feature.addView(photo,new LayoutParams(photoSize,photoSize));
-            LinearLayout details=col();details.setPaddingRelative(dp(14),0,dp(8),0);details.setGravity(Gravity.CENTER_VERTICAL);
-            TextView oilName=text(oilTitle,21,NativeDesign.DEEP,true);oilName.setLineSpacing(0,1.08f);
+            Runnable chooseOil=()->openProduct(oil);
+            click(feature,oilTitle,chooseOil,NativeDesign.HARVEST,20);
+            feature.setBackground(NativeDesign.ripple(getContext(),0xfff2dfb7,20,NativeDesign.HARVEST_LINE));
+            feature.setClipToOutline(true);
+            int screen=getResources().getConfiguration().screenWidthDp;
+            int photoWidth=Math.min(220,Math.round((screen-28)*.43f));
+            feature.setMinimumHeight(dp(Math.max(184,Math.round(photoWidth*1.25f))));
+            LinearLayout details=col();details.setPaddingRelative(dp(14),dp(15),dp(10),dp(15));details.setGravity(Gravity.CENTER_VERTICAL);
+            TextView oilName=text(oilTitle,screen<360?22:25,NativeDesign.DEEP,false);
+            NativeDesign.editorialTypeface(oilName,lang.equals("ar"));oilName.setLineSpacing(0,1.05f);
             details.addView(oilName,new LayoutParams(-1,-2));
+            String range=oilSizeRange(oil);
+            if(!range.isEmpty()){
+                space(details,8);
+                TextView sizes=text(range,12,NativeDesign.MUTED,false);
+                details.addView(sizes,new LayoutParams(-1,-2));
+            }
+            space(details,12);
+            TextView choose=button(t("Choose your size","اختر الحجم","Choisir le format"),chooseOil,NativeDesign.DEEP,PAPER);
+            choose.setTextSize(13);NativeDesign.style(choose,false,lang.equals("ar"));choose.setMinHeight(dp(48));pad(choose,8,8,8,8);
+            details.addView(choose,new LayoutParams(-1,-2));
             feature.addView(details,new LayoutParams(0,-2,1));
-            feature.addView(new NativeDesign.Icon(getContext(),"chevron",NativeDesign.DEEP),new LayoutParams(dp(22),dp(22)));
+            ImageView photo=image("",ImageView.ScaleType.CENTER_CROP);
+            photo.setTag("oil-feature-photo");photo.setBackground(null);photo.setClipToOutline(false);
+            showProductPhoto(photo,oil.id,oil.live,true);
+            feature.addView(photo,new LayoutParams(dp(photoWidth),-1));
             body.addView(feature,new LayoutParams(-1,-2));space(body,24);
         }
         ArrayList<Product> festive=selectProducts("festive-gift-box-10","festive-gift-box-12","festive-gift-box-25");if(!festive.isEmpty()){LinearLayout gifts=row();pad(gifts,15,10,12,10);

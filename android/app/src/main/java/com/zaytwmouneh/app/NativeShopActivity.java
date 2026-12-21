@@ -26,7 +26,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private final LinkedHashMap<String,Line> basket=new LinkedHashMap<>();
     private Map<String,JSONObject> catalogue=new LinkedHashMap<>();
     private long catalogAt;
-    private FrameLayout root; private NativeStorefront storefront;
+    private FrameLayout root; private NativeStorefront storefront; private LaunchEntrance launchEntrance;
     private LinearLayout page,body,footer,pageContent;private View pageHeader,pageRule;private boolean imeVisible;private NativeDesign.CartButton pageBag;private ScrollView pageScroll;
     private String language="en",route=""; private int generation;
     private final ArrayDeque<String> history=new ArrayDeque<>();
@@ -74,6 +74,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         storefront=new NativeStorefront(this,this,language);
         root.addView(storefront,new FrameLayout.LayoutParams(-1,-1));root.requestApplyInsets();
         if(Build.VERSION.SDK_INT>=33){backCallback=this::back;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,backCallback);}
+        // Only a normal, fresh launcher entry gets the short branded transition.
+        if(LaunchEntrance.eligible(this,getIntent(),state!=null))
+            launchEntrance=LaunchEntrance.attach(root,storefront);
         // Prepare network client and catalogue without blocking the first frame.
         loadMember();
         storefront.refreshCatalogue();
@@ -92,13 +95,14 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(Arrays.asList("/contact","/account#orders","/shop").contains(destination)||
             destination.startsWith("/product/")&&NativeCatalogueSync.validId(destination.substring(9)))openRoute(destination);
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);if(!submitting&&intent!=null&&(intent.hasExtra("pantry_list")||intent.hasExtra("notification_route"))){leaveForm();openNotification(intent);}}
+    private boolean finishEntrance(){if(launchEntrance==null)return false;boolean visible=launchEntrance.getParent()==root;launchEntrance.finish();launchEntrance=null;return visible;}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);finishEntrance();if(!submitting&&intent!=null&&(intent.hasExtra("pantry_list")||intent.hasExtra("notification_route"))){leaveForm();openNotification(intent);}}
     @Override public void requestPantryNotifications(){requestLocalAlertPermission();}
     private void requestLocalAlertPermission(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},73);
     }
-    @Override protected void onDestroy(){disposed=true;worker.shutdownNow();if(storefront!=null)storefront.dispose();if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);super.onDestroy();}
+    @Override protected void onDestroy(){finishEntrance();disposed=true;worker.shutdownNow();if(storefront!=null)storefront.dispose();if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);super.onDestroy();}
     @Override public void onBackPressed(){back();}
     private NativeApi client()throws Exception{if(api==null)api=new NativeApi(this);return api;}
     private String t(String en,String ar,String fr){return language.equals("ar")?ar:language.equals("fr")?fr:en;}
@@ -310,7 +314,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(!route.equals(next)){history.push(route);route=next;}generation++;renderRoute();
     }
     private void home(){dismissBasketUndo();dropEdit();hideKeyboard();generation++;history.clear();route="";if(page!=null){root.removeView(page);page=null;}storefront.setVisibility(View.VISIBLE);storefront.updateBasketBadge();}
-    private void back(){if(submitting)return;dismissBasketUndo();leaveForm();if(route.isEmpty()){if(storefront.clearFilter())return;else if(!storefront.isHome())storefront.showHome();else super.onBackPressed();return;}generation++;if(!history.isEmpty()){route=history.pop();if(route.isEmpty()){home();return;}renderRoute();}else home();}
+    private void back(){if(finishEntrance())return;if(submitting)return;dismissBasketUndo();leaveForm();if(route.isEmpty()){if(storefront.clearFilter())return;else if(!storefront.isHome())storefront.showHome();else super.onBackPressed();return;}generation++;if(!history.isEmpty()){route=history.pop();if(route.isEmpty()){home();return;}renderRoute();}else home();}
     private void renderRoute(){
         if(route.startsWith("/product/"))product(route.substring(9));
         else if(route.equals("/basket"))basketScreen();
@@ -625,7 +629,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(save!=null){root.removeCallbacks(save);save.run();}
     }
     private void leaveForm(){flushDraft();saveDraft=null;}
-    @Override protected void onPause(){flushDraft();super.onPause();}
+    @Override protected void onPause(){finishEntrance();flushDraft();super.onPause();}
     private void checkout(){
         String title=t("Checkout","إتمام الطلب","Commande");loading(title);
         work(()->{NativeApi a=client();JSONObject pending=a.readSecure("pending_order");if(pending!=null)return new CheckoutData(j(),pending,new LinkedHashMap<>(),j(),new JSONArray());JSONObject d=a.signed()?a.rpc("mouneh_api","dashboard",j(),true):j();if(d.optBoolean("needsJoin"))return new CheckoutData(j(),null,new LinkedHashMap<>(),d,new JSONArray());JSONArray ad=new JSONArray();if(d.optJSONObject("member")!=null)ad=arr(a.rpc("mouneh_addresses","list",j(),true),"result");loadTowns(language);JSONObject config=a.rpc("zwm_checkout","config",j(),false);

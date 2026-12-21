@@ -313,12 +313,13 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(next.equals("/shop")){home();storefront.showCatalogue("");return;}
         if(!route.equals(next)){history.push(route);route=next;}generation++;renderRoute();
     }
-    private void home(){dismissBasketUndo();dropEdit();hideKeyboard();generation++;history.clear();route="";if(page!=null){root.removeView(page);page=null;}storefront.setVisibility(View.VISIBLE);storefront.updateBasketBadge();}
+    private void home(){dismissBasketUndo();dropEdit();hideKeyboard();generation++;history.clear();receiptResult=null;receiptRequest=null;route="";if(page!=null){root.removeView(page);page=null;}storefront.setVisibility(View.VISIBLE);storefront.updateBasketBadge();}
     private void back(){if(finishEntrance())return;if(submitting)return;dismissBasketUndo();leaveForm();if(route.isEmpty()){if(storefront.clearFilter())return;else if(!storefront.isHome())storefront.showHome();else super.onBackPressed();return;}generation++;if(!history.isEmpty()){route=history.pop();if(route.isEmpty()){home();return;}renderRoute();}else home();}
     private void renderRoute(){
         if(route.startsWith("/product/"))product(route.substring(9));
         else if(route.equals("/basket"))basketScreen();
         else if(route.equals("/checkout"))checkout();
+        else if(route.equals("/receipt")){if(receiptResult==null||receiptRequest==null)home();else renderReceipt(receiptResult,receiptRequest);}
         else if(route.contains("auth=signup"))auth(true);
         else if(route.contains("auth=signin"))auth(false);
         else if(route.equals("/account")||route.startsWith("/account#"))accountPage(route);
@@ -1030,6 +1031,11 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                 if(t("Delivery estimate","تقدير التوصيل","Livraison estimée").equals(reviewCost[1]))reviewValue(price,t("Fee confirmed before dispatch.","نؤكد الكلفة قبل الإرسال.","Frais confirmés avant l’expédition."));
                 reviewValue(price,t("This places a real order with the shop.","سيتم إرسال طلب حقيقي إلى المتجر.","Cette action passe une vraie commande."));
             }
+            // Keep costs directly after the items, before longer address or gift details.
+            int priceIndex=reviewDetails.indexOfChild(price);
+            View priceGap=reviewDetails.getChildAt(priceIndex+1);
+            reviewDetails.removeView(priceGap);reviewDetails.removeView(price);
+            reviewDetails.addView(price,2);reviewDetails.addView(priceGap,3);
             JSONObject pending=j("id",id,"saveAddress",!foreign&&remember.isChecked(),"firstAddress",data.addresses.length()==0,"shipping",foreign,"payload",payload,"owner",api==null?"":api.userId());confirmCheckout(foreign?t("Review shipping request","راجع طلب الشحن","Vérifier la demande"):t("Review order","راجع الطلب","Vérifier la commande"),reviewDetails,foreign?t("Send request","إرسال الطلب","Envoyer la demande"):t("Place order","تأكيد الطلب","Confirmer la commande"),()->submitPending(pending,false));
         });
     }
@@ -1038,6 +1044,65 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         screen(t("Confirm order status","تأكيد حالة الطلب","Vérifier la commande"));heading(body,t("An order attempt is saved","تم حفظ محاولة الطلب","Une tentative est enregistrée"));note(body,t("Retry the same request to avoid duplicate orders. Your basket is safe. Sign into the same account if needed.","أعد المحاولة باستخدام الطلب نفسه لتجنب التكرار. سلتك محفوظة. سجّل الدخول إلى الحساب نفسه عند الحاجة.","Réessayez la même demande afin d’éviter les doublons. Votre panier est conservé. Connectez-vous au même compte si nécessaire."));
         addButton(body,t("Retry saved request","أعد إرسال الطلب المحفوظ","Réessayer la demande"),()->submitPending(pending,true),true);
         addButton(body,t("Sign in","تسجيل الدخول","Se connecter"),()->openRoute("/account?auth=signin"),false);
+    }
+    private JSONObject receiptResult,receiptRequest;
+    // The receipt uses the exact totals accepted by the commerce service. Never
+    // recompute a payable amount from a possibly stale catalogue or quote.
+    private String receiptAmount(JSONObject source,String key){
+        if(!source.has(key)||source.isNull(key))return "";
+        try{
+            BigDecimal amount=new BigDecimal(source.getString(key));
+            if(amount.signum()<0||amount.compareTo(new BigDecimal("1000000000"))>=0)return "";
+            return money(amount.movePointRight(2).setScale(0,RoundingMode.UNNECESSARY).longValueExact());
+        }catch(Exception invalid){return "";}
+    }
+    private void renderReceipt(JSONObject result,JSONObject pending){
+        boolean shipping=pending.optBoolean("shipping");JSONObject payload=object(pending,"payload");
+        screen(shipping?t("Request received","تم استلام الطلب","Demande reçue"):t("Order receipt","إيصال الطلب","Reçu de commande"));
+        LinearLayout success=card(body);success.setBackground(NativeDesign.wash(this,NativeDesign.GREEN,NativeDesign.DEEP,22));
+        success.addView(label("✓",30,GOLD,true));
+        success.addView(label(shipping?t("Shipping request received","تم استلام طلب الشحن","Demande de livraison reçue"):t("Thank you for your order","شكراً لطلبك","Merci pour votre commande"),22,PAPER,true));
+        gap(success,6);
+        success.addView(label(shipping?t("We’ll contact you to arrange shipping.","سنتواصل معك لترتيب الشحن.","Nous vous contacterons pour organiser la livraison."):t("Order received · awaiting confirmation","تم الاستلام · بانتظار التأكيد","Commande reçue · en attente de confirmation"),14,PAPER,false));
+        String reference=result.optString("reference");
+        if(!reference.isEmpty()){LinearLayout ref=reviewSection(body,t("Order reference","رقم الطلب","Référence de commande"));TextView value=label(reference,20,GREEN,true);value.setTextIsSelectable(true);ref.addView(value);}
+        JSONArray requested=arr(payload,"items");
+        if(requested.length()>0){
+            LinearLayout items=reviewSection(body,t("Your items","منتجاتك","Vos articles"));
+            for(int i=0;i<requested.length();i++){
+                JSONObject item=requested.optJSONObject(i);if(item==null)continue;
+                String id=item.optString("product_id");JSONObject product=catalogue.get(id),sku=variant(product,item.optString("variant_id"));
+                String name=product==null?item.optString("name",storefront.productName(id)):pn(product);
+                String pack=sku==null?item.optString("size",item.optString("variant_id")):size(sku);
+                int count=item.optInt("qty",item.optInt("quantity",0));
+                items.addView(label(name,15,INK,true));gap(items,2);
+                items.addView(label(pack+" × "+count,13,MUTED,false));if(i<requested.length()-1)gap(items,10);
+            }
+        }
+        LinearLayout totals=reviewSection(body,shipping?t("Estimated products subtotal","المجموع التقديري للمنتجات","Sous-total estimé des articles"):t("Order summary","ملخص الطلب","Récapitulatif"));
+        if(shipping){
+            String estimate=receiptAmount(payload,"estimated_subtotal");
+            if(!estimate.isEmpty())infoRow(totals,t("Products","المنتجات","Articles"),estimate,true);
+            reviewValue(totals,t("Shipping is arranged separately. Your basket is saved.","يتم الاتفاق على الشحن لاحقاً. سلتك محفوظة.","Livraison à convenir séparément. Votre panier est conservé."));
+        }else{
+            String sub=receiptAmount(result,"subtotal"),discount=receiptAmount(result,"discount"),delivery=receiptAmount(result,"delivery_fee"),total=receiptAmount(result,"total");
+            if(!sub.isEmpty()){infoRow(totals,t("Subtotal","المجموع الفرعي","Sous-total"),sub,false);gap(totals,6);}
+            if(!discount.isEmpty()&&!discount.equals("$0.00")){infoRow(totals,t("Reward discount","خصم المكافأة","Réduction fidélité"),"−"+discount,false);gap(totals,6);}
+            if(!delivery.isEmpty()){infoRow(totals,t("Delivery","التوصيل","Livraison"),delivery,false);gap(totals,8);}
+            if(!total.isEmpty()){View rule=new View(this);rule.setBackgroundColor(LINE);totals.addView(rule,new LinearLayout.LayoutParams(-1,dp(1)));gap(totals,8);infoRow(totals,t("Recorded total","الإجمالي المسجّل","Total enregistré"),total,true);}
+            reviewValue(totals,t("Payment is pending. We’ll confirm your final total before dispatch.","الدفع قيد الانتظار. سنؤكد المبلغ النهائي قبل الإرسال.","Paiement en attente. Nous confirmerons le total avant l’expédition."));
+            if(result.optBoolean("address_not_saved"))note(body,t("Your order was received. We couldn’t save the address to your account.","تم استلام طلبك وتعذّر حفظ العنوان في حسابك.","Commande reçue. L’adresse n’a pas été enregistrée."));
+        }
+        JSONObject destination=object(payload,"delivery");
+        String area=shipping?payload.optString("country"):destination.optString("area");
+        if(!area.isEmpty()){LinearLayout details=reviewSection(body,shipping?t("Shipping destination","وجهة الشحن","Destination"):t("Delivery address","عنوان التوصيل","Adresse de livraison"));reviewValue(details,area);if(!shipping){reviewValue(details,destination.optString("street"));reviewValue(details,destination.optString("building"));reviewValue(details,destination.optString("floor_apartment"));}}
+        if(!shipping){
+            String pay=result.optString("payment_method",payload.optString("payment_method"));
+            if(pay.equals("cash_on_delivery")||pay.equals("whish"))reviewValue(reviewSection(body,t("Payment method","طريقة الدفع","Mode de paiement")),pay.equals("whish")?t("Electronic payment","الدفع الإلكتروني","Paiement électronique"):t("Cash on delivery","الدفع عند الاستلام","Paiement à la livraison"));
+        }
+        if(!getPreferences(MODE_PRIVATE).getBoolean("order_notifications",false)||!ShopNotification.allowed(this))
+            addButton(body,t("Enable order notifications","فعّل إشعارات الطلب","Activer les notifications de commande"),()->notificationPreferences(()->receiptNotification(shipping)),false);
+        footer.addView(goldButton(t("Continue shopping","تابع التسوق","Continuer les achats"),()->openRoute("/shop")),new LinearLayout.LayoutParams(-1,-2));
     }
     private void submitPending(JSONObject pending,boolean retry){
         if(submitting)return;leaveForm();submitting=true;loading(t("Sending request","إرسال الطلب","Envoi de la demande"));boolean shipping=pending.optBoolean("shipping");
@@ -1056,13 +1121,8 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
                 }catch(Exception ignored){result.put("address_not_saved",true);}
             }
             return result;
-        },r->{submitting=false;if(!shipping){basket.clear();saveBasket();}receiptNotification(shipping);screen(t("Received","تم الاستلام","Reçu"));LinearLayout success=card(body);success.setBackground(NativeDesign.wash(this,NativeDesign.GREEN,NativeDesign.DEEP,22));success.addView(label("✓",32,GOLD,true));success.addView(label(shipping?t("Shipping request saved","تم حفظ طلب الشحن","Demande de livraison enregistrée"):t("Thank you for your order","شكراً لطلبك","Merci pour votre commande"),22,PAPER,true));
-            if(r.optBoolean("address_not_saved"))note(body,t("Your order was received. We couldn’t save the address to your account.","تم استلام طلبك وتعذّر حفظ العنوان في حسابك.","Commande reçue. L’adresse n’a pas été enregistrée."));
-            if(shipping)note(body,t("The shop will contact you to arrange shipping. Your basket will be saved.","سيتواصل معك المتجر لترتيب الشحن. سلتك محفوظة.","La boutique vous contactera pour organiser la livraison. Votre panier est conservé."));
-            else{note(body,t("Order reference: ","رقم الطلب: ","Référence : ")+r.optString("reference"));note(body,t("We’ll confirm your final total before dispatch.","سنؤكد المبلغ النهائي قبل الإرسال.","Nous confirmerons le total avant l’expédition."));}
-            if(!getPreferences(MODE_PRIVATE).getBoolean("order_notifications",false)||!ShopNotification.allowed(this))
-                addButton(body,t("Enable order notifications","فعّل إشعارات الطلب","Activer les notifications de commande"),()->notificationPreferences(()->receiptNotification(shipping)),false);
-            addButton(body,t("Continue shopping","تابع التسوق","Continuer les achats"),()->openRoute("/shop"),true);
+        },r->{submitting=false;if(!shipping){basket.clear();saveBasket();}receiptNotification(shipping);
+            receiptResult=r;receiptRequest=pending;history.clear();route="/receipt";renderReceipt(r,pending);
         },e->{submitting=false;screen(t("Order status","حالة الطلب","État de la commande"));note(body,t("We could not confirm the request. Your basket is safe. Return to checkout and retry the saved request if shown.","تعذّر تأكيد الطلب. سلتك محفوظة. عد إلى إتمام الطلب وأعد المحاولة المحفوظة إن ظهرت.","Impossible de confirmer la demande. Votre panier est conservé. Retournez à la commande et réessayez la demande enregistrée si elle apparaît."));addButton(body,t("Return to checkout","العودة إلى الطلب","Retour à la commande"),this::checkout,true);});
     }
 

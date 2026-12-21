@@ -14,8 +14,9 @@ assert(api.includes("AndroidKeyStore")&&api.includes("AES/GCM/NoPadding")&&api.i
 assert(api.includes('sb_publishable_')&&api.includes("logout?scope=local")&&!api.includes("service_role"));
 assert(api.includes("grant_type=refresh_token")&&api.includes("grant_type=password"));
 assert(activity.includes('readSecure("pending_order")')&&activity.includes('writeSecure("pending_order",pending)')&&activity.includes('"request_id",id'));
-assert(activity.includes('rpc("zwm_checkout","submit"')&&activity.includes('confirm(foreign?'));
+assert(activity.includes('rpc("zwm_checkout","submit"')&&activity.includes('confirmCheckout(foreign?')&&activity.includes('()->submitPending(pending,false)'));
 assert(activity.includes("if(submitting)return")&&activity.includes("legalAvailable()"));
 assert(activity.includes("rpc(\"mouneh_api\",\"dashboard\"")&&activity.includes("deleteAccount(e,password)"));
 assert(photo.includes("setInstanceFollowRedirects(false)")&&photo.includes("inJustDecodeBounds")&&photo.includes("getContentLengthLong()>12*1024*1024")&&photo.includes("out.size()+n>12*1024*1024")&&photo.includes("options.outWidth>10000")&&photo.includes("options.outHeight>10000")&&!photo.includes("Authorization"));
 console.log("PASS: native-only launcher, HTTPS, protected credentials, explicit checkout confirmation, duplicate-request recovery and bounded photo fetching");
+

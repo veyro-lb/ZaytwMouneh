@@ -17,5 +17,5 @@ assert(activity.includes('readSecure("pending_order")')&&activity.includes('writ
 assert(activity.includes('rpc("zwm_checkout","submit"')&&activity.includes('confirm(foreign?'));
 assert(activity.includes("if(submitting)return")&&activity.includes("legalAvailable()"));
 assert(activity.includes("rpc(\"mouneh_api\",\"dashboard\"")&&activity.includes("deleteAccount(e,password)"));
-assert(photo.includes("setInstanceFollowRedirects(false)")&&photo.includes("inJustDecodeBounds")&&photo.includes("4*1024*1024")&&!photo.includes("Authorization"));
+assert(photo.includes("setInstanceFollowRedirects(false)")&&photo.includes("inJustDecodeBounds")&&photo.includes("getContentLengthLong()>12*1024*1024")&&photo.includes("out.size()+n>12*1024*1024")&&photo.includes("options.outWidth>10000")&&photo.includes("options.outHeight>10000")&&!photo.includes("Authorization"));
 console.log("PASS: native-only launcher, HTTPS, protected credentials, explicit checkout confirmation, duplicate-request recovery and bounded photo fetching");

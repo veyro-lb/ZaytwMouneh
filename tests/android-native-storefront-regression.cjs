@@ -21,7 +21,7 @@ for(const lang of ["en","ar","fr"])for(const doc of ["terms","privacy","account-
 console.log("PASS: live catalogue and variants, saved native basket, country restrictions, source-based recipes and legal content");
 
 const d=read(dir+"NativeDesign.java");
-assert(ui.includes("productRail")&&ui.includes("sortProducts")&&ui.includes("refreshCategoryChips"));
+assert(ui.includes("productRail")&&ui.includes("filtered.sort(")&&ui.includes('sort.equals("price_desc")')&&ui.includes("refreshCategoryChips"));
 assert(ui.includes("new android.app.Dialog")&&ui.includes("NativeDesign.CartButton"));
 assert(activity.includes("NativeDesign.CartButton")&&activity.includes("renderDocumentBlocks")&&activity.includes("editorialHeader"));
 assert(activity.includes("renderBasket(new LinkedHashMap<>(catalogue),false)"));
@@ -39,3 +39,14 @@ for(const img of ["hero.webp","story-shop.webp","story-shelves.webp","story-oliv
  assert(fs.existsSync(path.join(root,"android/app/src/main/assets/native/"+img)),img);
 }
 console.log("PASS: shared native brand controls, image-led story, semantic legal pages, categories, sorting and offline-safe cart");
+
+ 
+// Keep Home's original oil artwork and sequence while separating its color from the hero.
+const home=ui.slice(ui.indexOf("private void home(){"),ui.indexOf("private void bindHomeWallet("));
+const oilStart=home.indexOf('product("extra-virgin-olive-oil")'),festiveStart=home.indexOf('selectProducts("festive-gift-box-10"');
+assert(oilStart>home.indexOf('pictures={"hero.webp"')&&festiveStart>oilStart);
+const oilFeature=home.slice(oilStart,festiveStart);
+assert(oilFeature.includes("NativeDesign.HARVEST")&&oilFeature.includes("showProductPhoto(photo,oil.id,oil.live,false)")&&oilFeature.includes("ImageView.ScaleType.FIT_CENTER"));
+assert(ui.includes("bindHomeWallet(homeWallet)")&&ui.includes("refreshHomeLayout()")&&ui.includes("render(false)")&&ui.includes("target.scrollTo(0,y)")&&ui.includes("int i=homeSlide"));
+assert(activity.includes("NativeDesign.edgeToEdge(getWindow())")&&activity.includes("new NativeDesign.EdgeFrame(this)")&&d.includes("getPaddingTop(),insetPaint")&&ui.includes("NativeDesign.roundLogo(getContext())"));
+console.log("PASS: original olive oil photograph, separated Home palette, refresh continuity and matched status bar");

@@ -12,7 +12,8 @@ import java.util.HashMap;
 /** Shared native brand system. No remote fonts, webpages, or layout dependencies. */
 final class NativeDesign {
     static final int GREEN=0xff0f4a20, DEEP=0xff082d13, CREAM=0xfff7f0e2, PAPER=0xfffffaf0, INK=0xff1b211a,
-        MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5;
+        MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5,
+        HARVEST=0xfff3e5c9, HARVEST_LINE=0xffd8c49c;
     private static final HashMap<String,Typeface> fonts=new HashMap<>();
     private NativeDesign(){}
     // Let the brand header extend behind the phone's status icons, without obscuring any controls.
@@ -85,7 +86,7 @@ final class NativeDesign {
             String file="native/fonts/"+face+(face.equals("arabic")&&bold?"-bold":"")+".ttf";
             Typeface result;
             if(android.os.Build.VERSION.SDK_INT>=26&&!face.equals("arabic"))
-                result=new Typeface.Builder(c.getAssets(),file).setFontVariationSettings("'wght' "+(bold?700:400)).build();
+                result=new Typeface.Builder(c.getAssets(),file).setFontVariationSettings("'wght' "+(bold?600:400)).build();
             else result=Typeface.createFromAsset(c.getAssets(),file);
             if(result!=null){fonts.put(key,result);return result;}
         }catch(RuntimeException ignored){}
@@ -93,8 +94,13 @@ final class NativeDesign {
     }
     static void appear(View v){
         if(android.os.Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
-        v.setAlpha(.74f);v.setTranslationY(dp(v.getContext(),5));
+        v.animate().cancel();v.setAlpha(.85f);v.setTranslationY(dp(v.getContext(),3));
         v.animate().alpha(1f).translationY(0).setDuration(165).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    static void fade(View v){
+        if(android.os.Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        v.animate().cancel();v.setAlpha(.82f);
+        v.animate().alpha(1f).setDuration(150).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
     static GradientDrawable wash(Context c,int start,int end,int radius){
         GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});
@@ -103,7 +109,7 @@ final class NativeDesign {
     static Typeface brandPrice(Context c,boolean ar){return brand(c,ar?"arabic":"body",true);}
     static void style(TextView v,boolean bold,boolean ar){boolean title=bold&&!ar&&v.getTextSize()/v.getResources().getDisplayMetrics().scaledDensity>=19.9f;
         v.setTypeface(brand(v.getContext(),ar?"arabic":title?"display":"body",bold));
-        v.setIncludeFontPadding(false);if(!ar&&bold)v.setLetterSpacing(title?0:-.012f);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
+        v.setIncludeFontPadding(false);if(!ar)v.setLetterSpacing(0f);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
     static GradientDrawable shape(Context c,int fill,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,radius));if(stroke!=0)d.setStroke(dp(c,1),stroke);return d;}
     static RippleDrawable ripple(Context c,int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(fill==GREEN||fill==DEEP?0x28ffffff:0x1b12452b),shape(c,fill,radius,stroke),null);}
     static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);r.run();});}

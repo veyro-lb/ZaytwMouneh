@@ -6,6 +6,10 @@ pub=root/"public"
 out=root/"android/app/src/main/assets/native"
 thumb=out/"thumbs"
 thumb.mkdir(parents=True,exist_ok=True)
+detail=out/"detail"
+detail.mkdir(parents=True,exist_ok=True)
+THUMB_SIZE=768
+DETAIL_SIZE=1600
 data=json.loads((out/"catalogue.json").read_text())
 count=0
 for p in data["items"]:
@@ -14,17 +18,22 @@ for p in data["items"]:
     if not source.is_relative_to(pub.resolve()) or not source.is_file(): continue
     try:
         with Image.open(source) as im:
-            image=ImageOps.contain(ImageOps.exif_transpose(im).convert("RGBA"),(480,480),Image.Resampling.LANCZOS)
-            canvas=Image.new("RGB",(480,480),"#f5f2e9")
-            canvas.paste(image,((480-image.width)//2,(480-image.height)//2),image)
-            canvas.save(thumb/(p["id"]+".webp"),"WEBP",quality=86,method=4)
+            original=ImageOps.exif_transpose(im).convert("RGBA")
+            image=ImageOps.contain(original,(THUMB_SIZE,THUMB_SIZE),Image.Resampling.LANCZOS)
+            canvas=Image.new("RGB",(THUMB_SIZE,THUMB_SIZE),"#f5f2e9")
+            canvas.paste(image,((THUMB_SIZE-image.width)//2,(THUMB_SIZE-image.height)//2),image)
+            canvas.save(thumb/(p["id"]+".webp"),"WEBP",quality=92,method=4)
+            # Preserve extra detail only when present in the verified original.
+            if max(original.size)>THUMB_SIZE:
+                original.thumbnail((DETAIL_SIZE,DETAIL_SIZE),Image.Resampling.LANCZOS)
+                original.save(detail/(p["id"]+".webp"),"WEBP",quality=93,method=4)
             count+=1
     except (OSError,ValueError):
         print("Artwork skipped:",p["id"])
 hero=pub/"assets/hero-village/village-pantry-mobile.webp"
 with Image.open(hero) as im:
-    image=ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"),(720,400),Image.Resampling.LANCZOS,centering=(0.5,0.50))
-    image.save(out/"hero.webp","WEBP",quality=86,method=4)
+    image=ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"),(1080,600),Image.Resampling.LANCZOS,centering=(0.5,0.50))
+    image.save(out/"hero.webp","WEBP",quality=92,method=4)
 if count<100: raise RuntimeError("Too few available catalogue thumbnails")
 print("Optimized",count,"native thumbnails; hero bytes:",(out/"hero.webp").stat().st_size)
 
@@ -45,8 +54,8 @@ for name,asset in {
         continue
     with Image.open(source) as im:
         image=ImageOps.exif_transpose(im).convert("RGB")
-        image.thumbnail((1200,1040),Image.Resampling.LANCZOS)
-        image.save(out/name,"WEBP",quality=88,method=4)
+        image.thumbnail((1600,1387),Image.Resampling.LANCZOS)
+        image.save(out/name,"WEBP",quality=92,method=4)
 
 # Use the website's own variant artwork. WebP supports older Android devices.
 shots=json.loads((out/"size-photos.json").read_text())
@@ -60,8 +69,10 @@ for variant,path in shots.items():
             source=io.BytesIO(subprocess.check_output(["convert", str(source), "png:-"]))
     with Image.open(source) as im:
         image=ImageOps.exif_transpose(im).convert("RGBA")
-        image.thumbnail((1080,1350),Image.Resampling.LANCZOS)
-        image.save(thumb/(variant+".webp"),"WEBP",quality=90,method=4)
+        image.thumbnail((1600,2000),Image.Resampling.LANCZOS)
+        image.save(detail/(variant+".webp"),"WEBP",quality=93,method=4)
+        image.thumbnail((THUMB_SIZE,THUMB_SIZE),Image.Resampling.LANCZOS)
+        image.save(thumb/(variant+".webp"),"WEBP",quality=92,method=4)
 print("Prepared size-specific photos",len(shots))
 
 # Package the same type families as the website, including redistribution terms.
@@ -88,3 +99,4 @@ for family,filename,local in [
             except OSError:
                 if attempt==2: raise
                 sleep(2)
+

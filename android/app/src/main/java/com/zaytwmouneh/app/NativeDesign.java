@@ -15,6 +15,57 @@ final class NativeDesign {
         MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5;
     private static final HashMap<String,Typeface> fonts=new HashMap<>();
     private NativeDesign(){}
+    // Let the brand header extend behind the phone's status icons, without obscuring any controls.
+    static void edgeToEdge(Window window){
+        int sdk=android.os.Build.VERSION.SDK_INT;
+        View decor=window.getDecorView();
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(sdk>=26?Color.TRANSPARENT:DEEP);
+        if(sdk>=29){window.setStatusBarContrastEnforced(false);window.setNavigationBarContrastEnforced(false);}
+        if(sdk>=30){
+            window.setDecorFitsSystemWindows(false);
+            WindowInsetsController controller=decor.getWindowInsetsController();
+            if(controller!=null)controller.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS|WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            else decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                @Override public void onViewAttachedToWindow(View v){
+                    WindowInsetsController attached=v.getWindowInsetsController();
+                    if(attached!=null)attached.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS|WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+                    v.removeOnAttachStateChangeListener(this);
+                }
+                @Override public void onViewDetachedFromWindow(View v){}
+            });
+        }else{
+            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|(sdk>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
+        }
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+    static final class EdgeFrame extends FrameLayout{
+        private final Paint insetPaint=new Paint();
+        EdgeFrame(Context c){super(c);setBackgroundColor(PAPER);setWillNotDraw(false);insetPaint.setColor(DEEP);}
+        @Override protected void onDraw(Canvas c){
+            super.onDraw(c);
+            c.drawRect(0,0,getWidth(),getPaddingTop(),insetPaint);
+        }
+    }
+    static ImageView roundLogo(Context c){
+        ImageView logo=new ImageView(c){
+            private final Path mask=new Path();
+            @Override protected void onDraw(Canvas canvas){
+                int save=canvas.save();mask.reset();
+                mask.addCircle(getWidth()/2f,getHeight()/2f,Math.min(getWidth(),getHeight())/2f,Path.Direction.CW);
+                canvas.clipPath(mask);super.onDraw(canvas);canvas.restoreToCount(save);
+            }
+        };
+        GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(PAPER);
+        logo.setBackground(circle);
+        logo.setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View v,Outline o){o.setOval(0,0,v.getWidth(),v.getHeight());}});
+        logo.setClipToOutline(true);logo.setImageResource(R.drawable.app_icon);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);return logo;
+    }
     static int dp(Context c,float v){return Math.round(c.getResources().getDisplayMetrics().density*v);}
     static synchronized Typeface font(boolean bold,boolean arabic){
         String key=(arabic?"ar":"latin")+(bold?"bold":"regular");Typeface cached=fonts.get(key);if(cached!=null)return cached;

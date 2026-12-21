@@ -47,13 +47,22 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         super.onCreate(state);
         language=getPreferences(MODE_PRIVATE).getString("app_language",Locale.getDefault().getLanguage());
         if(!Arrays.asList("en","ar","fr").contains(language))language="en";
-        getWindow().setStatusBarColor(CREAM);getWindow().setNavigationBarColor(PAPER);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        NativeDesign.edgeToEdge(getWindow());
         restoreBasket();
-        root=new FrameLayout(this);root.setBackgroundColor(CREAM);
+        root=new NativeDesign.EdgeFrame(this);
         root.setOnApplyWindowInsetsListener((v,insets)->{
-            if(Build.VERSION.SDK_INT>=30){android.graphics.Insets system=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());v.setPadding(system.left,system.top,system.right,system.bottom);}
-            else v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+            if(Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets system=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                v.setPadding(system.left,system.top,system.right,system.bottom);
+            }else{
+                int left=insets.getSystemWindowInsetLeft(),top=insets.getSystemWindowInsetTop(),right=insets.getSystemWindowInsetRight(),bottom=insets.getSystemWindowInsetBottom();
+                if(Build.VERSION.SDK_INT>=28&&insets.getDisplayCutout()!=null){
+                    DisplayCutout cutout=insets.getDisplayCutout();
+                    left=Math.max(left,cutout.getSafeInsetLeft());top=Math.max(top,cutout.getSafeInsetTop());right=Math.max(right,cutout.getSafeInsetRight());bottom=Math.max(bottom,cutout.getSafeInsetBottom());
+                }
+                v.setPadding(left,top,right,bottom);
+            }
+            v.invalidate();
             if(Build.VERSION.SDK_INT>=30&&footer!=null&&"/checkout".equals(route)){
                 boolean typing=insets.isVisible(WindowInsets.Type.ime());
                 footer.setVisibility(typing?View.GONE:View.VISIBLE);

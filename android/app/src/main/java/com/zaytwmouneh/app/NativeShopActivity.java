@@ -44,6 +44,8 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private static JSONObject object(JSONObject parent,String name){JSONObject a=parent.optJSONObject(name);return a==null?new JSONObject():a;}
     private static JSONArray arr(JSONObject parent,String name){JSONArray a=parent.optJSONArray(name);return a==null?new JSONArray():a;}
     @Override public void onCreate(Bundle state){
+        // The system launch window uses ShopLaunchTheme; the actual store retains its original theme.
+        setTheme(R.style.ShopTheme);
         super.onCreate(state);
         language=getPreferences(MODE_PRIVATE).getString("app_language",Locale.getDefault().getLanguage());
         if(!Arrays.asList("en","ar","fr").contains(language))language="en";

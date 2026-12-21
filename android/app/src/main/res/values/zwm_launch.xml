@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zwm_launch_ivory">#FFFCF5</color>
+    <style name="ShopLaunchThemeBase" parent="ShopTheme">
+        <item name="android:windowBackground">@drawable/zwm_launch_legacy</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/zwm_launch_ivory</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- API 24-25 have white navigation icons only. -->
+        <item name="android:navigationBarColor">#143D2B</item>
+        <item name="android:windowDisablePreview">false</item>
+    </style>
+    <style name="ShopLaunchTheme" parent="ShopLaunchThemeBase" />
+</resources>

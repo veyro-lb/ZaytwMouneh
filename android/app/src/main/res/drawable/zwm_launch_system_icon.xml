@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The platform masks the outer third of the 288dp icon. Keep the original mark inside 192dp. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="288dp" android:height="288dp" />
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/zwm_launch_logo"
+        android:width="180dp" android:height="180dp" android:gravity="center" />
+</layer-list>

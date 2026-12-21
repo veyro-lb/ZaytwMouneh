@@ -535,6 +535,12 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         int position=pageScroll==null?0:pageScroll.getScrollY();if(basket.isEmpty()){basketScreen();return;}
         screen(t("Basket","سلتك","Votre panier"));shoppingSteps(0);long total=0;boolean all=verified,changed=false;
         LinearLayout top=row();TextView count=label(basketCount()==1?t("1 item","منتج واحد","1 article"):basketCount()+" "+t("items","منتجات","articles"),19,INK,true);top.addView(count,new LinearLayout.LayoutParams(0,-2,1));TextView more=button(t("Keep shopping","تابع التسوّق","Continuer les achats"),()->openRoute("/shop"),false);more.setTextSize(12);pad(more,9,6,9,6);more.setMaxWidth(dp(154));top.addView(more,new LinearLayout.LayoutParams(-2,-2));body.addView(top);gap(body,10);
+        basketMeter=null;
+        if(verified){
+            basketMeter=col();basketMeter.setTag("basket-free-delivery");basketMeter.setVisibility(View.GONE);
+            LinearLayout.LayoutParams meterParams=new LinearLayout.LayoutParams(-1,-2);meterParams.bottomMargin=dp(12);
+            body.addView(basketMeter,meterParams);
+        }
         if(!verified){LinearLayout warning=card(body);heading(warning,t("You're offline","لا يوجد اتصال","Vous êtes hors ligne"));note(warning,t("Your saved basket is safe. Reconnect to verify current prices and availability before checkout.","سلتك محفوظة. اتصل بالإنترنت للتحقق من الأسعار والتوفر قبل إتمام الطلب.","Votre panier est conservé. Reconnectez-vous pour vérifier les prix et la disponibilité avant la commande."));addButton(warning,t("Check connection","تحقّق من الاتصال","Réessayer"),this::basketScreen,false);}
         for(Line l:new ArrayList<>(basket.values())){
             JSONObject p=data.get(l.product),v=variant(p,l.variant);long price=verified?cents(v):l.lastCents;LinearLayout c=card(body),r=row();pad(c,12,12,12,12);ImageView img=picture(l.product,83,l.variant);img.setBackground(shape(NativeDesign.SURFACE,14,false));img.setOnClickListener(w->openRoute("/product/"+l.product));r.addView(img,new LinearLayout.LayoutParams(dp(83),dp(88)));LinearLayout desc=col();pad(desc,11,0,4,0);
@@ -545,16 +551,12 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             TextView n=label(""+l.qty,17,INK,true);n.setGravity(Gravity.CENTER);step.addView(n,new LinearLayout.LayoutParams(dp(38),dp(44)));FrameLayout plus=icon("plus",t("Increase quantity","زيادة الكمية","Augmenter la quantité"),()->{if(l.qty<99&&verified&&v!=null){l.qty++;saveBasket();renderBasket(data,verified);}},NativeDesign.SURFACE,GREEN);step.addView(plus,new LinearLayout.LayoutParams(dp(44),dp(44)));plus.setEnabled(l.qty<99&&verified&&v!=null);plus.setAlpha(plus.isEnabled()?1f:.45f);bottom.addView(step);c.addView(bottom);
         }
         saveBasket();if(changed){LinearLayout warning=card(body);note(warning,t("Prices have been refreshed. Review your basket.","تم تحديث الأسعار. راجع سلتك.","Les prix ont été actualisés. Vérifiez votre panier."));}
-        basketMeter=null;
-        if(all){
-            basketMeter=col();basketMeter.setVisibility(View.GONE);
-            body.addView(basketMeter,new LinearLayout.LayoutParams(-1,-2));refreshBasketMeter();
-        }
+        if(!all&&basketMeter!=null){basketMeter.setVisibility(View.GONE);basketMeter=null;}else refreshBasketMeter();
         LinearLayout summary=row();summary.setBackground(shape(NativeDesign.DEEP,16,false));pad(summary,15,10,15,10);
         summary.addView(label(verified?t("Subtotal","المجموع الفرعي","Sous-total"):t("Saved subtotal","المجموع المحفوظ","Sous-total enregistré"),15,PAPER,true),new LinearLayout.LayoutParams(0,-2,1));
         summary.addView(label(money(total),22,NativeDesign.GOLD,true));footer.addView(summary);
         gap(footer,8);
-        if(verified)note(body,t("When applicable, delivery is estimated at $4–$6; confirmed before dispatch.","عند تطبيق رسوم التوصيل، تُقدّر بـ ٤–٦ دولارات وتؤكّد قبل الإرسال.","Si applicable, livraison estimée entre 4 et 6 $, confirmée avant l’expédition."));
+        if(verified)note(body,t("When applicable, delivery is estimated at $4–$6.","عند تطبيق رسوم التوصيل، تُقدّر بـ ٤–٦ دولارات.","Si applicable, livraison estimée entre 4 et 6 $."));
         if(!verified)note(footer,t("Prices need verification.","الأسعار بحاجة إلى التحقق.","Les prix doivent être vérifiés."));
         TextView checkout=goldButton(t("Continue to checkout","متابعة الطلب","Passer la commande"),()->openRoute("/checkout"));checkout.setEnabled(all);checkout.setAlpha(all?1f:.45f);footer.addView(checkout,new LinearLayout.LayoutParams(-1,-2));
         ScrollView now=pageScroll;now.post(()->now.scrollTo(0,position));
@@ -787,7 +789,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         notes.setGravity(Gravity.TOP|Gravity.START);
         LinearLayout legal=card(body);CheckBox consent=new CheckBox(this);NativeDesign.style(consent,false,language.equals("ar"));consent.setText(t("I accept the Terms of Service and acknowledge the Privacy Policy.","أوافق على شروط الخدمة وأقرّ بسياسة الخصوصية.","J’accepte les conditions et reconnais la politique de confidentialité."));consent.setTextColor(INK);consent.setButtonTintList(ColorStateList.valueOf(GREEN));legal.addView(consent);addButton(legal,t("Read terms","اقرأ الشروط","Lire les conditions"),()->legalDialog("terms"),false);addButton(legal,t("Privacy policy","سياسة الخصوصية","Confidentialité"),()->legalDialog("privacy"),false);
         String[] quote={""};LinearLayout totals=col();pad(totals,10,7,10,7);totals.setBackground(shape(NativeDesign.SOFT,14,false));footer.addView(totals);gap(footer,8);TextView review=goldButton("",()->{});footer.addView(review);
-        LinearLayout threshold=col();local.addView(threshold);gap(local,8);
+        LinearLayout threshold=col();threshold.setTag("checkout-free-delivery");threshold.setVisibility(View.GONE);
+        LinearLayout.LayoutParams meterParams=new LinearLayout.LayoutParams(-1,-2);meterParams.topMargin=dp(10);
+        reviewItems.addView(threshold,meterParams);
         
         Runnable estimate=()->{boolean foreign=overseas.isChecked();earning.setVisibility(foreign?View.GONE:View.VISIBLE);local.setVisibility(foreign?View.GONE:View.VISIBLE);international.setVisibility(foreign?View.VISIBLE:View.GONE);pay.setVisibility(foreign?View.GONE:View.VISIBLE);voucher.setVisibility(foreign||voucherItems.isEmpty()?View.GONE:View.VISIBLE);
             JSONObject z=deliveryIndex[0]>=0?active.get(deliveryIndex[0]):j();boolean zoneReady=!val(area).isEmpty()&&(zones.length()==0||deliveryIndex[0]>=0);
@@ -802,16 +806,14 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
             String deliveryTitle=waived?t("Delivery","التوصيل","Livraison"):t("Delivery estimate","تقدير التوصيل","Livraison estimée");
             String deliveryValue=waived?t("Free","مجاني","Gratuite"):t("$4–$6","٤–٦ دولار","4 à 6 $");
             String totalTitle=waived?t("Total","الإجمالي","Total"):t("Estimated total","الإجمالي التقديري","Total estimé");
-            String confirmation=t("Fee confirmed before dispatch.","نؤكد الكلفة قبل الإرسال.","Frais confirmés avant l’expédition.");
             String totalValue=deliveryTotal(net,waived);
             String reward=disc>0?t("Reward ","المكافأة ","Bon ")+"−"+money(disc)+"\n":"";
-            quote[0]=reward+deliveryTitle+"  "+deliveryValue+"\n"+totalTitle+"  "+totalValue+(waived?"":"\n"+confirmation);
+            quote[0]=reward+deliveryTitle+"  "+deliveryValue+"\n"+totalTitle+"  "+totalValue;
             totals.removeAllViews();
             infoRow(totals,t("Subtotal","المجموع الفرعي","Sous-total"),money(subtotal),foreign);
             if(!foreign){
                 if(disc>0)infoRow(totals,t("Reward","المكافأة","Bon"),"−"+money(disc),false);
                 infoRow(totals,deliveryTitle,deliveryValue,false);
-                if(!waived)totals.addView(label(confirmation,13,MUTED,false));
                 gap(totals,4);totals.addView(NativeDesign.divider(this));gap(totals,4);
                 infoRow(totals,totalTitle,totalValue,true);
             }
@@ -1000,7 +1002,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         },r->{submitting=false;if(!shipping){basket.clear();saveBasket();}receiptNotification(shipping);screen(t("Received","تم الاستلام","Reçu"));LinearLayout success=card(body);success.setBackground(NativeDesign.wash(this,NativeDesign.GREEN,NativeDesign.DEEP,22));success.addView(label("✓",32,GOLD,true));success.addView(label(shipping?t("Shipping request saved","تم حفظ طلب الشحن","Demande de livraison enregistrée"):t("Thank you for your order","شكراً لطلبك","Merci pour votre commande"),22,PAPER,true));
             if(r.optBoolean("address_not_saved"))note(body,t("Your order was received. We couldn’t save the address to your account.","تم استلام طلبك وتعذّر حفظ العنوان في حسابك.","Commande reçue. L’adresse n’a pas été enregistrée."));
             if(shipping)note(body,t("The shop will contact you to arrange shipping. Your basket will be saved.","سيتواصل معك المتجر لترتيب الشحن. سلتك محفوظة.","La boutique vous contactera pour organiser la livraison. Votre panier est conservé."));
-            else{note(body,t("Order reference: ","رقم الطلب: ","Référence : ")+r.optString("reference"));note(body,t("We’ll confirm your final total before dispatch.","سنؤكد المبلغ النهائي قبل الإرسال.","Nous confirmerons le total avant l’expédition."));}addButton(body,t("Continue shopping","تابع التسوق","Continuer les achats"),()->openRoute("/shop"),true);
+            else{note(body,t("Order reference: ","رقم الطلب: ","Référence : ")+r.optString("reference"));}addButton(body,t("Continue shopping","تابع التسوق","Continuer les achats"),()->openRoute("/shop"),true);
         },e->{submitting=false;screen(t("Order status","حالة الطلب","État de la commande"));note(body,t("We could not confirm the request. Your basket is safe. Return to checkout and retry the saved request if shown.","تعذّر تأكيد الطلب. سلتك محفوظة. عد إلى إتمام الطلب وأعد المحاولة المحفوظة إن ظهرت.","Impossible de confirmer la demande. Votre panier est conservé. Retournez à la commande et réessayez la demande enregistrée si elle apparaît."));addButton(body,t("Return to checkout","العودة إلى الطلب","Retour à la commande"),this::checkout,true);});
     }
 
@@ -1212,9 +1214,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private JSONArray documentBlocks(String slug){if(!Arrays.asList("terms","privacy","account-deletion").contains(slug))return new JSONArray();try(InputStream in=getAssets().open("native/docs/"+slug+"-"+language+".json")){return new JSONArray(NativeCatalogueSync.read(in));}catch(Exception e){return new JSONArray();}}
     private static String deliveryTotal(long net,boolean free){return free?money(net):money(net+400)+"–"+money(net+600);}
     private String deliveryNotice(){
-        return t("Delivery is estimated at $4–$6. We confirm the fee before dispatch.",
-            "تُقدّر كلفة التوصيل بين ٤ و٦ دولارات ونؤكدها قبل الإرسال.",
-            "Livraison estimée entre 4 et 6 $. Nous les confirmons avant l’expédition.");
+        return t("Delivery is estimated at $4–$6.",
+            "تُقدّر كلفة التوصيل بين ٤ و٦ دولارات.",
+            "Livraison estimée entre 4 et 6 $.");
     }
     private void paragraphs(LinearLayout target,String value){if(value==null||value.isEmpty())return;TextView p=label(value,15,INK,false);p.setLineSpacing(dp(3),1.09f);target.addView(p);gap(target,11);}
     private boolean largeReading;

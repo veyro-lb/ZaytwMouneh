@@ -18,12 +18,16 @@ import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.FrameLayout;
 
-/** From Olive to Gold: a one-shot native cinematic entrance using four local photographic cutouts. */
+/** From Olive to Gold: a connected two-second native cinematic entrance using photographic cutouts. */
 final class LaunchEntrance extends View {
-    static final long DURATION_MS = 1500;
+    static final long DURATION_MS = 2000;
     private static final int IVORY = 0xfffffcf5;
-    private static final int BRANCH = 0, DROP = 1, OLIVE = 2, RIPPLE = 3;
-    private static final int TILE = 320;
+    private static final int BRANCH = 0, DROP = 1, RIPPLE = 3;
+    private static final int TILE = 448;
+    // Tip of the lower olive, in normalized coordinates of the actual branch sprite.
+    // All branch transforms use this fixed attachment point, so the bead cannot drift off the fruit.
+    private static final float OLIVE_TIP_X = .160f, OLIVE_TIP_Y = .194f;
+    private static final float DROP_TIP_Y = -.483f;
     private static final Rect[] SOURCE_RECTS = {
             new Rect(0,0,TILE,TILE), new Rect(TILE,0,2*TILE,TILE),
             new Rect(0,TILE,TILE,2*TILE), new Rect(TILE,TILE,2*TILE,2*TILE)
@@ -139,7 +143,7 @@ final class LaunchEntrance extends View {
     }
 
     static float homeReveal(float t) {
-        return ease(t, .86f, 1f);
+        return ease(t, .89f, 1f);
     }
 
     private static float mix(float a, float b, float u) {
@@ -158,6 +162,20 @@ final class LaunchEntrance extends View {
         artPaint.setAlpha(Math.min(255,Math.round(255*alpha)));
         c.drawBitmap(botanicalArt,SOURCE_RECTS[index],artBounds,artPaint);
         c.restoreToCount(save);
+    }
+
+    /** Zoom/rotate about the attached fruit instead of replacing it with a second image. */
+    private void branchAtTip(Canvas c,float tipX,float tipY,float size,float angle,float alpha) {
+        if(alpha<=0f || botanicalArt==null) return;
+        int saved=c.save();
+        c.translate(tipX,tipY);
+        c.rotate(angle);
+        c.translate(-OLIVE_TIP_X*size,-OLIVE_TIP_Y*size);
+        float half=size*.5f;
+        artBounds.set(-half,-half,half,half);
+        artPaint.setAlpha(Math.min(255,Math.round(255*alpha)));
+        c.drawBitmap(botanicalArt,SOURCE_RECTS[BRANCH],artBounds,artPaint);
+        c.restoreToCount(saved);
     }
 
     private void seal(Canvas c,float size,float y,float alpha) {
@@ -182,70 +200,81 @@ final class LaunchEntrance extends View {
         int saved=c.save();
         c.translate(w*.5f,h*.5f);
 
-        // The system launch window and this first frame share the exact same original seal.
+        // The starting logo is identical to the Android starting window.
         if(botanicalArt==null) {
             seal(c,size,0f,fade);
             c.restoreToCount(saved);
             return;
         }
-        float opening=1f-ease(t,.10f,.26f);
-        seal(c,size*mix(1f,.84f,1f-opening),0f,opening*fade);
+        // The branch uses its own safe camera scale, especially on short landscape screens.
+        // The original logo's launch size stays unchanged.
+        float scene=Math.min(size,Math.min(w*.40f,h*.30f));
+        float opening=1f-ease(t,.075f,.21f);
+        seal(c,size*mix(1f,.89f,1f-opening),0f,opening*fade);
 
-        // A real olive branch unfolds from the seal with a gentle stem-led rotation.
-        float emerge=ease(t,.11f,.29f);
-        float branchExit=ease(t,.36f,.54f);
-        float branchAlpha=emerge*(1f-branchExit);
-        float branchSize=size*mix(.58f,1.18f,emerge)*mix(1f,.92f,branchExit);
-        sprite(c,BRANCH,size*mix(-.10f,-.06f,emerge)-size*.24f*branchExit,
-                size*mix(.10f,-.22f,emerge)-size*.20f*branchExit,branchSize,
-                mix(-18f,1f,emerge)-10f*branchExit,branchAlpha*fade,1f,1f);
+        // Continuous shot: grow the very same branch, then push the camera toward its lower olive.
+        // The attachment anchor travels with the fruit. There is no replacement olive or match-cut.
+        float emerge=ease(t,.085f,.235f);
+        float focus=ease(t,.225f,.465f);
+        float pan=ease(t,.555f,.735f);
+        float branchSize=scene*mix(.57f,1.31f,emerge)*mix(1f,1.43f,focus);
+        float focusTipX=scene*mix(.19f,0f,focus);
+        float focusTipY=scene*mix(.22f,-.38f,focus);
+        float branchTipX=focusTipX;
+        float branchTipY=focusTipY-scene*.64f*pan;
+        float branchAngle=mix(-15f,0f,emerge)+mix(0f,3f,focus);
+        float branchAlpha=emerge*(1f-ease(t,.60f,.745f));
+        branchAtTip(c,branchTipX,branchTipY,branchSize,branchAngle,branchAlpha*fade);
 
-        // Move from the branch to a single olive. Its little bead becomes the larger drop.
-        float oliveIn=ease(t,.25f,.39f);
-        float oliveFocus=ease(t,.35f,.50f);
-        float oliveOut=ease(t,.47f,.58f);
-        float oliveX=size*mix(.36f,0f,oliveFocus);
-        float oliveY=size*mix(.49f,-.46f,oliveFocus);
-        sprite(c,OLIVE,oliveX,oliveY,size*mix(.30f,.57f,oliveFocus),
-                mix(12f,-6f,oliveFocus),oliveIn*(1f-oliveOut)*fade,1f,1f);
+        // The oil bead grows DOWN from the actual lower olive's skin.
+        // Its top remains locked to the attachment point throughout growth and necking.
+        float beadIn=ease(t,.365f,.415f);
+        float beadGrow=ease(t,.365f,.525f);
+        float neck=ease(t,.505f,.555f);
+        float releaseRecovery=ease(t,.555f,.60f);
+        float dropStretch=neck*(1f-releaseRecovery);
+        float impact=ease(t,.693f,.73f);
+        float sx=1f-.14f*dropStretch+.24f*impact;
+        float sy=1f+.20f*dropStretch-.34f*impact;
+        float beadSize=scene*mix(.045f,.34f,beadGrow);
+        float freeGrow=1f+.16f*ease(t,.555f,.65f);
+        float dropSize=beadSize*freeGrow;
+        float release=.555f;
+        float fall=Math.max(0f,Math.min(1f,(t-release)/(.713f-release)));
+        // A gravity-like acceleration and a soft contact squash instead of a disappearing drop.
+        float gravity=fall*fall;
+        float dropX=t<release?branchTipX:0f;
+        float attachCenter=branchTipY-DROP_TIP_Y*dropSize*sy;
+        float releaseCenter=scene*(-.38f-DROP_TIP_Y*.34f*1.20f);
+        float dropY=t<release?attachCenter:mix(releaseCenter,scene*.09f,gravity);
+        float dropAlpha=beadIn*(1f-ease(t,.709f,.755f));
+        sprite(c,DROP,dropX,dropY,dropSize,0f,dropAlpha*fade,sx,sy);
 
-        // A cinematic close-up of the golden liquid accelerates gently and compresses on landing.
-        float dropIn=ease(t,.46f,.53f);
-        float fall=Math.max(0f,Math.min(1f,(t-.46f)/.19f));
-        float fallCurve=fall*fall*(3f-2f*fall);
-        float dropOut=ease(t,.62f,.69f);
-        float impact=ease(t,.60f,.65f);
-        float dropSize=size*mix(.14f,.49f,ease(t,.47f,.58f));
-        float dropX=size*mix(.10f,0f,fallCurve);
-        float dropY=size*mix(-.22f,.12f,fallCurve);
-        sprite(c,DROP,dropX,dropY,dropSize,mix(7f,0f,fallCurve),
-                dropIn*(1f-dropOut)*fade,1f+.23f*impact,1f-.32f*impact);
-
-        // The oil ring expands from the point of contact, gently levels out and becomes the seal.
-        float rippleIn=ease(t,.60f,.72f);
-        float ringGrowth=ease(t,.60f,.79f);
-        float ringOut=ease(t,.78f,.86f);
-        float ringSize=size*mix(.13f,1.13f,ringGrowth);
-        float ringY=size*mix(.27f,0f,ringGrowth);
-        // A restrained, fine echo of the impact fades before the main ring completes.
-        float echo=ease(t,.61f,.70f);
-        float echoAlpha=rippleIn*(1f-ease(t,.70f,.78f))*.30f;
+        // After contact, the same point expands into a thin, photographic liquid ring.
+        // The camera levels from the falling drop to the original centered shop seal.
+        float rippleIn=ease(t,.702f,.758f);
+        float ringGrowth=ease(t,.705f,.857f);
+        float ringOut=ease(t,.817f,.895f);
+        float ringSize=mix(scene*.12f,size*1.08f,ringGrowth);
+        float ringY=scene*mix(.25f,0f,ringGrowth);
+        float echo=ease(t,.71f,.78f);
+        float echoAlpha=rippleIn*(1f-ease(t,.77f,.825f))*.24f;
         if(echoAlpha>0f) {
-            float er=size*mix(.10f,.43f,echo);
+            float er=scene*mix(.09f,.43f,echo);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(.75f,density*.75f));
             paint.setColor(0xffc4a15f);
             paint.setAlpha(Math.round(255*echoAlpha*fade));
-            ring.set(-er,ringY-er*.76f,er,ringY+er*.76f);
+            ring.set(-er,ringY-er*.74f,er,ringY+er*.74f);
             c.drawOval(ring,paint);
             paint.setStyle(Paint.Style.FILL);
         }
-        sprite(c,RIPPLE,0f,ringY,ringSize,mix(-30f,0f,ringGrowth),
+        sprite(c,RIPPLE,0f,ringY,ringSize,mix(-16f,0f,ringGrowth),
                 rippleIn*(1f-ringOut)*fade,1f,mix(.64f,1f,ringGrowth));
 
-        // The generated liquid circle is replaced by the unchanged original shop mark.
-        float reveal=ease(t,.72f,.83f);
-        seal(c,size*mix(.83f,1f,reveal),ringY*(1f-reveal),reveal*fade);
+        // The ring resolves into the unchanged original logo before the home crossfade.
+        float reveal=ease(t,.805f,.885f);
+        seal(c,size*mix(.84f,1f,reveal),ringY*(1f-reveal),reveal*fade);
         c.restoreToCount(saved);
     }
 }

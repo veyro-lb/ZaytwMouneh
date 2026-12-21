@@ -14,6 +14,7 @@ final class NativeDesign {
     static final int GREEN=0xff0f4a20, DEEP=0xff082d13, CREAM=0xfff7f0e2, PAPER=0xfffffaf0, INK=0xff1b211a,
         MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5,
         HARVEST=0xfff3e5c9, HARVEST_LINE=0xffd8c49c;
+    static final int HEADER_IVORY=0xfffffcf5, HEADER_GREEN=0xff143d2b, HEADER_GOLD=0xffc5a36a, HEADER_SAGE=0xffe8eee4, HEADER_LINE=0xffe9dec8;
     private static final HashMap<String,Typeface> fonts=new HashMap<>();
     private NativeDesign(){}
     // Let the brand header extend behind the phone's status icons, without obscuring any controls.
@@ -27,12 +28,12 @@ final class NativeDesign {
         if(sdk>=30){
             window.setDecorFitsSystemWindows(false);
             WindowInsetsController controller=decor.getWindowInsetsController();
-            if(controller!=null)controller.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+            if(controller!=null)controller.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS|WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS|WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
             else decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
                 @Override public void onViewAttachedToWindow(View v){
                     WindowInsetsController attached=v.getWindowInsetsController();
-                    if(attached!=null)attached.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                    if(attached!=null)attached.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS|WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
                         WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS|WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
                     v.removeOnAttachStateChangeListener(this);
                 }
@@ -40,13 +41,13 @@ final class NativeDesign {
             });
         }else{
             decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|(sdk>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(sdk>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
         }
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     }
     static final class EdgeFrame extends FrameLayout{
         private final Paint insetPaint=new Paint();
-        EdgeFrame(Context c){super(c);setBackgroundColor(PAPER);setWillNotDraw(false);insetPaint.setColor(DEEP);}
+        EdgeFrame(Context c){super(c);setBackgroundColor(PAPER);setWillNotDraw(false);insetPaint.setColor(HEADER_IVORY);}
         @Override protected void onDraw(Canvas c){
             super.onDraw(c);
             c.drawRect(0,0,getWidth(),getPaddingTop(),insetPaint);
@@ -113,15 +114,20 @@ final class NativeDesign {
     static GradientDrawable shape(Context c,int fill,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,radius));if(stroke!=0)d.setStroke(dp(c,1),stroke);return d;}
     static RippleDrawable ripple(Context c,int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(fill==GREEN||fill==DEEP?0x28ffffff:0x1b12452b),shape(c,fill,radius,stroke),null);}
     static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);r.run();});}
+    static void headerTypeface(TextView v,boolean ar){
+        v.setTypeface(ar?brand(v.getContext(),"arabic",false):Typeface.create("serif",Typeface.NORMAL));
+        v.setIncludeFontPadding(false);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+    }
+    static View headerDivider(Context c){View v=new View(c);v.setBackgroundColor(HEADER_LINE);v.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(c,1)));return v;}
     static View divider(Context c){View v=new View(c);v.setBackgroundColor(LINE);v.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(c,1)));return v;}
     static FrameLayout iconButton(Context c,String icon,String desc,Runnable action,int bg,int fg){
         FrameLayout f=new FrameLayout(c);Icon v=new Icon(c,icon,fg);FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(c,23),dp(c,23),Gravity.CENTER);f.addView(v,p);action(f,desc,action,bg,15,0);return f;
     }
     static final class CartButton extends FrameLayout{
         final TextView badge;final String desc;
-        CartButton(Context c,String description,Runnable tap){super(c);desc=description;setBackground(ripple(c,SOFT,16,0));Icon icon=new Icon(c,"bag",GREEN);FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(dp(c,24),dp(c,24),Gravity.CENTER);addView(icon,ip);
-            badge=new TextView(c);badge.setTextSize(10);badge.setTextColor(DEEP);style(badge,true,false);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(c,17));badge.setPadding(dp(c,3),0,dp(c,3),0);badge.setBackground(shape(c,GOLD,10,0));
-            FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(c,17),Gravity.TOP|Gravity.END);bp.setMargins(dp(c,2),dp(c,2),dp(c,2),0);addView(badge,bp);action(this,description,tap,SOFT,16,0);setCount(0);}
+        CartButton(Context c,String description,Runnable tap){super(c);desc=description;setBackground(ripple(c,HEADER_SAGE,24,0));Icon icon=new Icon(c,"bag",HEADER_GREEN);FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(dp(c,24),dp(c,24),Gravity.CENTER);addView(icon,ip);
+            badge=new TextView(c);badge.setTextSize(10);badge.setTextColor(DEEP);style(badge,true,false);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(c,17));badge.setPadding(dp(c,3),0,dp(c,3),0);badge.setBackground(shape(c,HEADER_GOLD,10,0));
+            FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(c,17),Gravity.TOP|Gravity.END);bp.setMargins(dp(c,2),dp(c,2),dp(c,2),0);addView(badge,bp);action(this,description,tap,HEADER_SAGE,24,0);setCount(0);}
         void setCount(int n){badge.setText(n>99?"99+":String.valueOf(Math.max(0,n)));badge.setVisibility(n>0?VISIBLE:GONE);setContentDescription(desc+" · "+n);}
     }
     /** Vector icons drawn in Android Canvas for native scaling and accessibility. */

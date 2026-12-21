@@ -31,8 +31,8 @@ final class NativePhotos {
         }catch(IOException ignored){}finally{tmp.delete();}
     }
     private final ThreadPoolExecutor tasks=new ThreadPoolExecutor(2,2,0,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(32),new ThreadPoolExecutor.DiscardOldestPolicy());
-    private final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>(22*1024*1024){protected int sizeOf(String k,Bitmap b){return b.getByteCount();}};
-    NativePhotos(Context context){folder=new File(context.getCacheDir(),"public-product-previews-hd");JSONObject m=new JSONObject();try(InputStream in=context.getAssets().open("native/photo-map.json")){m=new JSONObject(NativeCatalogueSync.read(in));}catch(Exception ignored){}map=m;}
+    private final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>(24*1024*1024){protected int sizeOf(String k,Bitmap b){return b.getByteCount();}};
+    NativePhotos(Context context){folder=new File(context.getCacheDir(),"public-product-previews-hd-v2");JSONObject m=new JSONObject();try(InputStream in=context.getAssets().open("native/photo-map.json")){m=new JSONObject(NativeCatalogueSync.read(in));}catch(Exception ignored){}map=m;}
     void close(){tasks.shutdownNow();cache.evictAll();}
     static String safe(String raw){
         if(raw==null||raw.isEmpty())return "";
@@ -89,7 +89,7 @@ final class NativePhotos {
         boolean removed=product!=null&&product.optBoolean("photoRemoved");JSONObject image=product==null?null:product.optJSONObject("image");String override=product==null?"":image!=null?image.optString("url"):product.optString("image","");
         if(removed){view.setTag("");view.setImageBitmap(missing(language));return;}
         String url=safe(override);if(url.isEmpty())url=safe(map.optString(id));
-        int target=detail?1600:768;String key=url+"#"+target;view.setTag(key);
+        int target=detail?2048:1080;String key=url+"#"+target;view.setTag(key);
         if(bundled!=null)view.setImageBitmap(bundled);else view.setImageBitmap("lokmet-el-nahel".equals(id)?beeBite(language):missing(language));
         if(url.isEmpty()||(bundled!=null&&override.isEmpty()&&(!detail||Math.max(bundled.getWidth(),bundled.getHeight())>=target)))return;
         Bitmap cached=cache.get(key);if(cached!=null){view.setImageBitmap(cached);return;}
@@ -111,7 +111,7 @@ final class NativePhotos {
     }
     private Bitmap download(String address,int target)throws Exception{
         HttpsURLConnection c=(HttpsURLConnection)new URL(address).openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(8000);
-        try{if(c.getResponseCode()!=200||c.getContentLengthLong()>12*1024*1024)return null;ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>12*1024*1024)return null;out.write(buf,0,n);}}byte[] bytes=out.toByteArray();BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);if(options.outWidth<=0||options.outHeight<=0||options.outWidth>10000||options.outHeight>10000)return null;int sample=1;while(Math.max(options.outWidth,options.outHeight)/sample>target*2)sample*=2;options.inJustDecodeBounds=false;options.inSampleSize=sample;options.inPreferredConfig=Bitmap.Config.ARGB_8888;Bitmap decoded=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+        try{if(c.getResponseCode()!=200||c.getContentLengthLong()>12*1024*1024)return null;ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>12*1024*1024)return null;out.write(buf,0,n);}}byte[] bytes=out.toByteArray();BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);if(options.outWidth<=0||options.outHeight<=0||options.outWidth>10000||options.outHeight>10000)return null;int sample=1;while(Math.max(options.outWidth,options.outHeight)/sample>target*1.5)sample*=2;options.inJustDecodeBounds=false;options.inSampleSize=sample;options.inPreferredConfig=Bitmap.Config.ARGB_8888;Bitmap decoded=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
             if(decoded==null)return null;
             int max=Math.max(decoded.getWidth(),decoded.getHeight());
             if(max<=target)return decoded;

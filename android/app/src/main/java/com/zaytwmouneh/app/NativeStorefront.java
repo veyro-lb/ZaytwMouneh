@@ -135,7 +135,7 @@ final class NativeStorefront extends LinearLayout {
     }
     private LinearLayout col(){LinearLayout l=new LinearLayout(getContext());l.setOrientation(VERTICAL);return l;}
     private LinearLayout row(){LinearLayout l=new LinearLayout(getContext());l.setOrientation(HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
-    private void pad(View v,int l,int t,int r,int b){v.setPadding(dp(l),dp(t),dp(r),dp(b));}
+    private void pad(View v,int l,int t,int r,int b){v.setPaddingRelative(dp(l),dp(t),dp(r),dp(b));}
     private void space(LinearLayout l,int n){l.addView(new View(getContext()),new LayoutParams(1,dp(n)));}
     private void click(View v,String label,Runnable go,int bg,int radius){
         v.setContentDescription(label);v.setFocusable(true);v.setClickable(true);
@@ -175,7 +175,7 @@ final class NativeStorefront extends LinearLayout {
             if(ready!=null){view.setImageBitmap(ready);return;}
             Bitmap preview=images.get(thumb);
             if(preview!=null)view.setImageBitmap(preview);
-            else view.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xffeee9dc));
+            else view.setImageDrawable(NativeDesign.photoPlaceholder(getContext()));
             previews.execute(()->{
                 Bitmap selected=bitmap(asset);
                 if(selected==null&&detail)selected=productBitmap(variant);
@@ -194,7 +194,7 @@ final class NativeStorefront extends LinearLayout {
             photos.show(v,id,p,cached,detail,lang);return;
         }
         Object ticket=new Object();v.setTag(ticket);Bitmap preview=images.get("thumbs/"+id+".webp");
-        if(preview!=null)v.setImageBitmap(preview);else v.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xffeee9dc));
+        if(preview!=null)v.setImageBitmap(preview);else v.setImageDrawable(NativeDesign.photoPlaceholder(getContext()));
         previews.execute(()->{
             Bitmap local=bitmap(asset);if(local==null&&detail)local=productBitmap(id);
             Bitmap exact=local;
@@ -359,11 +359,17 @@ final class NativeStorefront extends LinearLayout {
             try{lines.put(new JSONObject().put("product_id",id).put("variant_id",variant).put("qty",pantryQuantity(meta,key)));}catch(JSONException ignored){}
         }return lines;
     }
-    private void pantryTotals(String name,TextView progress,TextView estimate,TextView purchase){
-        Set<String> done=items("done:"+name);Set<String> products=items(listKey(name)),personal=items("personal:"+name);
-        int checked=0;for(String id:products)if(done.contains("list:"+id))checked++;
-        for(String id:personal)if(done.contains("personal:"+id))checked++;
-        progress.setText(checked+" / "+(products.size()+personal.size())+" "+t("checked","مكتمل","cochés"));
+    private int checkedItems(String name){
+        Set<String> done=items("done:"+name);int count=0;
+        for(String id:items(listKey(name)))if(done.contains("list:"+id))count++;
+        for(String id:items("personal:"+name))if(done.contains("personal:"+id))count++;
+        return count;
+    }
+    private void pantryTotals(String name,TextView progress,ProgressBar meter,TextView estimate,TextView purchase){
+        Set<String> products=items(listKey(name)),personal=items("personal:"+name);
+        int checked=checkedItems(name),total=products.size()+personal.size();
+        progress.setText(checked+" / "+total+" "+t("checked","مكتمل","cochés"));
+        meter.setMax(Math.max(1,total));meter.setProgress(checked);meter.setContentDescription(progress.getText());
         long sum=0;int missing=0;JSONObject meta=pantryMeta(name);
         JSONArray lines=pantryOrder(name);
         for(int i=0;i<lines.length();i++){
@@ -404,14 +410,25 @@ final class NativeStorefront extends LinearLayout {
         String title=t("My Pantry","مونتي","Mon garde-manger");
         if(n.isEmpty()){
             body.addView(text(title,22,GREEN,true));body.addView(text(t("Saved on this device","محفوظة على هذا الجهاز","Enregistrées sur cet appareil"),12,MUTED,false));space(body,14);
-            for(String name:listNames())accountRow(body,name,String.valueOf(items(listKey(name)).size()+items("personal:"+name).size()),()->pantry(name));
+            for(String name:listNames()){
+                int count=items(listKey(name)).size()+items("personal:"+name).size(),checked=checkedItems(name);
+                LinearLayout tile=col();pad(tile,14,13,14,13);click(tile,name,()->pantry(name),PAPER,19);tile.setBackground(NativeDesign.ripple(getContext(),PAPER,19,LINE));
+                LinearLayout top=row();top.addView(new NativeDesign.Icon(getContext(),"list",GREEN),new LayoutParams(dp(25),dp(25)));
+                TextView label=text(name,17,INK,true);pad(label,10,0,8,0);top.addView(label,new LayoutParams(0,-2,1));
+                top.addView(new NativeDesign.Icon(getContext(),"chevron",GREEN),new LayoutParams(dp(22),dp(22)));top.setOnClickListener(x->pantry(name));tile.addView(top);
+                space(tile,9);tile.addView(text(checked+" / "+count+" "+t("checked","مكتمل","cochés"),13,MUTED,false));space(tile,5);
+                tile.addView(NativeDesign.progress(getContext(),count,checked,GREEN,NativeDesign.SOFT),new LayoutParams(-1,dp(8)));
+                body.addView(tile,new LayoutParams(-1,-2));space(body,8);
+            }
             body.addView(button(t("+ New list","+ قائمة جديدة","+ Nouvelle liste"),()->editPantry("new"),GREEN,PAPER));
             space(body,16);accountRow(body,t("Saved products","المنتجات المحفوظة","Favoris"),String.valueOf(saved.size()),this::openSaved);
             if(memberStatus.equals("ready")&&memberData.optInt("orders")>0)accountRow(body,t("Buy again","اشترِ مجدداً","Acheter à nouveau"),"",()->open("/account#orders"));
             return;
         }
         body.addView(button(title,()->pantry(""),PAPER,GREEN));space(body,12);
-        body.addView(text(n,21,GREEN,true));TextView progress=text("",13,MUTED,false);body.addView(progress);space(body,10);
+        LinearLayout summary=col();pad(summary,15,14,15,14);summary.setBackground(shape(PAPER,19,LINE));
+        summary.addView(text(n,21,GREEN,true));space(summary,8);TextView progress=text("",13,MUTED,false);summary.addView(progress);space(summary,5);
+        ProgressBar meter=NativeDesign.progress(getContext(),1,0,GREEN,NativeDesign.SOFT);summary.addView(meter,new LayoutParams(-1,dp(9)));body.addView(summary,new LayoutParams(-1,-2));space(body,10);
         TextView estimate=text("",14,GREEN,false);
         TextView purchase=button(t("Review items to buy","راجع المنتجات للشراء","Vérifier les articles à acheter"),()->host.reviewPantry(pantryOrder(n)),GREEN,PAPER);
         Set<String> done=items("done:"+n);JSONObject meta=pantryMeta(n);
@@ -419,31 +436,36 @@ final class NativeStorefront extends LinearLayout {
             boolean personal=prefix.equals("personal:");
             for(String id:items(prefix+n)){
                 Product p=personal?null:product(id);String key=prefix+id;
+                LinearLayout itemCard=col();pad(itemCard,8,5,8,8);itemCard.setBackground(shape(PAPER,17,LINE));
                 LinearLayout line=row();LinearLayout details=col();
                 CheckBox cb=new CheckBox(getContext());cb.setText(personal?id:p==null?t("Unavailable product","منتج غير متاح","Produit indisponible"):p.name(lang));
                 cb.setButtonTintList(ColorStateList.valueOf(GREEN));cb.setTextColor(INK);cb.setMinHeight(dp(48));cb.setChecked(done.contains(key));
                 cb.setPaintFlags(done.contains(key)?cb.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG:cb.getPaintFlags());cb.setOnCheckedChangeListener((v,on)->{
                     cb.setPaintFlags(on?cb.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG:cb.getPaintFlags()&~Paint.STRIKE_THRU_TEXT_FLAG);
                     Set<String> next=items("done:"+n);if(on)next.add(key);else next.remove(key);
-                    prefs().edit().putStringSet("done:"+n,next).apply();pantryTotals(n,progress,estimate,purchase);
+                    prefs().edit().putStringSet("done:"+n,next).apply();pantryTotals(n,progress,meter,estimate,purchase);
                 });
-                details.addView(cb);JSONObject selected=pantrySelection(p,meta,key);int quantity=pantryQuantity(meta,key);
-                String info="× "+quantity;
-                if(!personal)info+=selected==null?" · "+t("Size / price unverified","الحجم والسعر غير مؤكدين","Format / prix à vérifier"):" · "+pantrySize(selected);
-                TextView sub=text(info,13,MUTED,false);pad(sub,10,0,0,8);
-                if(personal||p!=null){sub.setOnClickListener(v->editPantryLine(n,key,p,false));sub.setContentDescription(t("Edit quantity or size","تعديل الكمية أو الحجم","Modifier quantité ou format")+" · "+info);}
-                details.addView(sub);line.addView(details,new LayoutParams(0,-2,1));
-                if(personal||p!=null)line.addView(NativeDesign.iconButton(getContext(),"list",t("Edit item","تعديل العنصر","Modifier l’article"),()->editPantryLine(n,key,p,false),PAPER,GREEN),new LayoutParams(dp(48),dp(48)));
+                NativeDesign.style(cb,false,lang.equals("ar"));details.addView(cb);line.addView(details,new LayoutParams(0,-2,1));
                 line.addView(NativeDesign.iconButton(getContext(),"trash",t("Remove","إزالة","Retirer"),()->{
                     Set<String> next=items(prefix+n);next.remove(id);prefs().edit().putStringSet(prefix+n,next).apply();clearPantryLine(n,key);render();
-                },PAPER,MUTED),new LayoutParams(dp(48),dp(48)));body.addView(line);body.addView(NativeDesign.divider(getContext()));
+                },PAPER,MUTED),new LayoutParams(dp(48),dp(48)));itemCard.addView(line);
+                JSONObject selected=pantrySelection(p,meta,key);String variant=selected==null?pantryVariant(meta,key):selected.optString("id");int[] quantity={pantryQuantity(meta,key)};
+                LinearLayout controls=row();pad(controls,4,0,3,0);
+                TextView size=text(personal?t("Quantity","الكمية","Quantité"):selected==null?t("Choose size","اختر الحجم","Choisir le format"):pantrySize(selected)+"  ↓",13,GREEN,true);pad(size,7,6,4,6);
+                if(!personal&&p!=null){size.setBackground(NativeDesign.ripple(getContext(),NativeDesign.SOFT,10,LINE));size.setOnClickListener(x->editPantryLine(n,key,p,false));size.setMinHeight(dp(44));}
+                controls.addView(size,new LayoutParams(0,-2,1));LinearLayout step=row();step.setBackground(shape(NativeDesign.SOFT,12,LINE));
+                TextView qty=text(""+quantity[0],15,GREEN,true);qty.setGravity(Gravity.CENTER);
+                step.addView(NativeDesign.iconButton(getContext(),"minus",t("Decrease quantity","تقليل الكمية","Diminuer la quantité")+" · "+cb.getText(),()->{if(quantity[0]>1){savePantryLine(n,key,variant,--quantity[0]);qty.setText(""+quantity[0]);pantryTotals(n,progress,meter,estimate,purchase);}},NativeDesign.SOFT,GREEN),new LayoutParams(dp(48),dp(48)));
+                step.addView(qty,new LayoutParams(dp(32),dp(48)));
+                step.addView(NativeDesign.iconButton(getContext(),"plus",t("Increase quantity","زيادة الكمية","Augmenter la quantité")+" · "+cb.getText(),()->{if(quantity[0]<99){savePantryLine(n,key,variant,++quantity[0]);qty.setText(""+quantity[0]);pantryTotals(n,progress,meter,estimate,purchase);}},NativeDesign.SOFT,GREEN),new LayoutParams(dp(48),dp(48)));
+                controls.addView(step);itemCard.addView(controls);body.addView(itemCard,new LayoutParams(-1,-2));space(body,7);
             }
         }
         space(body,10);LinearLayout actions=row();
         actions.addView(button(t("+ Product","+ منتج","+ Produit"),()->pickPantryProduct(n),PAPER,GREEN),new LayoutParams(0,-2,1));
         LayoutParams right=new LayoutParams(0,-2,1);right.setMarginStart(dp(8));
         actions.addView(button(t("+ Personal item","+ غرض شخصي","+ Article personnel"),()->editPantry("item"),PAPER,GREEN),right);body.addView(actions);
-        space(body,12);body.addView(estimate);space(body,6);body.addView(purchase);pantryTotals(n,progress,estimate,purchase);
+        space(body,12);body.addView(estimate);space(body,6);body.addView(purchase);pantryTotals(n,progress,meter,estimate,purchase);
         space(body,12);accountRow(body,t("Reminder","تذكير","Rappel"),reminderDate(n),()->pantryReminder(n));
         accountRow(body,t("Reuse list","إعادة استخدام القائمة","Réutiliser"),"",()->{prefs().edit().remove("done:"+n).apply();render();});
         accountRow(body,t("Rename","تغيير الاسم","Renommer"),"",()->editPantry("rename"));
@@ -560,11 +582,11 @@ final class NativeStorefront extends LinearLayout {
     }
     private void tab(String id,String label,Runnable go){
         boolean active=tab.equals(id)||(id.equals("shop")&&tab.equals("search"));LinearLayout l=col();l.setGravity(Gravity.CENTER);pad(l,2,3,2,3);
-        int color=active?GREEN:MUTED;
-        FrameLayout icon=new FrameLayout(getContext());icon.setBackground(shape(active?GOLD:PAPER,16,0));
+        int color=active?NativeDesign.DEEP:MUTED;l.setSelected(active);
+        FrameLayout icon=new FrameLayout(getContext());icon.setBackground(shape(active?GOLD:PAPER,17,0));
         NativeDesign.Icon li=new NativeDesign.Icon(getContext(),id,color);FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(dp(23),dp(23),Gravity.CENTER);icon.addView(li,ip);
-        l.addView(icon,new LayoutParams(dp(49),dp(31)));
-        TextView v=text(label,lang.equals("ar")?10:11,color,active);v.setGravity(Gravity.CENTER);v.setMaxLines(1);v.setEllipsize(android.text.TextUtils.TruncateAt.END);l.addView(v,new LayoutParams(-1,-2));
+        l.addView(icon,new LayoutParams(dp(48),dp(32)));space(l,3);
+        TextView v=text(label,lang.equals("ar")?11:11,color,active);v.setGravity(Gravity.CENTER);v.setMaxLines(1);v.setEllipsize(android.text.TextUtils.TruncateAt.END);l.addView(v,new LayoutParams(-1,-2));
         click(l,label,()->{if(!tab.equals(id))go.run();},PAPER,14);nav.addView(l,new LayoutParams(0,-1,1));
     }
     private void notifyReturns(){
@@ -658,8 +680,9 @@ final class NativeStorefront extends LinearLayout {
         cover.setMinimumHeight(dp(wide?230:284));cover.setElevation(dp(2));body.addView(cover,new LayoutParams(-1,-2));space(body,16);
 
         Product oil=product("extra-virgin-olive-oil");if(oil!=null){
-            LinearLayout feature=row();feature.setOnClickListener(v->showCatalogue("Olive Oil"));pad(feature,12,12,12,12);feature.setBackground(NativeDesign.wash(getContext(),0xff344c22,0xff172f1c,20));ImageView photo=image("",ImageView.ScaleType.CENTER_CROP);showProductPhoto(photo,oil.id,oil.live,false);photo.setBackground(shape(PAPER,16,0));photo.setClipToOutline(true);feature.addView(photo,new LayoutParams(dp(115),dp(146)));
-            LinearLayout details=col();pad(details,13,0,0,0);details.setGravity(Gravity.CENTER_VERTICAL);details.addView(text(t("Extra virgin olive oil","زيت زيتون بكر ممتاز","Huile d’olive vierge extra"),21,PAPER,true));feature.setFocusable(true);feature.setContentDescription(t("Olive oil","زيت الزيتون","Huile d’olive"));feature.addView(details,new LayoutParams(0,-2,1));feature.addView(new NativeDesign.Icon(getContext(),"chevron",GOLD),new LayoutParams(dp(27),dp(27)));body.addView(feature,new LayoutParams(-1,-2));space(body,23);
+            LinearLayout feature=row();feature.setOnClickListener(v->showCatalogue("Olive Oil"));pad(feature,12,12,12,12);feature.setBackground(NativeDesign.ripple(getContext(),PAPER,21,0xffd9cba4));ImageView photo=image("",ImageView.ScaleType.CENTER_CROP);showProductPhoto(photo,oil.id,oil.live,false);photo.setBackground(shape(PAPER,16,0));photo.setClipToOutline(true);feature.addView(photo,new LayoutParams(dp(115),dp(146)));
+            LinearLayout details=col();pad(details,13,0,0,0);details.setGravity(Gravity.CENTER_VERTICAL);TextView title=text(t("Extra virgin olive oil","زيت زيتون بكر ممتاز","Huile d’olive vierge extra"),20,NativeDesign.DEEP,true);title.setLineSpacing(dp(1),1.04f);details.addView(title);space(details,8);
+            TextView go=text(t("Shop olive oil","تسوّق زيت الزيتون","Voir les huiles"),13,GREEN,true);go.setMaxLines(2);details.addView(go);feature.setFocusable(true);feature.setContentDescription(t("Olive oil","زيت الزيتون","Huile d’olive"));feature.addView(details,new LayoutParams(0,-2,1));FrameLayout arrow=new FrameLayout(getContext());arrow.setBackground(shape(0xfff8e9bd,18,0));arrow.addView(new NativeDesign.Icon(getContext(),"chevron",GREEN),new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.CENTER));feature.addView(arrow,new LayoutParams(dp(34),dp(34)));body.addView(feature,new LayoutParams(-1,-2));space(body,23);
         }
         ArrayList<Product> festive=selectProducts("festive-gift-box-10","festive-gift-box-12","festive-gift-box-25");if(!festive.isEmpty()){LinearLayout gifts=row();pad(gifts,15,10,12,10);
             click(gifts,t("Festive Collection","مجموعة الأعياد","Collection festive"),()->open("/gift"),0xff70263b,18);
@@ -838,15 +861,19 @@ final class NativeStorefront extends LinearLayout {
         line.addView(new NativeDesign.Icon(getContext(),"chevron",MUTED),new LayoutParams(dp(17),dp(17)));
         click(line,title,tap,PAPER,12);line.setMinimumHeight(dp(52));links.addView(line,new LayoutParams(-1,-2));
     }
-    String voucherValue(JSONObject data){
-        JSONArray levels=data.optJSONArray("rewards");
-        if(levels==null||levels.length()==0)return t("Rewards unavailable","المكافآت غير متاحة","Récompenses indisponibles");
-        double best=0;
+    private double bestVoucher(JSONObject data){
+        JSONArray levels=data.optJSONArray("rewards");if(levels==null)return 0;double best=0;
         for(int i=0;i<levels.length();i++){
             JSONObject level=levels.optJSONObject(i);
             if(level!=null&&level.optBoolean("active",true)&&level.optInt("points")>0&&level.optInt("points")<=data.optInt("balance"))
                 best=Math.max(best,level.optDouble("value",0));
         }
+        return best;
+    }
+    String voucherValue(JSONObject data){
+        JSONArray levels=data.optJSONArray("rewards");if(levels==null||levels.length()==0)return t("Rewards unavailable","المكافآت غير متاحة","Récompenses indisponibles");
+        double best=bestVoucher(data);
+        if(best<=0)return t("No voucher unlocked yet","لم تُفتح قسيمة بعد","Aucun bon débloqué");
         return t("Best voucher ","أعلى قسيمة ","Meilleur bon ")+String.format(Locale.US,"$%.2f",best);
     }
     private void member(){
@@ -858,19 +885,20 @@ final class NativeStorefront extends LinearLayout {
             wallet.setBackground(NativeDesign.wash(getContext(),NativeDesign.GREEN,NativeDesign.DEEP,24));wallet.setElevation(dp(3));
             LinearLayout top=row();
             top.addView(text(t("Mouneh Wallet","محفظة المونة","Portefeuille Mouneh"),20,PAPER,true),new LayoutParams(0,-2,1));
-            ImageView seal=new ImageView(getContext());seal.setImageResource(R.drawable.app_icon);seal.setBackground(shape(PAPER,23,0));seal.setClipToOutline(true);
+            ImageView seal=NativeDesign.roundLogo(getContext());
             top.addView(seal,new LayoutParams(dp(44),dp(44)));wallet.addView(top);space(wallet,13);
             wallet.addView(text((signed?memberData.optString("balance","—"):"+20")+t(" points"," نقطة"," points"),32,GOLD,true));
             space(wallet,6);
             wallet.addView(text(signed?voucherValue(memberData):t("Create your account and verify your email. One welcome bonus per customer, phone and email.","أنشئ حسابك وأكّد بريدك الإلكتروني. مكافأة واحدة لكل عميل ورقم هاتف وبريد إلكتروني.","Créez votre compte et confirmez votre e-mail. Une prime par client, numéro et adresse e-mail."),15,PAPER,false));
             if(signed&&points){
+                addWalletProgress(wallet,memberData);
                 space(wallet,14);
-                wallet.addView(button(t("Redeem","استبدال","Utiliser"),()->open("/account#points"),GOLD,NativeDesign.DEEP));
+                wallet.addView(button(bestVoucher(memberData)>0?t("Redeem","استبدال","Utiliser"):t("View rewards","عرض المكافآت","Voir les récompenses"),()->open("/account#points"),GOLD,NativeDesign.DEEP));
             }
             body.addView(wallet,new LayoutParams(-1,-2));space(body,14);
         }
         if(memberStatus.equals("loading")){
-            LinearLayout status=row();pad(status,12,13,12,13);status.setBackground(shape(PAPER,14,0));ProgressBar p=new ProgressBar(getContext());p.setIndeterminateTintList(ColorStateList.valueOf(GREEN));status.addView(p,new LayoutParams(dp(24),dp(24)));TextView label=text(t("Loading secure account…","جارٍ تحميل الحساب الآمن…","Chargement du compte sécurisé…"),14,MUTED,false);pad(label,12,0,0,0);status.addView(label,new LayoutParams(0,-2,1));body.addView(status);
+            LinearLayout status=row();pad(status,12,13,12,13);status.setBackground(shape(PAPER,14,0));ProgressBar p=new ProgressBar(getContext());p.setIndeterminateTintList(ColorStateList.valueOf(GREEN));status.addView(p,new LayoutParams(dp(24),dp(24)));TextView label=text(t("Loading secure account…","جارٍ تحميل الحساب الآمن…","Chargement du compte sécurisé…"),14,MUTED,false);pad(label,12,0,0,0);status.addView(label,new LayoutParams(0,-2,1));body.addView(status);space(body,10);LinearLayout placeholder=col();pad(placeholder,16,16,16,10);placeholder.setBackground(shape(PAPER,17,LINE));placeholder.addView(NativeDesign.skeleton(getContext()));body.addView(placeholder);
         }else if(signed){
             if(!points){
                 String n=memberData.optString("name","");if(!n.isEmpty()){body.addView(text(t("Hello, ","مرحباً، ","Bonjour, ")+n,20,INK,true));space(body,12);}
@@ -893,20 +921,6 @@ final class NativeStorefront extends LinearLayout {
             body.addView(button(t("Try again","حاول مجدداً","Réessayer"),this::refreshMember,GREEN,0xffffffff),new LayoutParams(-1,dp(48)));space(body,8);body.addView(button(t("Continue to secure sign-in","المتابعة لتسجيل الدخول الآمن","Continuer vers la connexion sécurisée"),()->open("/account?auth=signin#signin"),PAPER,GREEN));
         }
         if(points){
-            if(signed){
-                int total=memberData.optInt("balance",0),next=Integer.MAX_VALUE;String nextValue="";
-                JSONArray levels=memberData.optJSONArray("rewards");
-                if(levels!=null)for(int i=0;i<levels.length();i++){
-                    JSONObject level=levels.optJSONObject(i);if(level==null)continue;
-                    int target=level.optInt("points",0);if(level.optBoolean("active",true)&&target>total&&target<next){next=target;nextValue="$"+level.optString("value");}
-                }
-                if(next<Integer.MAX_VALUE){
-                    ProgressBar bar=new ProgressBar(getContext(),null,android.R.attr.progressBarStyleHorizontal);
-                    bar.setMax(next);bar.setProgress(total);bar.setProgressTintList(ColorStateList.valueOf(GREEN));
-                    body.addView(bar,new LayoutParams(-1,dp(12)));
-                    body.addView(text((next-total)+t(" points to unlock "," نقطة للحصول على "," points pour débloquer ")+nextValue,14,GREEN,true));
-                }
-            }
             JSONArray rewards=memberData.optJSONArray("rewards");if(rewards!=null&&rewards.length()>0){space(body,20);body.addView(text(t("Reward options","خيارات المكافآت","Options de récompense"),18,INK,true));space(body,9);
                 for(int i=0;i<rewards.length();i++){JSONObject reward=rewards.optJSONObject(i);if(reward==null)continue;
                     if(!reward.optBoolean("active",true))continue;String label=reward.optString("points")+" "+t("points","نقطة","points"),value="$"+reward.optString("value");accountRow(body,label,value,()->open("/account#points"));}
@@ -919,6 +933,17 @@ final class NativeStorefront extends LinearLayout {
             accountRow(body,t("Contact support","اتصل بالدعم","Contacter l’assistance"),"",()->open("/contact"));
         }
         if(signed){space(body,12);body.addView(button(t("Refresh account","تحديث الحساب","Actualiser le compte"),this::refreshMember,PAPER,GREEN));}
+    }
+    private void addWalletProgress(LinearLayout wallet,JSONObject data){
+        int total=Math.max(0,data.optInt("balance",0)),next=Integer.MAX_VALUE;String nextValue="";
+        JSONArray rewards=data.optJSONArray("rewards");
+        if(rewards!=null)for(int i=0;i<rewards.length();i++){
+            JSONObject reward=rewards.optJSONObject(i);if(reward==null||!reward.optBoolean("active",true))continue;
+            int points=reward.optInt("points",0);if(points>total&&points<next){next=points;nextValue="$"+reward.optString("value");}
+        }
+        if(next==Integer.MAX_VALUE)return;
+        space(wallet,14);TextView caption=text((next-total)+t(" points to unlock "," نقطة للحصول على "," points pour débloquer ")+nextValue,14,PAPER,false);
+        wallet.addView(caption);space(wallet,8);ProgressBar meter=NativeDesign.progress(getContext(),next,total,GOLD,0xff3d694a);meter.setContentDescription(total+" / "+next);wallet.addView(meter,new LayoutParams(-1,dp(10)));
     }
     private void accountRow(LinearLayout body,String title,String value,Runnable action){
         LinearLayout row=row();pad(row,14,12,14,12);TextView label=text(title,15,INK,true);row.addView(label,new LayoutParams(0,-2,1));if(!value.isEmpty()){TextView v=text(value,15,GREEN,true);pad(v,8,0,8,0);row.addView(v);}
@@ -1152,7 +1177,7 @@ final class NativeStorefront extends LinearLayout {
         if(footer.getChildCount()>1)footer.removeViewAt(1);
         TextView info=button(t("Details","التفاصيل","Détails"),()->openProduct(p),NativeDesign.SURFACE,GREEN);
         buy.addView(info,new LayoutParams(-1,-1));
-        price.setText(productPrice(p));
+        price.setText(productPrice(p));price.setTextDirection(NativeDesign.arabic(price.getText())?View.TEXT_DIRECTION_FIRST_STRONG:View.TEXT_DIRECTION_LTR);
         TextView size=(TextView)card.getChildAt(3);
         size.setCompoundDrawablesRelative(null,null,null,null);pad(size,0,0,0,0);size.setOnClickListener(null);size.setClickable(false);size.setFocusable(false);
         size.setText(categoryName(p.category));size.setBackground(null);
@@ -1180,7 +1205,7 @@ final class NativeStorefront extends LinearLayout {
         if(ids.isEmpty()){showProductPhoto(cardPhoto(card),p.id,p.live,false);return;}
         int current=Math.max(0,ids.indexOf(choice(p.id)));
         if(p.id.equals("extra-virgin-olive-oil"))showSizePhoto(cardPhoto(card),p.id,p.live,ids.get(current),false);
-        price.setText(prices.get(current));size.setTextColor(GREEN);
+        price.setText(prices.get(current));price.setTextDirection(View.TEXT_DIRECTION_LTR);size.setTextColor(GREEN);
         size.setText(names.get(current));size.setCompoundDrawablesRelative(null,null,null,null);
         String selected=ids.get(current);
         long amount=-1;
@@ -1208,6 +1233,7 @@ final class NativeStorefront extends LinearLayout {
             if(priceRow.getChildCount()>1)priceRow.removeViewAt(1);
             bar.setVisibility(VISIBLE);
             if(qty==0){
+                bar.setBackground(null);
                 TextView label=(TextView)priceRow.getChildAt(0);
                 int available=(getResources().getConfiguration().screenWidthDp-38)/columns()-14;
                 if((tab.equals("shop")||tab.equals("search")) &&
@@ -1222,7 +1248,8 @@ final class NativeStorefront extends LinearLayout {
                 pad(add,2,0,2,0);add.setContentDescription(add.getText()+" "+p.name(lang)+" "+names.get(current));
                 bar.addView(add,new LayoutParams(-1,-1));
             }else{
-                TextView minus=button("−",()->change(p,selected,cost,-1),NativeDesign.SURFACE,GREEN);
+                bar.setBackground(shape(NativeDesign.SOFT,14,LINE));
+                TextView minus=button("−",()->change(p,selected,cost,-1),NativeDesign.SOFT,GREEN);
                 TextView more=button("+",()->change(p,selected,cost,1),GOLD,GREEN);
                 minus.setContentDescription(t("Decrease ","إنقاص ","Diminuer ")+p.name(lang));
                 more.setContentDescription(t("Increase ","زيادة ","Augmenter ")+p.name(lang));
@@ -1231,7 +1258,7 @@ final class NativeStorefront extends LinearLayout {
             }
         };
         steppers.put(buy,refresh);refresh.run();
-        if(ids.size()==1){size.setGravity(Gravity.CENTER);size.setBackground(shape(NativeDesign.SURFACE,14,0));return;}
+        if(ids.size()==1){size.setGravity(Gravity.CENTER);size.setBackground(shape(NativeDesign.SOFT,12,LINE));return;}
         size.setGravity(Gravity.CENTER);size.setFocusable(true);
         android.graphics.drawable.Drawable arrow=new android.graphics.drawable.Drawable(){
             public void draw(Canvas c){Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);brush.setColor(GREEN);brush.setStyle(Paint.Style.STROKE);brush.setStrokeWidth(dp(2));brush.setStrokeCap(Paint.Cap.ROUND);Path path=new Path();path.moveTo(dp(4),dp(8));path.lineTo(dp(10),dp(14));path.lineTo(dp(16),dp(8));c.drawPath(path,brush);}
@@ -1239,7 +1266,7 @@ final class NativeStorefront extends LinearLayout {
             public void setAlpha(int a){} public void setColorFilter(ColorFilter f){}
         };
         arrow.setBounds(0,0,dp(20),dp(20));size.setCompoundDrawablesRelative(null,null,arrow,null);pad(size,12,0,8,0);
-        size.setBackground(NativeDesign.ripple(getContext(),0xffeaf2e4,14,0xffb6cdae));
+        size.setBackground(NativeDesign.ripple(getContext(),NativeDesign.SOFT,12,0xffb9cbb4));
         size.setOnClickListener(v->new ShopSheet(getContext(),lang).heading(p.name(lang))
             .setSingleChoiceItems(labels.toArray(new String[0]),current,(dialog,index)->{
                 choose(p.id,ids.get(index));dialog.dismiss();bindSize(card,p,price);
@@ -1259,14 +1286,14 @@ final class NativeStorefront extends LinearLayout {
     }
     private ImageView cardPhoto(LinearLayout card){return (ImageView)((FrameLayout)card.getChildAt(0)).getChildAt(0);}
     private LinearLayout gridCard(){
-        LinearLayout card=col();card.setElevation(dp(1));pad(card,7,7,7,8);card.setBackground(shape(PAPER,20,LINE));card.setClipToOutline(true);
+        LinearLayout card=col();card.setElevation(dp(1));pad(card,8,8,8,8);card.setBackground(shape(PAPER,18,LINE));card.setClipToOutline(true);
         ImageView picture=image("",ImageView.ScaleType.FIT_CENTER);picture.setBackground(shape(NativeDesign.SURFACE,12,0));FrameLayout art=new FrameLayout(getContext());
         art.addView(picture,new FrameLayout.LayoutParams(-1,-1));
         card.addView(art,new LayoutParams(-1,dp(133)));space(card,8);
         boolean shopping=tab.equals("shop")||tab.equals("search");
-        TextView name=text("",shopping?15:16,NativeDesign.DEEP,!shopping);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.CENTER_VERTICAL);name.setLineSpacing(0,1);card.addView(name,new LayoutParams(-1,dp((lang.equals("ar")?56:50)*Math.max(1f,getResources().getConfiguration().fontScale))));
+        TextView name=text("",shopping?15:16,NativeDesign.DEEP,!shopping);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.START|Gravity.TOP);pad(name,1,3,1,0);name.setLineSpacing(dp(1),1.02f);card.addView(name,new LayoutParams(-1,dp((lang.equals("ar")?60:46)*Math.max(1f,getResources().getConfiguration().fontScale))));
         TextView category=text("",shopping?14:16,MUTED,!shopping);category.setMaxLines(1);category.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(category,new LayoutParams(-1,dp((shopping?48:54)*Math.max(1f,getResources().getConfiguration().fontScale))));
-        LinearLayout actions=row();TextView price=text("",shopping?19:22,GREEN,true);price.setTypeface(NativeDesign.brandPrice(getContext(),lang.equals("ar")));price.setGravity(Gravity.CENTER_VERTICAL);price.setMaxLines(2);price.setEllipsize(android.text.TextUtils.TruncateAt.END);actions.addView(price,new LayoutParams(0,dp(45),1));
+        LinearLayout actions=row();TextView price=text("",shopping?18:21,GREEN,true);price.setTypeface(NativeDesign.brandPrice(getContext(),lang.equals("ar")));price.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);pad(price,1,0,4,0);price.setMaxLines(2);price.setTextDirection(View.TEXT_DIRECTION_LTR);price.setEllipsize(android.text.TextUtils.TruncateAt.END);actions.addView(price,new LayoutParams(0,dp(45),1));
         TextView save=text("",18,GREEN,true);save.setGravity(Gravity.CENTER);
         save.setTextSize(22);save.setBackground(NativeDesign.ripple(getContext(),0xfafffdf6,24,LINE));
         art.addView(save,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END|Gravity.TOP));
@@ -1285,7 +1312,7 @@ final class NativeStorefront extends LinearLayout {
         String flag=bestSeller(p)?t("Bestseller","الأكثر مبيعاً","Top vente"):fresh(p)?t("New","جديد","Nouveau"):"";
         badge.setTag(flag);badge.setMaxLines(1);badge.setEllipsize(android.text.TextUtils.TruncateAt.END);
         badge.setText(flag);badge.setVisibility(flag.isEmpty()?GONE:VISIBLE);badge.setBackground(shape(GREEN,10,0));
-        card.setBackground(NativeDesign.ripple(getContext(),PAPER,17,LINE));card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);card.setOnClickListener(v->{hideKeyboard();openProduct(p);});bindSize(card,p,(TextView)actions.getChildAt(0));
+        card.setBackground(NativeDesign.ripple(getContext(),PAPER,18,LINE));card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);card.setOnClickListener(v->{hideKeyboard();openProduct(p);});bindSize(card,p,(TextView)actions.getChildAt(0));
     }
     private final class ProductAdapter extends BaseAdapter{
         private final int span=columns();

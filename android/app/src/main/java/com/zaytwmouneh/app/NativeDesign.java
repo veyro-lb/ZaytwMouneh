@@ -85,7 +85,7 @@ final class NativeDesign {
             String file="native/fonts/"+face+(face.equals("arabic")&&bold?"-bold":"")+".ttf";
             Typeface result;
             if(android.os.Build.VERSION.SDK_INT>=26&&!face.equals("arabic"))
-                result=new Typeface.Builder(c.getAssets(),file).setFontVariationSettings("'wght' "+(bold?700:400)).build();
+                result=new Typeface.Builder(c.getAssets(),file).setFontVariationSettings("'wght' "+(bold?600:400)).build();
             else result=Typeface.createFromAsset(c.getAssets(),file);
             if(result!=null){fonts.put(key,result);return result;}
         }catch(RuntimeException ignored){}
@@ -93,8 +93,8 @@ final class NativeDesign {
     }
     static void appear(View v){
         if(android.os.Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
-        v.setAlpha(.74f);v.setTranslationY(dp(v.getContext(),5));
-        v.animate().alpha(1f).translationY(0).setDuration(165).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        v.animate().cancel();v.setAlpha(.90f);v.setTranslationY(dp(v.getContext(),3));
+        v.animate().alpha(1f).translationY(0).setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
     static GradientDrawable wash(Context c,int start,int end,int radius){
         GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});
@@ -103,7 +103,24 @@ final class NativeDesign {
     static Typeface brandPrice(Context c,boolean ar){return brand(c,ar?"arabic":"body",true);}
     static void style(TextView v,boolean bold,boolean ar){boolean title=bold&&!ar&&v.getTextSize()/v.getResources().getDisplayMetrics().scaledDensity>=19.9f;
         v.setTypeface(brand(v.getContext(),ar?"arabic":title?"display":"body",bold));
-        v.setIncludeFontPadding(false);if(!ar&&bold)v.setLetterSpacing(title?0:-.012f);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
+        v.setIncludeFontPadding(ar);if(!ar&&bold)v.setLetterSpacing(title?0:-.008f);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
+    static ProgressBar progress(Context c,int max,int value,int color,int track){
+        ProgressBar bar=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(Math.max(1,max));bar.setProgress(Math.max(0,Math.min(max,value)));
+        bar.setProgressTintList(ColorStateList.valueOf(color));bar.setProgressBackgroundTintList(ColorStateList.valueOf(track));
+        return bar;
+    }
+    static GradientDrawable photoPlaceholder(Context c){
+        return wash(c,0xfff4efe5,0xffe9e2d4,12);
+    }
+    static LinearLayout skeleton(Context c){
+        LinearLayout lines=new LinearLayout(c);lines.setOrientation(LinearLayout.VERTICAL);
+        for(int width:new int[]{-1,-1,108}){
+            View strip=new View(c);strip.setBackground(shape(c,SURFACE,7,0));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(width<0?-1:dp(c,width),dp(c,12));lp.bottomMargin=dp(c,8);lines.addView(strip,lp);
+        }
+        lines.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return lines;
+    }
     static GradientDrawable shape(Context c,int fill,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,radius));if(stroke!=0)d.setStroke(dp(c,1),stroke);return d;}
     static RippleDrawable ripple(Context c,int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(fill==GREEN||fill==DEEP?0x28ffffff:0x1b12452b),shape(c,fill,radius,stroke),null);}
     static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);r.run();});}
@@ -112,11 +129,18 @@ final class NativeDesign {
         FrameLayout f=new FrameLayout(c);Icon v=new Icon(c,icon,fg);FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(c,23),dp(c,23),Gravity.CENTER);f.addView(v,p);action(f,desc,action,bg,15,0);return f;
     }
     static final class CartButton extends FrameLayout{
-        final TextView badge;final String desc;
+        final TextView badge;final String desc;private int count;
         CartButton(Context c,String description,Runnable tap){super(c);desc=description;setBackground(ripple(c,SOFT,16,0));Icon icon=new Icon(c,"bag",GREEN);FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(dp(c,24),dp(c,24),Gravity.CENTER);addView(icon,ip);
             badge=new TextView(c);badge.setTextSize(10);badge.setTextColor(DEEP);style(badge,true,false);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(c,17));badge.setPadding(dp(c,3),0,dp(c,3),0);badge.setBackground(shape(c,GOLD,10,0));
             FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(c,17),Gravity.TOP|Gravity.END);bp.setMargins(dp(c,2),dp(c,2),dp(c,2),0);addView(badge,bp);action(this,description,tap,SOFT,16,0);setCount(0);}
-        void setCount(int n){badge.setText(n>99?"99+":String.valueOf(Math.max(0,n)));badge.setVisibility(n>0?VISIBLE:GONE);setContentDescription(desc+" · "+n);}
+        void setCount(int n){
+            boolean added=n>count&&isAttachedToWindow();count=n;
+            badge.setText(n>99?"99+":String.valueOf(Math.max(0,n)));badge.setVisibility(n>0?VISIBLE:GONE);setContentDescription(desc+" · "+n);
+            if(added&&(android.os.Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled())){
+                badge.animate().cancel();badge.setScaleX(.82f);badge.setScaleY(.82f);
+                badge.animate().scaleX(1f).scaleY(1f).setDuration(190).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            }
+        }
     }
     /** Vector icons drawn in Android Canvas for native scaling and accessibility. */
     static final class Icon extends View{

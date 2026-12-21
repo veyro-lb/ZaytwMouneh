@@ -74,3 +74,19 @@ for(const lang of ["en","ar","fr"]){
 assert(ui.includes("Nothing saved yet")&&ui.includes("No products found")&&ui.includes("This list is empty"));
 console.log("PASS: packaged category artwork, actual pack prices, contextual empty states, structured checkout and website reward ladder");
 
+
+// Shop chrome remains compact: category selection is in the existing filter sheet,
+// not a spare Categories/product-count row.
+assert(!ui.includes("categoryButton")&&!ui.includes("resultLabel"));
+assert(ui.includes("categoryValues.get(chosenCategory[0])")&&ui.includes("updateShopFilter()"));
+const notify=read(dir+"ShopNotification.java"),reminder=read(dir+"PantryReminder.java");
+assert(notify.includes("R.drawable.zwm_notification_icon")&&notify.includes("R.drawable.app_icon"));
+assert(notify.includes("RingtoneManager.TYPE_NOTIFICATION")&&notify.includes("NotificationManager.IMPORTANCE_DEFAULT"));
+assert(notify.includes("if(existing==null)")&&notify.includes("Notification.VISIBILITY_PRIVATE"));
+assert(notify.includes("POST_NOTIFICATIONS")&&notify.includes("areNotificationsEnabled()"));
+assert(!notify.includes("setBypassDnd")&&!notify.includes("AudioManager"));
+assert(activity.includes("ShopNotification.RECEIPTS")&&reminder.includes("ShopNotification.PANTRY")&&ui.includes("ShopNotification.STOCK"));
+assert(ui.includes('flags.get("watch-device:"+p.id)')&&activity.includes("notificationPreferences(()->receiptNotification(shipping))"));
+assert(fs.existsSync(path.join(root,"android/app/src/main/res/drawable/zwm_notification_icon.xml")));
+console.log("PASS: compact shop and opt-in branded notifications, with device-controlled sound and private details");
+

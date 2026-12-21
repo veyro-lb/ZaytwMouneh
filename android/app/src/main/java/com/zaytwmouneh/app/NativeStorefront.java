@@ -547,21 +547,21 @@ final class NativeStorefront extends LinearLayout {
     private void render(boolean animate){
         steppers.clear();basketLink=null;homeWallet=null;hideKeyboard();removeAllViews();list=null;adapter=null;categoryRail=null;categoryButton=null;
         setLayoutDirection(lang.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        // Symmetrical accessory slots keep the logo and wordmark centred on the screen.
+        // Keep the original logo and wordmark aligned with the leading edge (mirrored in Arabic).
         int screenWidth=getResources().getConfiguration().screenWidthDp;
-        boolean directLanguage=screenWidth>=390&&getResources().getConfiguration().fontScale<=1.15f;
+        boolean directLanguage=screenWidth>=360&&getResources().getConfiguration().fontScale<=1.15f;
         int side=directLanguage?96:48, headerPad=8;
         header=row();pad(header,headerPad,0,headerPad,0);header.setBackgroundColor(NativeDesign.HEADER_IVORY);
         LinearLayout leading=row(),trailing=row();leading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);trailing.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         FrameLayout menuButton=NativeDesign.iconButton(getContext(),"menu",t("Open menu","افتح القائمة","Ouvrir le menu"),()->showNavigationMenu(null),NativeDesign.HEADER_IVORY,NativeDesign.HEADER_GREEN);
         leading.addView(menuButton,new LayoutParams(dp(48),dp(48)));
-        header.addView(leading,new LayoutParams(dp(side),dp(48)));
-        LinearLayout brandGroup=row();brandGroup.setGravity(Gravity.CENTER);brandGroup.setTag("centered-brand");
+        header.addView(leading,new LayoutParams(dp(48),dp(48)));
+        LinearLayout brandGroup=row();brandGroup.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);brandGroup.setTag("side-brand");
         ImageView logo=NativeDesign.roundLogo(getContext());logo.setContentDescription(null);
-        int logoSize=directLanguage&&screenWidth<420?34:40;
+        int logoSize=screenWidth<360?36:40;
         LayoutParams lpLogo=new LayoutParams(dp(logoSize),dp(logoSize));lpLogo.setMarginEnd(dp(6));brandGroup.addView(logo,lpLogo);
         LinearLayout wordmark=col();wordmark.setGravity(Gravity.CENTER_VERTICAL);
-        int available=Math.max(64,screenWidth-2*headerPad-2*side-logoSize-6);
+        int available=Math.max(64,screenWidth-2*headerPad-48-side-logoSize-6);
         TextView brand=text(t("Zayt w Mouneh","زيت ومونة","Zayt w Mouneh"),20,NativeDesign.HEADER_GREEN,false);
         NativeDesign.headerTypeface(brand,lang.equals("ar"));brand.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);brand.setMaxLines(1);
         if(android.os.Build.VERSION.SDK_INT>=26)brand.setAutoSizeTextTypeUniformWithConfiguration(12,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -721,6 +721,15 @@ final class NativeStorefront extends LinearLayout {
         cover.addView(hc,new FrameLayout.LayoutParams(wide?dp(getResources().getConfiguration().screenWidthDp*.46f):-1,-2,Gravity.START|Gravity.BOTTOM));
         cover.setMinimumHeight(dp(wide?230:284));cover.setElevation(dp(2));body.addView(cover,new LayoutParams(-1,-2));space(body,18);
 
+        sectionTitle(body,t("Categories","الفئات","Catégories"),t("View all","عرض الكل","Tout voir"),()->showCatalogue(""));
+        LinearLayout categoriesRow=row();categoriesRow.setGravity(Gravity.TOP);categoriesRow.setTag("home-categories");String[] cats={"Olive Oil","Honey","Mouneh","Spices"};String[] ids={"extra-virgin-olive-oil","oak-honey","zaatar-baladi-extra","bhar-dajaj"};
+        HorizontalScrollView aisles=new HorizontalScrollView(getContext());aisles.setHorizontalScrollBarEnabled(false);aisles.setTag("home-category-rail");
+        for(int i=0;i<cats.length;i++)category(categoriesRow,cats[i],ids[i]);
+        for(String name:categories)if(!Arrays.asList(cats).contains(name)){
+            for(Product p:products)if(name.equals(p.category)){category(categoriesRow,name,p.id);break;}
+        }
+        aisles.addView(categoriesRow);body.addView(aisles,new LayoutParams(-1,-2));space(body,22);
+
         Product oil=product("extra-virgin-olive-oil");if(oil!=null){
             // Signature olive oil: a full-bleed, unpadded original photograph and editorial copy.
             LinearLayout feature=row();feature.setTag("signature-oil");feature.setGravity(Gravity.CENTER_VERTICAL);
@@ -758,14 +767,6 @@ final class NativeStorefront extends LinearLayout {
             gifts.addView(text(t("Festive Collection","مجموعة الأعياد","Collection festive"),23,PAPER,true),new LayoutParams(0,-2,1));
             gifts.addView(new NativeDesign.Icon(getContext(),"chevron",GOLD),new LayoutParams(dp(27),dp(27)));
             body.addView(gifts);space(body,10);productRail(body,festive);space(body,24);}
-        sectionTitle(body,t("Categories","الفئات","Catégories"),t("View all","عرض الكل","Tout voir"),()->showCatalogue(""));
-        LinearLayout categoriesRow=row();categoriesRow.setGravity(Gravity.TOP);String[] cats={"Olive Oil","Honey","Mouneh","Spices"};String[] ids={"extra-virgin-olive-oil","oak-honey","zaatar-baladi-extra","bhar-dajaj"};
-        HorizontalScrollView aisles=new HorizontalScrollView(getContext());aisles.setHorizontalScrollBarEnabled(false);
-        for(int i=0;i<cats.length;i++)category(categoriesRow,cats[i],ids[i]);
-        for(String name:categories)if(!Arrays.asList(cats).contains(name)){
-            for(Product p:products)if(name.equals(p.category)){category(categoriesRow,name,p.id);break;}
-        }
-        aisles.addView(categoriesRow);body.addView(aisles,new LayoutParams(-1,-2));space(body,22);
         ArrayList<Product> popular=new ArrayList<>();
         for(Product item:products)if(bestSeller(item)&&popular.size()<8)popular.add(item);
         if(!popular.isEmpty()){
@@ -834,8 +835,16 @@ final class NativeStorefront extends LinearLayout {
         for(Product p:rows){LinearLayout card=gridCard();bindCard(card,p,dp(width-20));LayoutParams lp=new LayoutParams(dp(width),-2);lp.setMarginEnd(dp(9));cards.addView(card,lp);}body.addView(rail,new LayoutParams(-1,-2));
     }
     private void category(LinearLayout row,String category,String id){
-        LinearLayout tile=col();pad(tile,4,5,4,5);tile.setGravity(Gravity.CENTER_HORIZONTAL);ImageView picture=image("",ImageView.ScaleType.FIT_CENTER);Product p=product(id);if(p!=null)showProductPhoto(picture,p.id,p.live,false);else picture.setImageResource(R.drawable.app_icon);
-        picture.setScaleType(ImageView.ScaleType.CENTER_CROP);picture.setBackground(shape(PAPER,48,LINE));picture.setClipToOutline(true);tile.addView(picture,new LayoutParams(dp(84),dp(84)));space(tile,7);TextView title=text(categoryName(category),13,GREEN,true);title.setGravity(Gravity.CENTER);title.setMaxLines(2);tile.addView(title,new LayoutParams(-1,-2));click(tile,categoryName(category),()->showCatalogue(category),PAPER,15);LayoutParams lp=new LayoutParams(dp(102),-2);lp.setMarginEnd(dp(8));row.addView(tile,lp);
+        int screen=getResources().getConfiguration().screenWidthDp;
+        int tileWidth=Math.max(60,Math.min(102,(screen-28)/4-4));
+        int diameter=Math.min(84,tileWidth-12);
+        LinearLayout tile=col();pad(tile,3,4,3,5);tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageView picture=image("",ImageView.ScaleType.FIT_CENTER);Product p=product(id);
+        if(p==null)for(Product item:products)if(category.equals(item.category)){p=item;break;}
+        if(p!=null)showProductPhoto(picture,p.id,p.live,false);else picture.setImageResource(R.drawable.app_icon);
+        picture.setScaleType(ImageView.ScaleType.CENTER_CROP);picture.setBackground(shape(PAPER,48,LINE));picture.setClipToOutline(true);tile.addView(picture,new LayoutParams(dp(diameter),dp(diameter)));
+        space(tile,6);TextView title=text(categoryName(category),13,GREEN,true);title.setGravity(Gravity.CENTER);title.setMaxLines(2);tile.addView(title,new LayoutParams(-1,-2));
+        click(tile,categoryName(category),()->showCatalogue(category),PAPER,15);LayoutParams lp=new LayoutParams(dp(tileWidth),-2);lp.setMarginEnd(dp(4));row.addView(tile,lp);
     }
     String categoryName(String c){
         if(lang.equals("fr"))return frenchCategories.optString(c,c);

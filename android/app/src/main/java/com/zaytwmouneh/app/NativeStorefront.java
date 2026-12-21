@@ -547,16 +547,28 @@ final class NativeStorefront extends LinearLayout {
     private void render(boolean animate){
         steppers.clear();basketLink=null;homeWallet=null;hideKeyboard();removeAllViews();list=null;adapter=null;categoryRail=null;categoryButton=null;
         setLayoutDirection(lang.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-        header=row();pad(header,12,5,12,5);header.setBackgroundColor(NativeDesign.DEEP);
-        FrameLayout menuButton=NativeDesign.iconButton(getContext(),"menu",t("Open menu","افتح القائمة","Ouvrir le menu"),()->showNavigationMenu(null),NativeDesign.DEEP,PAPER);
-        header.addView(menuButton,new LayoutParams(dp(46),dp(48)));
+        header=row();int headerPad=getResources().getConfiguration().screenWidthDp<360?8:16;
+        pad(header,headerPad,0,headerPad,0);header.setBackgroundColor(NativeDesign.HEADER_IVORY);
+        FrameLayout menuButton=NativeDesign.iconButton(getContext(),"menu",t("Open menu","افتح القائمة","Ouvrir le menu"),()->showNavigationMenu(null),NativeDesign.HEADER_IVORY,NativeDesign.HEADER_GREEN);
+        header.addView(menuButton,new LayoutParams(dp(48),dp(48)));
         ImageView logo=NativeDesign.roundLogo(getContext());
         LayoutParams lpLogo=new LayoutParams(dp(38),dp(38));lpLogo.setMarginEnd(dp(6));header.addView(logo,lpLogo);
-        TextView brand=text(t("Zayt w Mouneh","زيت ومونة","Zayt w Mouneh"),18,PAPER,true);brand.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.setMaxLines(1);
-        header.addView(brand,new LayoutParams(0,dp(48),1));
-        TextView language=button(lang.toUpperCase(Locale.ROOT),host::chooseLanguage,NativeDesign.DEEP,PAPER);language.setTextSize(12);pad(language,4,0,4,0);language.setBackground(NativeDesign.ripple(getContext(),NativeDesign.DEEP,24,0x66ffffff));LayoutParams langP=new LayoutParams(dp(42),dp(46));langP.setMarginEnd(dp(6));header.addView(language,langP);
+        LinearLayout wordmark=col();wordmark.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand=text(t("Zayt w Mouneh","زيت ومونة","Zayt w Mouneh"),20,NativeDesign.HEADER_GREEN,false);
+        NativeDesign.headerTypeface(brand,lang.equals("ar"));brand.setMaxLines(1);brand.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if(android.os.Build.VERSION.SDK_INT>=26)brand.setAutoSizeTextTypeUniformWithConfiguration(14,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        else if(getResources().getConfiguration().screenWidthDp<360)brand.setTextSize(16);
+        wordmark.addView(brand,new LayoutParams(-1,dp(27)));
+        TextView subtitle=text(t("LEBANON · EST. 2006","لبنان · منذ ٢٠٠٦","LIBAN · EST. 2006"),9,NativeDesign.HEADER_GREEN,false);
+        if(!lang.equals("ar"))subtitle.setLetterSpacing(.07f);subtitle.setMaxLines(1);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        wordmark.addView(subtitle,new LayoutParams(-1,-2));header.addView(wordmark,new LayoutParams(0,dp(48),1));
+        LinearLayout language=row();language.setGravity(Gravity.CENTER);
+        TextView code=text(lang.toUpperCase(Locale.ROOT),12,NativeDesign.HEADER_GREEN,false);
+        language.addView(code,new LayoutParams(-2,-2));language.addView(new NativeDesign.Icon(getContext(),"down",NativeDesign.HEADER_GREEN),new LayoutParams(dp(13),dp(13)));
+        NativeDesign.action(language,t("Choose language","اختر اللغة","Choisir la langue"),host::chooseLanguage,NativeDesign.HEADER_IVORY,12,0);
+        header.addView(language,new LayoutParams(dp(48),dp(48)));
         basketBadge=new NativeDesign.CartButton(getContext(),t("Basket","السلة","Panier"),()->open("/basket"));header.addView(basketBadge,new LayoutParams(dp(48),dp(48)));updateBasketBadge();
-        addView(header,new LayoutParams(-1,dp(62)));addView(NativeDesign.divider(getContext()));
+        addView(header,new LayoutParams(-1,dp(64)));addView(NativeDesign.headerDivider(getContext()));
         main=col();main.setBackgroundColor(CREAM);addView(main,new LayoutParams(-1,0,1));
         if(isHome())home();else if(isMemberTab())member();else if(tab.equals("list"))pantryBody();else catalogue();
         if(isHome()&&getResources().getConfiguration().screenHeightDp>=520){
@@ -623,6 +635,7 @@ final class NativeStorefront extends LinearLayout {
     }
     private void home(){
         ScrollView scroll=new ScrollView(getContext());scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->header.setElevation(y>0?dp(3):0));
         LinearLayout body=col();pad(body,14,12,14,26);scroll.addView(body,new ScrollView.LayoutParams(-1,-2));main.addView(scroll,new LayoutParams(-1,-1));
         LinearLayout search=row();pad(search,14,9,12,9);search.addView(new NativeDesign.Icon(getContext(),"search",MUTED),new LayoutParams(dp(23),dp(23)));
         TextView hint=text(t("Find your favourite mouneh","ابحث عن مونة تحبّها","Trouvez vos produits favoris"),15,MUTED,false);hint.setPaddingRelative(dp(10),0,0,0);hint.setMaxLines(1);hint.setEllipsize(android.text.TextUtils.TruncateAt.END);

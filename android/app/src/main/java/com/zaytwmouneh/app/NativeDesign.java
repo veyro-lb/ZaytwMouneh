@@ -11,8 +11,9 @@ import java.util.HashMap;
 
 /** Shared native brand system. No remote fonts, webpages, or layout dependencies. */
 final class NativeDesign {
-    static final int GREEN=0xff0f4a20, DEEP=0xff082d13, CREAM=0xfff7f0e2, PAPER=0xfffffaf0, INK=0xff1b211a,
-        MUTED=0xff596052, GOLD=0xffedca72, LINE=0xffe6e1d6, SOFT=0xffe7eee4, SURFACE=0xfff0eee5;
+    static final int GREEN=0xff24543a, DEEP=0xff123b29, CREAM=0xfffffcf5, PAPER=0xfffffefa, INK=0xff22281f,
+        MUTED=0xff596052, GOLD=0xffe9bf60, LINE=0xffe8e5da, SOFT=0xffe6eddf, SURFACE=0xfff3f0e9,
+        HARVEST=0xffd6a441, TERRA=0xffb95232, POMEGRANATE=0xff7d253b, SAGE=0xffdce5ce;
     private static final HashMap<String,Typeface> fonts=new HashMap<>();
     private NativeDesign(){}
     // Let the brand header extend behind the phone's status icons, without obscuring any controls.
@@ -51,7 +52,7 @@ final class NativeDesign {
             c.drawRect(0,0,getWidth(),getPaddingTop(),insetPaint);
         }
     }
-    static ImageView roundLogo(Context c){
+    static ImageView circleImage(Context c){
         ImageView logo=new ImageView(c){
             private final Path mask=new Path();
             @Override protected void onDraw(Canvas canvas){
@@ -63,9 +64,19 @@ final class NativeDesign {
         GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(PAPER);
         logo.setBackground(circle);
         logo.setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View v,Outline o){o.setOval(0,0,v.getWidth(),v.getHeight());}});
-        logo.setClipToOutline(true);logo.setImageResource(R.drawable.app_icon);
+        logo.setClipToOutline(true);logo.setScaleType(ImageView.ScaleType.CENTER_CROP);return logo;
+    }
+    static ImageView roundLogo(Context c){
+        ImageView logo=circleImage(c);logo.setImageResource(R.drawable.app_icon);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);return logo;
     }
+    static GradientDrawable circle(int fill,int stroke,int thickness){
+        GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(fill);
+        if(stroke!=0)circle.setStroke(thickness,stroke);return circle;
+    }
+    static boolean motion(){return android.os.Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled();}
+    static void fadeImage(View v){if(!motion())return;v.animate().cancel();v.setAlpha(.55f);v.animate().alpha(1f).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
+    static void pop(View v){if(!motion())return;v.animate().cancel();v.setScaleX(.87f);v.setScaleY(.87f);v.animate().scaleX(1f).scaleY(1f).setDuration(210).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
     static int dp(Context c,float v){return Math.round(c.getResources().getDisplayMetrics().density*v);}
     static synchronized Typeface font(boolean bold,boolean arabic){
         String key=(arabic?"ar":"latin")+(bold?"bold":"regular");Typeface cached=fonts.get(key);if(cached!=null)return cached;
@@ -127,6 +138,10 @@ final class NativeDesign {
     static View divider(Context c){View v=new View(c);v.setBackgroundColor(LINE);v.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(c,1)));return v;}
     static FrameLayout iconButton(Context c,String icon,String desc,Runnable action,int bg,int fg){
         FrameLayout f=new FrameLayout(c);Icon v=new Icon(c,icon,fg);FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(c,23),dp(c,23),Gravity.CENTER);f.addView(v,p);action(f,desc,action,bg,15,0);return f;
+    }
+    static FrameLayout circleButton(Context c,String icon,String desc,Runnable action,int bg,int fg){
+        FrameLayout f=iconButton(c,icon,desc,action,bg,fg);
+        f.setBackground(new RippleDrawable(ColorStateList.valueOf(0x25ffffff),circle(bg,0,0),null));return f;
     }
     static final class CartButton extends FrameLayout{
         final TextView badge;final String desc;private int count;

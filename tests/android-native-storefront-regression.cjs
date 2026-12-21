@@ -21,7 +21,7 @@ for(const lang of ["en","ar","fr"])for(const doc of ["terms","privacy","account-
 console.log("PASS: live catalogue and variants, saved native basket, country restrictions, source-based recipes and legal content");
 
 const d=read(dir+"NativeDesign.java");
-assert(ui.includes("productRail")&&ui.includes("sortProducts")&&ui.includes("refreshCategoryChips"));
+assert(ui.includes("productRail")&&ui.includes("filtered.sort(")&&ui.includes('sort.equals("price_desc")')&&ui.includes("refreshCategoryChips"));
 assert(ui.includes("new android.app.Dialog")&&ui.includes("NativeDesign.CartButton"));
 assert(activity.includes("NativeDesign.CartButton")&&activity.includes("renderDocumentBlocks")&&activity.includes("editorialHeader"));
 assert(activity.includes("renderBasket(new LinkedHashMap<>(catalogue),false)"));

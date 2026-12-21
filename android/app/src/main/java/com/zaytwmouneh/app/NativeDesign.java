@@ -115,7 +115,11 @@ final class NativeDesign {
     static RippleDrawable ripple(Context c,int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(fill==GREEN||fill==DEEP?0x28ffffff:0x1b12452b),shape(c,fill,radius,stroke),null);}
     static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);r.run();});}
     static void headerTypeface(TextView v,boolean ar){
-        v.setTypeface(ar?brand(v.getContext(),"arabic",false):Typeface.create("serif",Typeface.NORMAL));
+        v.setTypeface(brand(v.getContext(),ar?"arabic":"display",false));
+        v.setIncludeFontPadding(false);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+    }
+    static void editorialTypeface(TextView v,boolean ar){
+        v.setTypeface(brand(v.getContext(),ar?"arabic":"display",false));
         v.setIncludeFontPadding(false);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
     }
     static View headerDivider(Context c){View v=new View(c);v.setBackgroundColor(HEADER_LINE);v.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(c,1)));return v;}

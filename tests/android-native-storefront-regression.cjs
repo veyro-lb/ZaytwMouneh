@@ -56,13 +56,13 @@ assert(activity.includes("NativeDesign.edgeToEdge(getWindow())")&&activity.inclu
 console.log("PASS: original olive oil photograph, separated Home palette, refresh continuity and matched status bar");
 
 // The category illustrations must ship inside the APK, not exist only in a PDF preview.
-const artNames=["honey","mouneh","spices","molasses","olives","pickles","herbs","nuts-seeds","dates","carob","distillates-syrups","dried-foods","flour","grains","pulses","soap","sweets-candy","oils","vinegars","condiments"];
+const artNames=["olive-oil","honey","mouneh","spices","molasses","olives","pickles","herbs","nuts-seeds","dates","carob","distillates-syrups","dried-foods","flour","grains","pulses","soap","sweets-candy","oils","vinegars","condiments"];
 for(const name of artNames){
  const bytes=fs.readFileSync(path.join(root,"android/app/src/main/assets/native/category-art/"+name+".webp"));
  assert(bytes.subarray(0,4).toString()==="RIFF"&&bytes.subarray(8,12).toString()==="WEBP",name);
  assert(ui.includes('return "'+name+'"'),name);
 }
-assert(ui.includes('bitmap("category-art/"+art+".webp")'));
+assert(ui.includes('bitmap("category-art/"+art+".webp")')&&ui.includes('circle.addCircle(')&&ui.includes('this::browseHomeCategories'));
 assert(activity.includes("Selected size: ")&&!activity.includes("private String unitPrice("));
 assert(activity.includes("confirmCheckout(")&&activity.includes('reviewSection(reviewDetails,')&&activity.includes("rewardTableRow("));
 for(const lang of ["en","ar","fr"]){
@@ -72,6 +72,7 @@ for(const lang of ["en","ar","fr"]){
  for(const [b,i] of rows)assert(blocks[i+1]?.kind==="cell"&&blocks[i+2]?.kind==="cell",lang+" reward row");
 }
 assert(ui.includes("Nothing saved yet")&&ui.includes("No products found")&&ui.includes("This list is empty"));
+assert(activity.includes('receiptAmount(result,"total")')&&activity.includes('receiptAmount(result,"delivery_fee")')&&activity.includes('route="/receipt";renderReceipt(r,pending)'));
 console.log("PASS: packaged category artwork, actual pack prices, contextual empty states, structured checkout and website reward ladder");
 
 
@@ -89,4 +90,5 @@ assert(activity.includes("ShopNotification.RECEIPTS")&&reminder.includes("ShopNo
 assert(ui.includes('flags.get("watch-device:"+p.id)')&&activity.includes("notificationPreferences(()->receiptNotification(shipping))"));
 assert(fs.existsSync(path.join(root,"android/app/src/main/res/drawable/zwm_notification_icon.xml")));
 console.log("PASS: compact shop and opt-in branded notifications, with device-controlled sound and private details");
+
 

@@ -2,7 +2,7 @@
   "use strict";
   const CONFIG_SRC = "/admin-config.js";
   const RUNTIME_ASSET_VERSION = String(document.querySelector('meta[name="zwm-release"]')?.content||"20261007-architecture1").trim();
-  const CUSTOMER_NOTIFICATIONS_VERSION = "20261007-storefrontstability1";
+  const CUSTOMER_NOTIFICATIONS_VERSION = "20261219-customer-polish1";
   const PRODUCT_CACHE = "zwm:cms:product-overrides:v1";
   const SETTINGS_CACHE = "zwm:cms:settings:v1";
   const SESSION_KEY = "zwm:analytics:session:v1";

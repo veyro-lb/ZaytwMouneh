@@ -77,17 +77,24 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         // Prepare network client and catalogue without blocking the first frame.
         loadMember();
         storefront.refreshCatalogue();
-        openReminder(getIntent());
+        openNotification(getIntent());
     }
-    private void openReminder(Intent intent){
-        if(intent==null||submitting||!intent.hasExtra("pantry_list"))return;
-        String name=intent.getStringExtra("pantry_list");intent.removeExtra("pantry_list");
-        if(name!=null&&getSharedPreferences("shop_lists",MODE_PRIVATE).contains("list:"+name)){
-            home();storefront.showPantry(name);
+    private void openNotification(Intent intent){
+        if(intent==null||submitting)return;
+        if(intent.hasExtra("pantry_list")){
+            String name=intent.getStringExtra("pantry_list");intent.removeExtra("pantry_list");
+            if(name!=null&&getSharedPreferences("shop_lists",MODE_PRIVATE).contains("list:"+name)){home();storefront.showPantry(name);}
+            return;
         }
+        String destination=intent.getStringExtra("notification_route");intent.removeExtra("notification_route");
+        if(destination==null)return;
+        // Only navigate to known read-only destinations; no order submission or account action can be triggered by a notification.
+        if(Arrays.asList("/contact","/account#orders","/shop").contains(destination)||
+            destination.startsWith("/product/")&&NativeCatalogueSync.validId(destination.substring(9)))openRoute(destination);
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);if(!submitting&&intent!=null&&intent.hasExtra("pantry_list")){leaveForm();openReminder(intent);}}
-    @Override public void requestPantryNotifications(){
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);if(!submitting&&intent!=null&&(intent.hasExtra("pantry_list")||intent.hasExtra("notification_route"))){leaveForm();openNotification(intent);}}
+    @Override public void requestPantryNotifications(){requestLocalAlertPermission();}
+    private void requestLocalAlertPermission(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},73);
     }
@@ -391,9 +398,9 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(available.isEmpty()){
             if("out_of_stock".equals(p.optString("availability"))||"coming_soon".equals(p.optString("availability"))){
                 android.content.SharedPreferences prefs=getSharedPreferences("shop_lists",MODE_PRIVATE);
-                CheckBox watch=toggle(body,t("Show me when it’s back in the app","أعلمني عند توفره داخل التطبيق","Me prévenir dans l’appli au retour en stock"));
+                CheckBox watch=toggle(body,t("Notify me when the app finds it back in stock","أعلمني عند تحقق التطبيق من عودة المنتج","Me prévenir si l’appli détecte son retour"));
                 watch.setChecked(prefs.getBoolean("watch:"+id,false));
-                watch.setOnCheckedChangeListener((b,on)->prefs.edit().putBoolean("watch:"+id,on).apply());
+                watch.setOnCheckedChangeListener((b,on)->{prefs.edit().putBoolean("watch:"+id,on).putBoolean("watch-device:"+id,on).apply();if(on)requestLocalAlertPermission();});
             }
             note(body,t("Contact us for availability or a custom size.","تواصل معنا لمعرفة التوفر أو الأحجام الخاصة.","Contactez-nous pour la disponibilité ou un format spécifique."));addButton(body,t("Contact shop","اتصل بالمتجر","Contacter la boutique"),()->openRoute("/contact"),true);return;}
         TextView amount=label(money(cents(available.get(0))),26,GREEN,true);body.addView(amount);TextView per=label("",14,MUTED,false);body.addView(per);gap(body,13);
@@ -1048,7 +1055,10 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         },r->{submitting=false;if(!shipping){basket.clear();saveBasket();}receiptNotification(shipping);screen(t("Received","تم الاستلام","Reçu"));LinearLayout success=card(body);success.setBackground(NativeDesign.wash(this,NativeDesign.GREEN,NativeDesign.DEEP,22));success.addView(label("✓",32,GOLD,true));success.addView(label(shipping?t("Shipping request saved","تم حفظ طلب الشحن","Demande de livraison enregistrée"):t("Thank you for your order","شكراً لطلبك","Merci pour votre commande"),22,PAPER,true));
             if(r.optBoolean("address_not_saved"))note(body,t("Your order was received. We couldn’t save the address to your account.","تم استلام طلبك وتعذّر حفظ العنوان في حسابك.","Commande reçue. L’adresse n’a pas été enregistrée."));
             if(shipping)note(body,t("The shop will contact you to arrange shipping. Your basket will be saved.","سيتواصل معك المتجر لترتيب الشحن. سلتك محفوظة.","La boutique vous contactera pour organiser la livraison. Votre panier est conservé."));
-            else{note(body,t("Order reference: ","رقم الطلب: ","Référence : ")+r.optString("reference"));note(body,t("We’ll confirm your final total before dispatch.","سنؤكد المبلغ النهائي قبل الإرسال.","Nous confirmerons le total avant l’expédition."));}addButton(body,t("Continue shopping","تابع التسوق","Continuer les achats"),()->openRoute("/shop"),true);
+            else{note(body,t("Order reference: ","رقم الطلب: ","Référence : ")+r.optString("reference"));note(body,t("We’ll confirm your final total before dispatch.","سنؤكد المبلغ النهائي قبل الإرسال.","Nous confirmerons le total avant l’expédition."));}
+            if(!getPreferences(MODE_PRIVATE).getBoolean("order_notifications",false)||!ShopNotification.allowed(this))
+                addButton(body,t("Enable order notifications","فعّل إشعارات الطلب","Activer les notifications de commande"),()->notificationPreferences(()->receiptNotification(shipping)),false);
+            addButton(body,t("Continue shopping","تابع التسوق","Continuer les achats"),()->openRoute("/shop"),true);
         },e->{submitting=false;screen(t("Order status","حالة الطلب","État de la commande"));note(body,t("We could not confirm the request. Your basket is safe. Return to checkout and retry the saved request if shown.","تعذّر تأكيد الطلب. سلتك محفوظة. عد إلى إتمام الطلب وأعد المحاولة المحفوظة إن ظهرت.","Impossible de confirmer la demande. Votre panier est conservé. Retournez à la commande et réessayez la demande enregistrée si elle apparaît."));addButton(body,t("Return to checkout","العودة إلى الطلب","Retour à la commande"),this::checkout,true);});
     }
 
@@ -1237,22 +1247,49 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         addButton(body,t("Delete account permanently","حذف الحساب نهائياً","Supprimer définitivement le compte"),()->{String e=val(email),password=pw.getText().toString();if(!e.equalsIgnoreCase(api.email())||password.isEmpty()){error(t("Confirm your account email and password.","أكد بريد الحساب وكلمة المرور.","Confirmez l’e-mail et le mot de passe."));return;}confirm(t("Permanently delete account?","حذف الحساب نهائياً؟","Supprimer définitivement le compte ?"),t("This cannot be undone. Orders may be retained as described in the privacy policy.","لا يمكن التراجع عن ذلك. قد يتم الاحتفاظ بالطلبات وفق سياسة الخصوصية.","Cette action est irréversible. Les commandes peuvent être conservées selon la politique."),()->{loading(t("Deleting account","حذف الحساب","Suppression du compte"));work(()->{client().deleteAccount(e,password);return true;},r->{dashboard=j();home();storefront.showMember(false);toast(t("Account deleted","تم حذف الحساب","Compte supprimé"));},ex->failed(t("Account deletion","حذف الحساب","Suppression du compte"),ex,this::deleteAccount));});},false);
         addButton(body,t("Contact support","اتصل بالدعم","Contacter l’assistance"),()->openRoute("/contact"),true);
     }
-    private void notificationPreferences(){
-        boolean enabled=getPreferences(MODE_PRIVATE).getBoolean("order_notifications",false);
-        new ShopSheet(this,language).heading(t("Order notifications","إشعارات الطلب","Notifications de commande")).setMessage(t("Allow an optional device notification when the app confirms your order or shipping request. No marketing notifications.","اسمح بإشعار اختياري عند تأكيد الطلب أو طلب الشحن. لا إشعارات تسويقية.","Autorisez une notification locale lorsque l’application confirme une commande ou une demande de livraison. Aucune publicité."))
-        .setNegativeButton(t("Not now","ليس الآن","Pas maintenant"),(d,w)->{}).setNeutralButton(t("Turn off","إيقاف","Désactiver"),(d,w)->getPreferences(MODE_PRIVATE).edit().putBoolean("order_notifications",false).apply())
-        .setPositiveButton(enabled?t("Keep on","إبقاء التفعيل","Maintenir"):t("Allow","سماح","Autoriser"),(d,w)->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},72);}else getPreferences(MODE_PRIVATE).edit().putBoolean("order_notifications",true).apply();}).show();
+    private Runnable pendingNotificationConsent;
+    private void notificationPreferences(){notificationPreferences(null);}
+    private void notificationPreferences(Runnable afterGrant){
+        boolean enabled=getPreferences(MODE_PRIVATE).getBoolean("order_notifications",false)&&ShopNotification.allowed(this);
+        LinearLayout panel=col();pad(panel,4,6,4,6);
+        ImageView logo=NativeDesign.roundLogo(this);
+        LinearLayout.LayoutParams emblem=new LinearLayout.LayoutParams(dp(76),dp(76));emblem.gravity=Gravity.CENTER;panel.addView(logo,emblem);gap(panel,10);
+        TextView title=label(t("Stay up to date","ابقَ على اطلاع","Restez informé"),20,GREEN,true);title.setGravity(Gravity.CENTER);panel.addView(title);
+        gap(panel,6);
+        note(panel,t("Get a confirmation when your order or shipping request is received. Pantry reminders and watched-product alerts are only for items you choose. No marketing alerts.","احصل على تأكيد عند استلام طلبك أو طلب الشحن. تذكيرات المونة وتنبيهات المنتجات للخيارات التي تحددها فقط. لا إعلانات.","Recevez une confirmation de commande ou de demande de livraison. Les rappels et alertes de produits concernent seulement vos choix. Aucune publicité."));
+        note(panel,t("Sound follows your phone’s notification volume, silent mode and Do Not Disturb.","يتبع الصوت إعدادات صوت الإشعارات والوضع الصامت وعدم الإزعاج في هاتفك.","Le son suit le volume des notifications, le mode silencieux et Ne pas déranger."));
+        addButton(panel,t("Phone notification settings","إعدادات إشعارات الهاتف","Réglages des notifications"),()->{
+            Intent settings=new Intent(Build.VERSION.SDK_INT>=26?android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS:android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            if(Build.VERSION.SDK_INT>=26)settings.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());
+            else settings.setData(Uri.parse("package:"+getPackageName()));
+            try{startActivity(settings);}catch(Exception ignored){}
+        },false);
+        new ShopSheet(this,language).heading(t("Order notifications","إشعارات الطلب","Notifications de commande")).setView(panel)
+            .setNegativeButton(t("Not now","ليس الآن","Pas maintenant"),null)
+            .setNeutralButton(t("Turn off","إيقاف","Désactiver"),(d,w)->getPreferences(MODE_PRIVATE).edit().putBoolean("order_notifications",false).apply())
+            .setPositiveButton(enabled?t("Keep on","إبقاء التفعيل","Maintenir"):t("Allow","سماح","Autoriser"),(d,w)->{
+                if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                    pendingNotificationConsent=afterGrant;requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},72);
+                }else{getPreferences(MODE_PRIVATE).edit().putBoolean("order_notifications",true).apply();if(afterGrant!=null&&ShopNotification.allowed(this))afterGrant.run();}
+            }).show();
     }
-    @Override public void onRequestPermissionsResult(int code,String[] perms,int[] grants){super.onRequestPermissionsResult(code,perms,grants);if(code==72)getPreferences(MODE_PRIVATE).edit().putBoolean("order_notifications",grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED).apply();}
+    @Override public void onRequestPermissionsResult(int code,String[] perms,int[] grants){
+        super.onRequestPermissionsResult(code,perms,grants);
+        boolean granted=grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if(code==72){
+            getPreferences(MODE_PRIVATE).edit().putBoolean("order_notifications",granted).apply();
+            Runnable task=pendingNotificationConsent;pendingNotificationConsent=null;if(granted&&task!=null&&!disposed)task.run();
+        }
+        if((code==72||code==73)&&!granted)toast(t("Notifications are off. You can enable them in phone settings.","الإشعارات متوقفة. يمكنك تفعيلها من إعدادات الهاتف.","Notifications désactivées. Vous pouvez les activer dans les réglages."));
+    }
     private void receiptNotification(boolean shipping){
         if(!getPreferences(MODE_PRIVATE).getBoolean("order_notifications",false))return;
-        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
-        NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(manager==null||!manager.areNotificationsEnabled())return;
-        String channel="order_receipts";if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(new NotificationChannel(channel,t("Order confirmations","تأكيد الطلبات","Confirmations de commande"),NotificationManager.IMPORTANCE_DEFAULT));
-        Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,channel):new Notification.Builder(this);
-        String title=t("Zayt w Mouneh","زيت ومونة","Zayt w Mouneh");String message=shipping?t("Your shipping request was received.","تم استلام طلب الشحن.","Votre demande de livraison a été reçue."):t("Your order was received. Thank you!","تم استلام طلبك. شكراً لك!","Votre commande a été reçue. Merci !");
-        PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,NativeShopActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        try{manager.notify(38,b.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(message).setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).build());}catch(SecurityException ignored){}
+        String title=shipping?t("Shipping request received","تم استلام طلب الشحن","Demande de livraison reçue"):t("Order received","تم استلام طلبك","Commande reçue");
+        String message=shipping?t("Thank you! We will contact you to arrange shipping.","شكراً! سنتواصل معك لترتيب الشحن.","Merci ! Nous vous contacterons pour organiser la livraison."):
+            t("Thank you for shopping with Zayt w Mouneh. We’ll confirm your final total before dispatch.","شكراً لتسوّقك من زيت ومونة. سنؤكد المبلغ النهائي قبل الإرسال.","Merci de votre achat chez Zayt w Mouneh. Nous confirmerons le total avant l’expédition.");
+        boolean orders=!shipping&&api!=null&&api.signed();String route=orders?"/account#orders":"/contact";
+        ShopNotification.post(this,ShopNotification.RECEIPTS,language,shipping?"shipping":"order",shipping?39:38,title,message,
+            orders?t("View orders","عرض الطلبات","Voir les commandes"):t("Contact shop","اتصل بالمتجر","Contacter la boutique"),ShopNotification.open(this,route,shipping?"shipping":"order"));
     }
     private void share(String text){Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text);startActivity(Intent.createChooser(i,t("Share","شارك","Partager")));}
     private boolean legalAvailable(){try(InputStream t=getAssets().open("native/docs/terms-"+language+".txt");InputStream p=getAssets().open("native/docs/privacy-"+language+".txt")){return t.read()!=-1&&p.read()!=-1;}catch(Exception e){return false;}}

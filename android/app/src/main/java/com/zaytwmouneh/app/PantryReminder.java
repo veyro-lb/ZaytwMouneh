@@ -9,7 +9,6 @@ import java.util.Map;
 /** Optional, one-time reminders on this device. No account data or remote push. */
 public final class PantryReminder extends BroadcastReceiver {
     private static final String PREFIX="pantry-reminder:";
-    private static final String CHANNEL="pantry_reminders";
     private static final String ACTION="com.zaytwmouneh.app.REMIND_PANTRY";
     private static SharedPreferences prefs(Context context){return context.getSharedPreferences("shop_lists",Context.MODE_PRIVATE);}
     private static PendingIntent alarm(Context context,String name){
@@ -51,26 +50,16 @@ public final class PantryReminder extends BroadcastReceiver {
         if(name==null||!prefs(context).contains("list:"+name))return;
         long time=when(context,name);
         if(time==0||time>System.currentTimeMillis())return;
-        NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if(manager==null||!manager.areNotificationsEnabled()||
-            Build.VERSION.SDK_INT>=33&&context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+        if(!ShopNotification.allowed(context))return;
         SharedPreferences settings=context.getSharedPreferences("NativeShopActivity",Context.MODE_PRIVATE);
         String lang=settings.getString("app_language",java.util.Locale.getDefault().getLanguage());
-        String title=tr(lang,"Pantry reminder","تذكير المونة","Rappel du garde-manger");
-        if(Build.VERSION.SDK_INT>=26){
-            manager.createNotificationChannel(new NotificationChannel(CHANNEL,title,NotificationManager.IMPORTANCE_DEFAULT));
-            NotificationChannel channel=manager.getNotificationChannel(CHANNEL);
-            if(channel!=null&&channel.getImportance()==NotificationManager.IMPORTANCE_NONE)return;
-        }
+        String title=tr(lang,"Time for your pantry list","حان وقت مراجعة قائمة المونة","Il est temps de revoir votre liste");
         Intent launch=new Intent(context,NativeShopActivity.class).setData(intent.getData())
             .putExtra("pantry_list",name).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent open=PendingIntent.getActivity(context,0,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(context,CHANNEL):new Notification.Builder(context);
-        try{
-            manager.notify(name,51,builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
-                .setContentText(tr(lang,"Time to check what you need.","حان وقت مراجعة احتياجاتك.","Il est temps de revoir vos besoins."))
-                .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).build());
-            prefs(context).edit().remove(PREFIX+name).apply();
-        }catch(SecurityException ignored){}
+        if(ShopNotification.post(context,ShopNotification.PANTRY,lang,name,51,title,
+            tr(lang,"Review your list: ","راجع قائمتك: ","Vérifiez votre liste : ")+name,
+            tr(lang,"Open my list","افتح قائمتي","Ouvrir ma liste"),open))prefs(context).edit().remove(PREFIX+name).apply();
+
     }
 }

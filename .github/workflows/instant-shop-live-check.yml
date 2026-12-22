@@ -11,41 +11,31 @@ on:
       - "public/pantry-tools-v1.js"
       - "public/pantry-tools-v1.css"
       - ".github/workflows/instant-shop-live-check.yml"
+      - ".github/scripts/verify-instant-shop.py"
+  pull_request:
+    paths:
+      - "public/index.html"
+      - "public/app.js"
+      - "public/instant-shop-v1.js"
+      - "public/instant-shop-v1.css"
+      - "public/pantry-tools-v1.js"
+      - "public/pantry-tools-v1.css"
+      - ".github/workflows/instant-shop-live-check.yml"
+      - ".github/scripts/verify-instant-shop.py"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   verify:
-    name: Verify instant shop on zaytwmouneh.com
+    name: Verify instant shop assets
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
+      - uses: actions/checkout@v4
+      - name: Test verification against checkout
+        run: python3 .github/scripts/verify-instant-shop.py --self-test
       - name: Confirm published HTML and feature assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          base="https://zaytwmouneh.com"
-          for attempt in $(seq 1 15); do
-            echo "Production publish probe $attempt/15"
-            if html="$(curl --retry 1 -fsSL --max-time 15 -H 'Cache-Control: no-cache' "$base/?instant_check=$(date +%s)" 2>/dev/null)"; then
-              if [[ "$html" == *'id="instant-shop"'* ]] &&
-                 [[ "$html" == *'instant-shop-v1.js?v=20261022-pantryshop2'* ]] &&
-                 [[ "$html" == *'app.js?v=20261022-pantryshop2'* ]] &&
-                 [[ "$html" == *'pantry-tools-v1.js?v=20261022-shopping1'* ]]; then
-                js="$(curl -fsSL --max-time 15 "$base/instant-shop-v1.js?v=20261022-pantryshop2&tools=20261022-shopping1")"
-                css="$(curl -fsSL --max-time 15 "$base/instant-shop-v1.css?v=20261022-pantryshop2")"
-                app="$(curl -fsSL --max-time 15 "$base/app.js?v=20261022-pantryshop2&tools=20261022-shopping1")"
-                tools="$(curl -fsSL --max-time 15 "$base/pantry-tools-v1.js?v=20261022-shopping1")"
-                if [[ "$tools" == *'Budget selections and curated taste filters'* ]] &&
-                   [[ "$app" == *'addBundle(items,budget)'* ]] &&
-                   [[ "$js" == *'Homepage quick-shop'* ]] &&
-                   [[ "$css" == *'homepage quick-shop'* ]] &&
-                   [[ "$app" == *'window.ZWM_INSTANT_SHOP=Object.freeze'* ]]; then
-                  echo "Production verified: HTML, current shared cart bridge, quick-shop JS and CSS all live."
-                  exit 0
-                fi
-              fi
-            fi
-            sleep 12
-          done
-          echo "::error::Code is on main but Cloudflare has not published the instant-shop feature at the custom domain. Inspect the Cloudflare Workers deployment and production Git integration."
-          exit 1
+        if: github.event_name != 'pull_request'
+        run: python3 .github/scripts/verify-instant-shop.py

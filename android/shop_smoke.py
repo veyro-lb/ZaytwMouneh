@@ -39,7 +39,9 @@ def start(w,h):
         shell('wm','density','320')
         time.sleep(10)
     shell('am','force-stop',pkg)
-    shell('am','start','-W','-n',pkg+'/com.zaytwmouneh.app.NativeShopActivity')
+    timings=shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',pkg+'/com.zaytwmouneh.app.NativeShopActivity')
+    print('Cold launcher start:',timings.strip(),flush=True)
+    assert 'Status: ok' in timings, timings
     time.sleep(9)
 try:
     start(780,1688)

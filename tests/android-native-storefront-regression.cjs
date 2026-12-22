@@ -97,7 +97,7 @@ console.log("PASS: compact shop and opt-in branded notifications, with device-co
 const entrance=read(dir+"LaunchEntrance.java");
 assert(entrance.includes("setOnExitAnimationListener")&&entrance.includes("EXIT_MS = 160"));
 assert(!entrance.includes("BitmapFactory")&&!entrance.includes("drawBitmapMesh")&&!entrance.includes("addView(")&&!entrance.includes("setKeepOnScreenCondition"));
-assert(activity.includes("LaunchEntrance.install(")&&!activity.includes("LaunchEntrance.attach("));
+assert(activity.includes("LaunchEntrance.install(")&&!activity.includes("LaunchEntrance.attach(")&&!activity.includes("finishEntrance("));
 assert(ui.includes('tab="categories"')&&ui.includes("categoryBrowser()")&&ui.includes('categoryScroll.setTag("all-categories-scroll")'));
 assert(ui.includes("openCategoryFromBrowser(name)")&&ui.includes("returnToCategories()")&&ui.includes("restoreVerticalScroll(categoryScroll,categoryScrollY)"));
 assert(ui.includes("editorialWorker.execute")&&ui.includes("previousQty[0]==qty")&&d.includes("animationsEnabled(Context c)"));

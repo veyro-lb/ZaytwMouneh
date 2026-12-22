@@ -687,7 +687,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(save!=null){root.removeCallbacks(save);save.run();}
     }
     private void leaveForm(){flushDraft();saveDraft=null;}
-    @Override protected void onPause(){finishEntrance();flushDraft();super.onPause();}
+    @Override protected void onPause(){flushDraft();super.onPause();}
     private void checkout(){
         String title=t("Checkout","إتمام الطلب","Commande");loading(title);
         work(()->{NativeApi a=client();JSONObject pending=a.readSecure("pending_order");if(pending!=null)return new CheckoutData(j(),pending,new LinkedHashMap<>(),j(),new JSONArray());JSONObject d=a.signed()?a.rpc("mouneh_api","dashboard",j(),true):j();if(d.optBoolean("needsJoin"))return new CheckoutData(j(),null,new LinkedHashMap<>(),d,new JSONArray());JSONArray ad=new JSONArray();if(d.optJSONObject("member")!=null)ad=arr(a.rpc("mouneh_addresses","list",j(),true),"result");loadTowns(language);JSONObject config=a.rpc("zwm_checkout","config",j(),false);

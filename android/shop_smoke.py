@@ -207,8 +207,11 @@ try:
     find('Mouneh Wallet',False)
     find('+20 points',False)
     snap('points')
+    # Search is in the navigation menu, not a global button on Points.
+    find('Open menu')
     find('Search')
     time.sleep(1)
+    find('Find a product')
     shell('input','text','zaatar')
     find('zaatar',False)
     shell('input','keyevent',66)

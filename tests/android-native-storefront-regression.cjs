@@ -102,3 +102,9 @@ assert(ui.includes('tab="categories"')&&ui.includes("categoryBrowser()")&&ui.inc
 assert(ui.includes("openCategoryFromBrowser(name)")&&ui.includes("returnToCategories()")&&ui.includes("restoreVerticalScroll(categoryScroll,categoryScrollY)"));
 assert(ui.includes("editorialWorker.execute")&&ui.includes("previousQty[0]==qty")&&d.includes("animationsEnabled(Context c)"));
 console.log("PASS: native launch fade, dedicated illustrated categories, back navigation, asynchronous artwork and lightweight action feedback");
+
+// Verify both catalogue builds happen on the worker and are published on the UI queue.
+assert(ui.includes("readBundledCatalogue(context.getApplicationContext())")&&ui.includes("buildLiveCatalogue(rows,workerBundle)"));
+assert(ui.includes("publishCatalogue(snapshot)")&&ui.includes("editorialWorker.getQueue().clear()"));
+assert(ui.includes("categoryTerms.computeIfAbsent")&&ui.includes("Preparing the catalogue"));
+console.log("PASS: deferred catalogue loading and cached localized search terms");

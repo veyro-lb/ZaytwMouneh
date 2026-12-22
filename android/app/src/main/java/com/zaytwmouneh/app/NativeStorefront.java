@@ -39,7 +39,10 @@ final class NativeStorefront extends LinearLayout {
     private final NativePhotos photos;
     private final ArrayList<Product> products=new ArrayList<>(), filtered=new ArrayList<>();
     private final ArrayList<String> categories=new ArrayList<>();
-    private final JSONObject frenchCategories;
+    private JSONObject frenchCategories=new JSONObject();
+    private boolean bundledLoading=true;
+    // Worker-owned snapshot; published collections are only changed on the UI thread.
+    private CatalogueSnapshot workerBundle;
     private final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(32*1024*1024){
         @Override protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
     };
@@ -75,28 +78,62 @@ final class NativeStorefront extends LinearLayout {
         }
         String name(String l){return l.equals("ar")&&!ar.isEmpty()?ar:l.equals("fr")&&!fr.isEmpty()?fr:en;}
     }
+    private static final class CatalogueSnapshot {
+        final ArrayList<Product> products;
+        final ArrayList<String> categories;
+        final JSONObject translations;
+        CatalogueSnapshot(ArrayList<Product> products,JSONObject translations){
+            this.products=products;this.translations=translations;
+            LinkedHashSet<String> unique=new LinkedHashSet<>();
+            for(Product p:products)if(!p.category.isEmpty())unique.add(p.category);
+            categories=new ArrayList<>(unique);Collections.sort(categories);
+        }
+    }
     NativeStorefront(Context context,Host controller,String language) {
         super(context);host=controller;lang=language;photos=new NativePhotos(context);
         setOrientation(VERTICAL);setBackgroundColor(CREAM);
-        JSONObject data=new JSONObject(),fr=new JSONObject();
-        try(InputStream in=context.getAssets().open("native/catalogue.json")) {
-            ByteArrayOutputStream buffer=new ByteArrayOutputStream();byte[] bytes=new byte[8192];int n;
-            while((n=in.read(bytes))!=-1)buffer.write(bytes,0,n);
-            data=new JSONObject(new String(buffer.toByteArray(),StandardCharsets.UTF_8));
-            JSONArray items=data.optJSONArray("items");
-            if(items!=null)for(int i=0;i<items.length();i++){
-                JSONObject item=items.optJSONObject(i);if(item==null)continue;
-                Product p=new Product(item);if(p.id.matches("[a-z0-9][a-z0-9_-]{0,99}")){
-                    products.add(p);if(!categories.contains(p.category))categories.add(p.category);
-                }
+        saved.addAll(prefs().getStringSet("items",Collections.emptySet()));
+        // Display the brand, search, navigation and local category art immediately.
+        render(false);host.nativeSectionChanged();
+        catalogueWorker.execute(()->{
+            long started=android.os.SystemClock.elapsedRealtime();
+            CatalogueSnapshot snapshot=readBundledCatalogue(context.getApplicationContext());
+            workerBundle=snapshot;
+            post(()->{
+                if(catalogueWorker.isShutdown())return;
+                bundledLoading=false;
+                publishCatalogue(snapshot);
+                refreshCatalogueViews();
+                android.util.Log.i("ZWMStartup","Bundled catalogue ready in "+(android.os.SystemClock.elapsedRealtime()-started)+" ms");
+            });
+        });
+    }
+    private static CatalogueSnapshot readBundledCatalogue(Context context){
+        ArrayList<Product> items=new ArrayList<>();JSONObject fr=new JSONObject();
+        try(InputStream in=context.getAssets().open("native/catalogue.json")){
+            JSONObject data=new JSONObject(NativeCatalogueSync.read(in));
+            JSONArray rows=data.optJSONArray("items");
+            if(rows!=null)for(int i=0;i<rows.length();i++){
+                JSONObject item=rows.optJSONObject(i);if(item==null)continue;
+                Product p=new Product(item);if(NativeCatalogueSync.validId(p.id))items.add(p);
             }
             JSONObject translated=data.optJSONObject("categories");if(translated!=null)fr=translated;
-        } catch(Exception ignored){}
-        frenchCategories=fr;Collections.sort(categories);
-        saved.addAll(prefs().getStringSet("items",Collections.emptySet()));render(false);host.nativeSectionChanged();
+        }catch(Exception ignored){}
+        return new CatalogueSnapshot(items,fr);
+    }
+    private void publishCatalogue(CatalogueSnapshot snapshot){
+        products.clear();products.addAll(snapshot.products);categories.clear();categories.addAll(snapshot.categories);
+        frenchCategories=snapshot.translations;
+    }
+    private void refreshCatalogueViews(){
+        if(tab.equals("shop")||tab.equals("search")){
+            int pos=list==null?0:list.getFirstVisiblePosition();refreshCategoryChips();applyFilter();if(list!=null)list.setSelection(pos);
+        }else if(tab.equals("list")&&!pantryName.isEmpty()){render(false);}
+        else if(isHome())refreshHomeLayout();
+        else if(tab.equals("categories"))refreshCategoryBrowser();
     }
     private final java.util.concurrent.ThreadPoolExecutor previews=new java.util.concurrent.ThreadPoolExecutor(2,2,0,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.ArrayBlockingQueue<>(64),new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
-    private final ExecutorService editorialWorker=Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ThreadPoolExecutor editorialWorker=new java.util.concurrent.ThreadPoolExecutor(1,1,0,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.LinkedBlockingQueue<>());
     void dispose(){editorialWorker.shutdownNow();previews.shutdownNow();catalogueWorker.shutdownNow();images.evictAll();photos.close();}
     boolean isMemberTab(){return tab.equals("account")||tab.equals("points");}
     void showMember(boolean points){categoryTrail=false;tab=points?"points":"account";memberStatus="loading";memberData=new JSONObject();render();host.loadMember();}
@@ -108,28 +145,39 @@ final class NativeStorefront extends LinearLayout {
     }
     private void refreshMember(){memberStatus="loading";memberData=new JSONObject();render();host.loadMember();}
     void refreshCatalogue(){
-        if(syncingCatalogue||System.currentTimeMillis()-lastCatalogueRefresh<120000L)return;
+        if(syncingCatalogue||catalogueWorker.isShutdown()||System.currentTimeMillis()-lastCatalogueRefresh<120000L)return;
         syncingCatalogue=true;
         catalogueWorker.execute(()->{
             try{
-                Map<String,JSONObject> rows=NativeCatalogueSync.refresh(getContext());
-                post(()->{syncingCatalogue=false;if(!isAttachedToWindow())return;applyLiveCatalogue(rows);liveCatalogue=true;notifyReturns();View retry=findViewWithTag("retry");if(retry!=null)retry.setVisibility(GONE);lastCatalogueRefresh=System.currentTimeMillis();if(tab.equals("shop")||tab.equals("search")){int pos=list==null?0:list.getFirstVisiblePosition();refreshCategoryChips();applyFilter();if(list!=null)list.setSelection(pos);}else if(tab.equals("list")&&!pantryName.isEmpty()){render();}else if(isHome())refreshHomeLayout();else if(tab.equals("categories"))refreshCategoryBrowser();});
-            }catch(Exception e){post(()->{syncingCatalogue=false;liveCatalogue=false;lastCatalogueRefresh=System.currentTimeMillis()-90000L;if(isHome())refreshHomeLayout();else if(list!=null||tab.equals("list")&&!pantryName.isEmpty()){saveList();render();}});}
+                Map<String,JSONObject> rows=NativeCatalogueSync.refresh(getContext().getApplicationContext());
+                CatalogueSnapshot snapshot=buildLiveCatalogue(rows,workerBundle);
+                if(snapshot.products.isEmpty())throw new IOException("No valid catalogue rows");
+                post(()->{
+                    syncingCatalogue=false;if(catalogueWorker.isShutdown()||!isAttachedToWindow())return;
+                    publishCatalogue(snapshot);liveCatalogue=true;notifyReturns();
+                    View retry=findViewWithTag("retry");if(retry!=null)retry.setVisibility(GONE);
+                    lastCatalogueRefresh=System.currentTimeMillis();refreshCatalogueViews();
+                });
+            }catch(Exception e){post(()->{
+                syncingCatalogue=false;if(catalogueWorker.isShutdown())return;
+                liveCatalogue=false;lastCatalogueRefresh=System.currentTimeMillis()-90000L;
+                if(isHome())refreshHomeLayout();else if(list!=null||tab.equals("list")&&!pantryName.isEmpty()){saveList();render(false);}
+            });}
         });
     }
-    private void applyLiveCatalogue(Map<String,JSONObject> rows){
-        Map<String,Product> old=new HashMap<>();for(Product p:products)old.put(p.id,p);
-        ArrayList<Product> updated=new ArrayList<>();ArrayList<String> newCategories=new ArrayList<>();
+    private static CatalogueSnapshot buildLiveCatalogue(Map<String,JSONObject> rows,CatalogueSnapshot previous){
+        Map<String,Product> old=new HashMap<>();
+        if(previous!=null)for(Product p:previous.products)old.put(p.id,p);
+        ArrayList<Product> updated=new ArrayList<>();
         for(Map.Entry<String,JSONObject> row:rows.entrySet())try{
             JSONObject live=row.getValue(),item=new JSONObject();Product p=old.get(row.getKey());
             String id=row.getKey(),category=live.optString("category",p==null?"":p.category),en=live.optString("nameEn",p==null?id:p.en);
             if(category.isEmpty()||en.isEmpty()||category.length()>100||en.length()>200)continue;
             item.put("id",id);item.put("category",category);item.put("en",en);item.put("ar",live.optString("nameAr",p==null?en:p.ar));item.put("fr",live.optString("nameFr",p==null?en:p.fr));
             item.put("aliases",new JSONArray().put(live.optString("original","")).put(p==null?"":p.search));item.put("availability",live.optString("availability","in_stock"));item.put("live",live);
-            updated.add(new Product(item));if(!newCategories.contains(category))newCategories.add(category);
+            updated.add(new Product(item));
         }catch(JSONException ignored){}
-        if(updated.isEmpty())return;
-        products.clear();products.addAll(updated);categories.clear();categories.addAll(newCategories);Collections.sort(categories);
+        return new CatalogueSnapshot(updated,previous==null?new JSONObject():previous.translations);
     }
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private String t(String en,String ar,String fr){return lang.equals("ar")?ar:lang.equals("fr")?fr:en;}
@@ -160,7 +208,7 @@ final class NativeStorefront extends LinearLayout {
                 options.inJustDecodeBounds=true;
                 try(InputStream in=getContext().getAssets().open("native/"+file)){BitmapFactory.decodeStream(in,null,options);}
                 options.inJustDecodeBounds=false;options.inSampleSize=1;
-                while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>1024)options.inSampleSize*=2;
+                while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>768)options.inSampleSize*=2;
             }
             try(InputStream in=getContext().getAssets().open("native/"+file)){b=BitmapFactory.decodeStream(in,null,options);}
             if(b!=null)images.put(file,b);return b;
@@ -615,6 +663,8 @@ final class NativeStorefront extends LinearLayout {
     }
     private void render(){render(true);}
     private void render(boolean animate){
+        // Old editorial views are being replaced. Drop queued work for them, not current detail photos.
+        editorialWorker.getQueue().clear();
         steppers.clear();emptyTitle=null;emptyCopy=null;emptyAction=null;shopHeading=null;basketLink=null;homeWallet=null;catalogueTitle=null;searchExtras=null;shopFilterButton=null;categoryScroll=null;hideKeyboard();removeAllViews();list=null;adapter=null;categoryRail=null;
         setLayoutDirection(lang.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
         // Keep the original logo and wordmark aligned with the leading edge (mirrored in Arabic).
@@ -828,6 +878,11 @@ final class NativeStorefront extends LinearLayout {
             for(Product p:products)if(name.equals(p.category)){category(categoriesRow,name,p.id);break;}
         }
         aisles.addView(categoriesRow);body.addView(aisles,new LayoutParams(-1,-2));space(body,22);
+        if(bundledLoading){
+            TextView loading=text(t("Preparing the catalogue…","جارٍ تجهيز الكتالوج…","Préparation du catalogue…"),15,MUTED,false);
+            loading.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);body.addView(loading);
+            return;
+        }
 
         Product oil=product("extra-virgin-olive-oil");if(oil!=null){
             // Signature olive oil: a full-bleed, unpadded original photograph and editorial copy.
@@ -1393,8 +1448,11 @@ final class NativeStorefront extends LinearLayout {
             sort=modes[pending[0]];budget=value;pack=size.getText().toString().trim();stockOnly=stock.isChecked();setCategory(categoryValues.get(chosenCategory[0]));dialog.dismiss();
         });
     }
+    private static final java.util.regex.Pattern MARKS=java.util.regex.Pattern.compile("\\p{M}+"), ALEF=java.util.regex.Pattern.compile("[أإآ]"), APOSTROPHE=java.util.regex.Pattern.compile("['’ʼ]"), SEPARATORS=java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]+");
     private static String normalize(String s){
-        return Normalizer.normalize(s==null?"":s,Normalizer.Form.NFKD).replaceAll("\\p{M}+","").replaceAll("[أإآ]","ا").replaceAll("ى","ي").replace("ة","ه").replaceAll("['’ʼ]","").toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
+        String value=MARKS.matcher(Normalizer.normalize(s==null?"":s,Normalizer.Form.NFKD)).replaceAll("");
+        value=ALEF.matcher(value).replaceAll("ا").replace('ى','ي').replace('ة','ه');
+        return SEPARATORS.matcher(APOSTROPHE.matcher(value).replaceAll("").toLowerCase(Locale.ROOT)).replaceAll(" ").trim();
     }
     private static boolean matches(String hay,String term){
         if(hay.contains(term))return true;
@@ -1431,11 +1489,12 @@ final class NativeStorefront extends LinearLayout {
     }
     private void applyFilter(){
         if(adapter==null)return;String[] terms=normalize(query).split(" ");filtered.clear();
+        Map<String,String> categoryTerms=new HashMap<>();
         for(int pass=0;pass<2&&filtered.isEmpty();pass++){
             if(pass==1&&query.trim().length()<5)break;
             outer: for(Product p:products){
                 if(!passes(p)||savedOnly&&!saved.contains(p.id)||!selectedCategory.isEmpty()&&!selectedCategory.equals(p.category))continue;
-                String hay=p.search+" "+normalize(categoryName(p.category));
+                String hay=p.search+" "+categoryTerms.computeIfAbsent(p.category,c->normalize(categoryName(c)));
                 for(String term:terms){
                     if(matches(hay,term))continue;
                     if(pass==0)continue outer;
@@ -1470,6 +1529,9 @@ final class NativeStorefront extends LinearLayout {
             boolean noSaved=savedOnly&&saved.isEmpty(),noCatalogue=products.isEmpty();
             emptyTitle.setText(noSaved?t("Nothing saved yet","لا توجد منتجات محفوظة بعد","Aucun favori pour le moment"):noCatalogue?t("Products are unavailable","المنتجات غير متاحة حالياً","Produits indisponibles"):savedOnly?t("No saved products match","لا توجد محفوظات مطابقة","Aucun favori correspondant"):t("No products found","لم نجد منتجات","Aucun produit trouvé"));
             emptyCopy.setText(noSaved?t("Tap the heart on products you love to find them here later.","اضغط القلب على المنتجات التي تحبها لتجدها هنا لاحقاً.","Touchez le cœur de vos produits préférés pour les retrouver ici."):noCatalogue?t("Check your connection and refresh the catalogue.","تحقّق من الاتصال وحدّث الكتالوج.","Vérifiez votre connexion et actualisez le catalogue."):t("Try a different search or clear your filters.","جرّب بحثاً آخر أو امسح عوامل التصفية.","Essayez une autre recherche ou effacez les filtres."));
+            if(bundledLoading&&!noSaved){
+                emptyTitle.setText(t("Preparing the catalogue…","جارٍ تجهيز الكتالوج…","Préparation du catalogue…"));emptyCopy.setText("");
+            }
             emptyAction.setText(savedOnly?t("Browse products","تصفّح المنتجات","Découvrir les produits"):t("Show all products","عرض كل المنتجات","Voir tous les produits"));
         }
         updateShopFilter();

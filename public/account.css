@@ -1172,3 +1172,9 @@ body[data-page="account"] .account-identity>div{min-width:0}
  html[lang="ar"] body[data-page="account"] .account-section-title h2{font-family:"Noto Kufi Arabic",sans-serif;line-height:1.6;font-size:1.15rem}
 }
 @media(max-width:350px){body[data-page="account"] .account-wallet-grid,body[data-page="account"] .account-reward-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* On the narrowest phones, keep long translated navigation labels on full-width controls. */
+@media(max-width:350px){
+  body[data-page="account"] .account-tabs{grid-template-columns:minmax(0,1fr)!important}
+  body[data-page="account"] .account-tabs button:last-child{grid-column:auto!important}
+}

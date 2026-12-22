@@ -97,6 +97,63 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     }
     private boolean finishEntrance(){if(launchEntrance==null)return false;boolean visible=launchEntrance.getParent()==root;launchEntrance.finish();launchEntrance=null;return visible;}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);finishEntrance();if(!submitting&&intent!=null&&(intent.hasExtra("pantry_list")||intent.hasExtra("notification_route"))){leaveForm();openNotification(intent);}}
+    private boolean pantrySyncBusy;
+    @Override public void syncPantry(){
+        if(pantrySyncBusy)return;pantrySyncBusy=true;
+        toast(t("Checking account lists…","جارٍ التحقق من قوائم الحساب…","Vérification des listes…"));
+        work(()->{
+            try{
+                NativeApi service=client();
+                if(!service.signed())return j("guest",true);
+                JSONObject state=service.rpc("zwm_pantry_sync","read",j(),true);
+                state.put("local_owner",service.userId());return state;
+            }finally{runOnUiThread(()->pantrySyncBusy=false);}
+        },state->{
+            if(state.optBoolean("guest")){
+                confirm(t("Sync lists","مزامنة القوائم","Synchroniser les listes"),t("Sign in to save or import account lists. Your device lists stay here.","سجّل الدخول لحفظ قوائم الحساب أو استيرادها. تبقى قوائم جهازك هنا.","Connectez-vous pour enregistrer ou importer les listes. Vos listes locales restent sur cet appareil."),()->auth(false));return;
+            }
+            final String owner=state.optString("local_owner");final long revision=state.optLong("revision",0);
+            final JSONObject payload=state.optJSONObject("payload");
+            if(owner.isEmpty()||payload==null){error(t("Could not load account lists.","تعذّر تحميل قوائم الحساب.","Impossible de charger les listes."));return;}
+            JSONArray cloud=payload.optJSONArray("lists");int count=cloud==null?0:cloud.length();
+            String save=t("Save device lists to account","حفظ قوائم الجهاز في الحساب","Enregistrer les listes locales");
+            String restore=t("Import account lists to device","استيراد قوائم الحساب إلى الجهاز","Importer les listes du compte");
+            String[] options=revision==0?new String[]{save}:new String[]{restore,save};
+            new ShopSheet(this,language).heading(t("Sync lists","مزامنة القوائم","Synchroniser les listes"))
+                .setMessage(t("Account lists: ","قوائم الحساب: ","Listes du compte : ")+count+"\n"+t("Imports create copies and never replace your device lists. Lists on this device remain after sign-out; reminders stay on the device.","يضيف الاستيراد نسخاً ولا يستبدل قوائم جهازك. تبقى القوائم المحلية بعد تسجيل الخروج، والتذكيرات على الجهاز.","L’import crée des copies sans remplacer vos listes locales. Elles restent sur cet appareil après déconnexion ; les rappels restent locaux."))
+                .setItems(options,(dialog,index)->{
+                    if(revision>0&&index==0){
+                        confirm(restore,t("Add account lists to this device? Matching lists are skipped; different lists with the same name receive a new name.","هل تريد إضافة قوائم الحساب إلى هذا الجهاز؟ نتجاوز القوائم المطابقة ونغيّر اسم أي قائمة مختلفة تحمل الاسم نفسه.","Ajouter les listes du compte ? Les listes identiques sont ignorées ; les autres reçoivent un nouveau nom."),()->{
+                            try{
+                                if(api==null||!api.signed()||!owner.equals(api.userId()))throw new IOException("Account changed");
+                                int added=PantrySnapshot.importCopies(getSharedPreferences("shop_lists",MODE_PRIVATE),payload);
+                                storefront.refreshPantryAfterSync();toast(added+" "+t("lists imported","قوائم مستوردة","listes importées"));
+                            }catch(Exception e){error(problem(e));}
+                        });
+                    }else{
+                        confirm(save,t("Save all current device lists to this account? This replaces the account copy, not your device lists. Do not save another person's lists.","حفظ كل قوائم هذا الجهاز في الحساب؟ يستبدل هذا نسخة الحساب فقط، وليس قوائم الجهاز. لا تحفظ قوائم شخص آخر.","Enregistrer toutes les listes locales ? Cela remplace la copie du compte, sans modifier les listes de l’appareil. N’enregistrez pas celles d’une autre personne."),()->savePantryCloud(owner,revision));
+                    }
+                }).setNegativeButton(android.R.string.cancel,null).show();
+        },e->error(problem(e)));
+    }
+    private void savePantryCloud(String owner,long revision){
+        if(pantrySyncBusy)return;
+        final JSONObject payload;
+        try{payload=PantrySnapshot.capture(getSharedPreferences("shop_lists",MODE_PRIVATE));}
+        catch(Exception e){error(t("Could not prepare lists. Check that there are at most 50 lists and 200 items per list.","تعذّر تجهيز القوائم. الحد الأقصى ٥٠ قائمة و٢٠٠ غرض لكل قائمة.","Impossible de préparer les listes. Maximum 50 listes et 200 articles par liste."));return;}
+        pantrySyncBusy=true;
+        work(()->{
+            try{
+                NativeApi service=client();
+                if(!service.signed()||!owner.equals(service.userId()))throw new IOException("Account changed");
+                return service.rpc("zwm_pantry_sync","write",j("expected_revision",revision,"payload",payload),true);
+            }finally{runOnUiThread(()->pantrySyncBusy=false);}
+        },result->{
+            if(result.optBoolean("conflict"))error(t("Account lists changed on another device. Open sync again to review the latest version.","تغيّرت قوائم الحساب على جهاز آخر. افتح المزامنة مجدداً لمراجعة أحدث نسخة.","Les listes du compte ont changé sur un autre appareil. Rouvrez la synchronisation pour consulter la dernière version."));
+            else if(result.optLong("revision",0)>revision)toast(t("Lists saved to your account","حُفظت القوائم في حسابك","Listes enregistrées dans votre compte"));
+            else error(t("Lists were not saved. Try again.","لم تُحفظ القوائم. حاول مجدداً.","Les listes n’ont pas été enregistrées. Réessayez."));
+        },e->error(problem(e)));
+    }
     @Override public void requestPantryNotifications(){requestLocalAlertPermission();}
     private void requestLocalAlertPermission(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)

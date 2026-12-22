@@ -110,11 +110,12 @@ try:
     time.sleep(1)
     shell('input','keyevent',111)
     find('Sibline',False)
-    find('Total excluding delivery',False)
+    find('Estimated total',False)
     shell('uiautomator','dump','/sdcard/ui.xml')
     labels=[node.get('text','') for node in ET.fromstring(shell('cat','/sdcard/ui.xml')).iter('node')]
-    assert '$4–$6' in labels and '$12.00' in labels and '$15.00' not in labels
-    print('Verified merchandise total and separate delivery range')
+    assert {'Subtotal', '$12.00', 'Delivery estimate', '$4–$6', 'Fee confirmed before dispatch.', 'Estimated total', '$16.00–$18.00'} <= set(labels), labels
+    assert '$15.00' not in labels, labels
+    print('Verified subtotal, delivery range, dispatch confirmation and estimated total range')
     snap('delivery')
     # Inspect only payment controls. Never tap review or place an order.
     for attempt in range(9):
@@ -139,7 +140,7 @@ try:
     find('View basket  (1)   ·   $12.00')
     find('Continue to checkout')
     time.sleep(6)
-    find('Total excluding delivery',False)
+    find('Estimated total',False)
     snap('restored')
     # A restored scroll position may already be below the progress bar.
     seen=set()
@@ -206,8 +207,11 @@ try:
     find('Mouneh Wallet',False)
     find('+20 points',False)
     snap('points')
+    # Search is in the navigation menu, not a global button on Points.
+    find('Open menu')
     find('Search')
     time.sleep(1)
+    find('Find a product')
     shell('input','text','zaatar')
     find('zaatar',False)
     shell('input','keyevent',66)

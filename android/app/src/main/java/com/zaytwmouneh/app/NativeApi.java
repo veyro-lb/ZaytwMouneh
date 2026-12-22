@@ -126,7 +126,7 @@ final class NativeApi {
         try{if(signed())request("/auth/v1/logout?scope=local","POST",null,token());}finally{writeSecure("session",null);session=null;writeSecure("checkout_draft",null);session=null;}
     }
     synchronized JSONObject rpc(String name,String action,JSONObject payload,boolean auth)throws Exception{
-        if(!name.matches("mouneh_api|zwm_checkout|mouneh_addresses"))throw new IOException("Invalid endpoint");
+        if(!name.matches("mouneh_api|zwm_checkout|mouneh_addresses|zwm_pantry_sync"))throw new IOException("Invalid endpoint");
         String access=auth?token():null;if(auth&&access==null)throw new IOException("Sign in required");
         return request("/rest/v1/rpc/"+name,"POST",obj("action",action,"p",payload),access);
     }

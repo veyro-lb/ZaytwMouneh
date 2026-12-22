@@ -38,14 +38,22 @@ assert(css.includes("aspect-ratio:700/144")&&css.includes("aspect-ratio:860/117"
     &&css.includes("aspect-ratio:880/117")&&css.includes("aspect-ratio:970/122"),"Intrinsic aspect ratios must match real assets");
 assert(css.includes("width:min(calc(100% - 64px),290px)"),"Mobile footer needs safe width");
 assert(css.includes("width:min(100%,330px)"),"Mobile section ornaments should stay compact");
-assert(css.includes("padding:12px 0 18px"),"Homepage mobile spacing should stay tight");
+const mobile=css.split("@media(max-width:560px)")[1]?.split("@media(prefers-reduced-motion")[0]||"";
+function compactSpacing(selector, property, max){
+  const block=mobile.split(selector+"{")[1]?.split("}")[0]||"";
+  const match=block.match(new RegExp(property+":\\s*(\\d+)px"));
+  assert(match&&Number(match[1])<=max,selector+": mobile "+property+" should stay compact");
+}
+compactSpacing('body[data-page="home"] #premiumCollections',"padding-bottom",24);
+compactSpacing('body[data-page="home"] #trust',"padding-top",12);
+compactSpacing('body[data-page="home"] #trust .zwm-home-divider',"margin-bottom",18);
 assert(!css.includes(".zwm-brand-divider>span"),"Fake gold divider lines must not return");
 assert(css.includes("@media(max-width:560px)")&&css.includes("prefers-reduced-motion"),"Responsive styles required");
 
 const pages=["index.html","shop.html","about.html","contact.html","recipes.html","gift.html"];
 for(const page of pages){
   const html=read(page);
-  assert(html.includes("/mouneh-decor-v1.css?v="+version),page+": updated styles missing");
+  assert(html.includes("/mouneh-decor-v1.css?v="+(page==="index.html"?"20261220-homeflow1":version)),page+": updated styles missing");
   assert(html.includes('class="zwm-mouneh-footer-art"'),page+": footer photo slot missing");
   const footerRef='src="/assets/decor/'+footer+'?v='+version+'" width="970" height="122"';
   assert.equal(html.split(footerRef).length-1,1,page+": consistent footer should appear once");

@@ -8,8 +8,12 @@ thumb=out/"thumbs"
 thumb.mkdir(parents=True,exist_ok=True)
 detail=out/"detail"
 detail.mkdir(parents=True,exist_ok=True)
-THUMB_SIZE=1080
+THUMB_SIZE=960
 DETAIL_SIZE=2048
+# Keep the previous detail threshold and full zoom resolution; only adjust WebP encoding.
+DETAIL_THRESHOLD=1080
+THUMB_QUALITY=86
+DETAIL_QUALITY=90
 data=json.loads((out/"catalogue.json").read_text())
 count=0
 for p in data["items"]:
@@ -25,11 +29,11 @@ for p in data["items"]:
             image.thumbnail((edge,edge),Image.Resampling.LANCZOS)
             canvas=Image.new("RGB",(edge,edge),"#f5f2e9")
             canvas.paste(image,((edge-image.width)//2,(edge-image.height)//2),image)
-            canvas.save(thumb/(p["id"]+".webp"),"WEBP",quality=92,method=4)
+            canvas.save(thumb/(p["id"]+".webp"),"WEBP",quality=THUMB_QUALITY,method=4)
             # Preserve extra detail only when present in the verified original.
-            if max(original.size)>THUMB_SIZE or p["id"]=="extra-virgin-olive-oil":
+            if max(original.size)>DETAIL_THRESHOLD or p["id"]=="extra-virgin-olive-oil":
                 original.thumbnail((DETAIL_SIZE,DETAIL_SIZE),Image.Resampling.LANCZOS)
-                original.save(detail/(p["id"]+".webp"),"WEBP",quality=93,method=4)
+                original.save(detail/(p["id"]+".webp"),"WEBP",quality=DETAIL_QUALITY,method=4)
             count+=1
     except (OSError,ValueError):
         print("Artwork skipped:",p["id"])
@@ -75,10 +79,13 @@ for variant,path in shots.items():
     with Image.open(source) as im:
         image=ImageOps.exif_transpose(im).convert("RGBA")
         image.thumbnail((2048,2048),Image.Resampling.LANCZOS)
-        image.save(detail/(variant+".webp"),"WEBP",quality=93,method=4)
+        image.save(detail/(variant+".webp"),"WEBP",quality=DETAIL_QUALITY,method=4)
         image.thumbnail((THUMB_SIZE,THUMB_SIZE),Image.Resampling.LANCZOS)
-        image.save(thumb/(variant+".webp"),"WEBP",quality=92,method=4)
+        image.save(thumb/(variant+".webp"),"WEBP",quality=THUMB_QUALITY,method=4)
 print("Prepared size-specific photos",len(shots))
+for directory in (thumb,detail):
+    images=list(directory.glob("*.webp"))
+    print(f"Bundled {directory.name}: {len(images)} images, {sum(p.stat().st_size for p in images):,} bytes")
 
 # Package the same type families as the website, including redistribution terms.
 from urllib.request import urlopen

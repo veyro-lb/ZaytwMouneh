@@ -32,6 +32,7 @@ final class NativeStorefront extends LinearLayout {
         void adjust(String product,String variant,long price,int delta);
         void reviewPantry(JSONArray items);
         void requestPantryNotifications();
+        void syncPantry();
     }
     private static final int GREEN=NativeDesign.GREEN, CREAM=NativeDesign.CREAM, PAPER=NativeDesign.PAPER, INK=NativeDesign.INK, MUTED=NativeDesign.MUTED, GOLD=NativeDesign.GOLD, LINE=NativeDesign.LINE;
     private final Host host;
@@ -438,6 +439,7 @@ final class NativeStorefront extends LinearLayout {
             }
             for(String name:listNames())accountRow(body,name,String.valueOf(items(listKey(name)).size()+items("personal:"+name).size()),()->pantry(name));
             body.addView(button(t("+ New list","+ قائمة جديدة","+ Nouvelle liste"),()->editPantry("new"),GREEN,PAPER));
+            space(body,8);accountRow(body,t("Sync lists with account","مزامنة القوائم مع الحساب","Synchroniser les listes"),"",host::syncPantry);
             space(body,16);accountRow(body,t("Saved products","المنتجات المحفوظة","Favoris"),String.valueOf(saved.size()),this::openSaved);
             if(memberStatus.equals("ready")&&memberData.optInt("orders")>0)accountRow(body,t("Buy again","اشترِ مجدداً","Acheter à nouveau"),"",()->open("/account#orders"));
             return;
@@ -487,6 +489,7 @@ final class NativeStorefront extends LinearLayout {
             .setMessage(t("Delete this list?","حذف هذه القائمة؟","Supprimer cette liste ?")).setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(android.R.string.ok,(d,w)->{prefs().edit().remove(listKey(n)).remove("personal:"+n).remove("done:"+n).remove("pantry-details:"+n).apply();PantryReminder.cancel(getContext(),n);pantry("");}).show());
     }
+    void refreshPantryAfterSync(){if(tab.equals("list")){pantryName="";render();}}
     private String listKey(String name){return "list:"+name;}
     private ArrayList<String> listNames(){
         ArrayList<String> names=new ArrayList<>();

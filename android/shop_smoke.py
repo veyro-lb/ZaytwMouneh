@@ -28,7 +28,7 @@ def find(label,tap=True):
         if label=='EN' and not any(label in (n.get('text'),n.get('content-desc')) for n in root.iter('node')):
             shell('input','keyevent',4)
         for n in root.iter('node'):
-            if label in (n.get('text'),n.get('content-desc')) or (label.startswith('+  Add to basket ') and n.get('content-desc','').startswith(label)):
+            if label in (n.get('text'),n.get('content-desc')) or (label == '+  Add to basket' and n.get('content-desc','').startswith(('+  Add to basket ', 'Add to basket · '))):
                 x,y,u,v=map(int,re.findall(r'\d+',n.get('bounds')))
                 if tap:shell('input','tap',(x+u)//2,(y+v)//2)
                 return
@@ -54,7 +54,11 @@ try:
             find('+  Add to basket',False)
             break
         except AssertionError:
-            find('Refresh prices')
+            try:
+                find('Refresh prices')
+            except AssertionError:
+                # Live catalogue may have loaded while the UI was being inspected.
+                pass
             time.sleep(6)
     snap('shop')
     # Use the visible Add row to locate the left card even on GridView builds
@@ -63,7 +67,7 @@ try:
     def left_button(symbol,side=0):
         shell('uiautomator','dump','/sdcard/ui.xml')
         tree=ET.fromstring(shell('cat','/sdcard/ui.xml'))
-        hits=[list(map(int,re.findall(r'\d+',n.get('bounds')))) for n in tree.iter('node') if n.get('text')==symbol]
+        hits=[list(map(int,re.findall(r'\d+',n.get('bounds')))) for n in tree.iter('node') if n.get('text')==symbol or (symbol=='+  Add to basket' and n.get('content-desc','').startswith(('+  Add to basket ', 'Add to basket · ')))]
         if hits:
             x,y,u,v=min(hits,key=lambda r:(r[1],r[0]))
             if x<390 or not side:

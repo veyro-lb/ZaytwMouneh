@@ -44,6 +44,20 @@ def start(w,h):
 try:
     start(780,1688)
     snap('home')
+    # The homepage's View all is a dedicated, scrollable, illustrated browser.
+    find('View all')
+    find('All categories',False)
+    snap('categories')
+    find('Olive Oil')
+    find('Filters & sorting · Active filters · Olive Oil',False)
+    shell('input','keyevent',4)
+    find('All categories',False)
+    shell('input','swipe',390,1270,390,420,550)
+    snap('categories-scrolled')
+    find('Back')
+    find('View all',False)
+    print('Verified category browser, filtered shop and back navigation')
+    shell('input','swipe',390,330,390,1240,550)
     for step in range(4):
         shell('input','swipe',400,1250,400,375,650)
         snap('home-'+str(step))

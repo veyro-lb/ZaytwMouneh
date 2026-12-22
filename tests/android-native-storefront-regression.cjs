@@ -62,7 +62,7 @@ for(const name of artNames){
  assert(bytes.subarray(0,4).toString()==="RIFF"&&bytes.subarray(8,12).toString()==="WEBP",name);
  assert(ui.includes('return "'+name+'"'),name);
 }
-assert(ui.includes('bitmap("category-art/"+art+".webp")')&&ui.includes('circle.addCircle(')&&ui.includes('this::browseHomeCategories'));
+assert(ui.includes('showEditorial(picture,"category-art/"+art+".webp",fallback)')&&ui.includes('circle.addCircle(')&&ui.includes('this::browseHomeCategories'));
 assert(activity.includes("Selected size: ")&&!activity.includes("private String unitPrice("));
 assert(activity.includes("confirmCheckout(")&&activity.includes('reviewSection(reviewDetails,')&&activity.includes("rewardTableRow("));
 for(const lang of ["en","ar","fr"]){
@@ -92,3 +92,19 @@ assert(fs.existsSync(path.join(root,"android/app/src/main/res/drawable/zwm_notif
 console.log("PASS: compact shop and opt-in branded notifications, with device-controlled sound and private details");
 
 
+
+// Cold launch and category browser: no timed content blocker or bitmap mesh.
+const entrance=read(dir+"LaunchEntrance.java");
+assert(entrance.includes("setOnExitAnimationListener")&&entrance.includes("EXIT_MS = 160"));
+assert(!entrance.includes("BitmapFactory")&&!entrance.includes("drawBitmapMesh")&&!entrance.includes("addView(")&&!entrance.includes("setKeepOnScreenCondition"));
+assert(activity.includes("LaunchEntrance.install(")&&!activity.includes("LaunchEntrance.attach(")&&!activity.includes("finishEntrance("));
+assert(ui.includes('tab="categories"')&&ui.includes("categoryBrowser()")&&ui.includes('categoryScroll.setTag("all-categories-scroll")'));
+assert(ui.includes("openCategoryFromBrowser(name)")&&ui.includes("returnToCategories()")&&ui.includes("restoreVerticalScroll(categoryScroll,categoryScrollY)"));
+assert(ui.includes("editorialWorker.execute")&&ui.includes("previousQty[0]==qty")&&d.includes("animationsEnabled(Context c)"));
+console.log("PASS: native launch fade, dedicated illustrated categories, back navigation, asynchronous artwork and lightweight action feedback");
+
+// Verify both catalogue builds happen on the worker and are published on the UI queue.
+assert(ui.includes("readBundledCatalogue(context.getApplicationContext())")&&ui.includes("buildLiveCatalogue(rows,workerBundle)"));
+assert(ui.includes("publishCatalogue(snapshot)")&&ui.includes("editorialWorker.getQueue().clear()"));
+assert(ui.includes("categoryTerms.computeIfAbsent")&&ui.includes("Preparing the catalogue"));
+console.log("PASS: deferred catalogue loading and cached localized search terms");

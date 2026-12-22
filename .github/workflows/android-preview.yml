@@ -50,6 +50,18 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
+      - name: Verify SDK and native-library packaging
+        run: |
+          python3 - <<'PY_CHECK'
+          import zipfile
+          from pathlib import Path
+          for package in (Path("android/app/build/outputs/apk/debug/app-debug.apk"), Path("android/app/build/outputs/bundle/release/app-release.aab")):
+              with zipfile.ZipFile(package) as z:
+                  native=[n for n in z.namelist() if n.endswith(".so")]
+                  assert not native, f"Native libraries added; verify 16 KB ELF and APK alignment: {native}"
+                  print(f"{package.name}: no native .so libraries (Java/Kotlin packaging)")
+          PY_CHECK
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep "targetSdkVersion:'36'"
       - name: Report package sizes
         run: stat --format='%n %s bytes' android/app/build/outputs/apk/debug/*.apk android/app/build/outputs/bundle/release/*.aab
       - uses: actions/upload-artifact@v4
@@ -62,8 +74,25 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  device-smoke:
+    needs: preview
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [commerce, account]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-native-commerce-2.4.0
+          path: preview
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Android phone, tablet and language smoke tests
-        timeout-minutes: 10
+        timeout-minutes: 16
         run: |
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sudo chown "$(id -un)" /dev/kvm
@@ -88,12 +117,12 @@ jobs:
             sleep 2
           done
           adb shell input keyevent 82
-          adb install android/app/build/outputs/apk/debug/app-debug.apk
-          python3 android/shop_smoke.py
+          adb install preview/build/outputs/apk/debug/app-debug.apk
+          python3 android/shop_smoke.py "${{ matrix.suite }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shopping-screens
-          path: smoke/*.png
+          name: shopping-screens-${{ matrix.suite }}
+          path: smoke/
           if-no-files-found: ignore
           retention-days: 3

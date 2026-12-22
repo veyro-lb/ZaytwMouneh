@@ -93,15 +93,27 @@ final class NativeDesign {
         }catch(RuntimeException ignored){}
         return font(bold,face.equals("arabic"));
     }
+    static boolean animationsEnabled(Context c){
+        if(android.os.Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())return false;
+        if(android.os.Build.VERSION.SDK_INT<26&&android.provider.Settings.Global.getFloat(c.getContentResolver(),android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)<=0f)return false;
+        android.view.accessibility.AccessibilityManager manager=(android.view.accessibility.AccessibilityManager)c.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return manager==null||!manager.isTouchExplorationEnabled();
+    }
     static void appear(View v){
-        if(android.os.Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
-        v.animate().cancel();v.setAlpha(.85f);v.setTranslationY(dp(v.getContext(),3));
-        v.animate().alpha(1f).translationY(0).setDuration(165).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if(!animationsEnabled(v.getContext()))return;
+        v.animate().cancel();v.setAlpha(.92f);v.setTranslationY(dp(v.getContext(),5));
+        v.animate().alpha(1f).translationY(0).setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
     static void fade(View v){
-        if(android.os.Build.VERSION.SDK_INT>=26&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
-        v.animate().cancel();v.setAlpha(.82f);
-        v.animate().alpha(1f).setDuration(150).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if(!animationsEnabled(v.getContext()))return;
+        v.animate().cancel();v.setAlpha(.85f);
+        v.animate().alpha(1f).setDuration(160).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    // Short property animation; never postpones the tap, network call or navigation.
+    static void pulse(View v){
+        if(!animationsEnabled(v.getContext())||!v.isShown())return;
+        v.animate().cancel();v.setScaleX(.96f);v.setScaleY(.96f);
+        v.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
     static GradientDrawable wash(Context c,int start,int end,int radius){
         GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});
@@ -113,7 +125,7 @@ final class NativeDesign {
         v.setIncludeFontPadding(false);if(!ar)v.setLetterSpacing(0f);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);}
     static GradientDrawable shape(Context c,int fill,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,radius));if(stroke!=0)d.setStroke(dp(c,1),stroke);return d;}
     static RippleDrawable ripple(Context c,int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(fill==GREEN||fill==DEEP?0x28ffffff:0x1b12452b),shape(c,fill,radius,stroke),null);}
-    static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);r.run();});}
+    static void action(View v,String description,Runnable r,int fill,int radius,int stroke){v.setBackground(ripple(v.getContext(),fill,radius,stroke));v.setContentDescription(description);v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);pulse(w);r.run();});}
     static void headerTypeface(TextView v,boolean ar){
         v.setTypeface(brand(v.getContext(),ar?"arabic":"display",false));
         v.setIncludeFontPadding(false);v.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
@@ -128,11 +140,11 @@ final class NativeDesign {
         FrameLayout f=new FrameLayout(c);Icon v=new Icon(c,icon,fg);FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(c,23),dp(c,23),Gravity.CENTER);f.addView(v,p);action(f,desc,action,bg,15,0);return f;
     }
     static final class CartButton extends FrameLayout{
-        final TextView badge;final String desc;
+        final TextView badge;final String desc;private int lastCount=-1;
         CartButton(Context c,String description,Runnable tap){super(c);desc=description;setBackground(ripple(c,HEADER_SAGE,24,0));Icon icon=new Icon(c,"bag",HEADER_GREEN);FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(dp(c,24),dp(c,24),Gravity.CENTER);addView(icon,ip);
             badge=new TextView(c);badge.setTextSize(10);if(c.getResources().getConfiguration().fontScale>1.25f)badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,11);badge.setMaxLines(1);badge.setTextColor(DEEP);style(badge,true,false);badge.setGravity(Gravity.CENTER);badge.setMinWidth(dp(c,c.getResources().getConfiguration().fontScale>1.25f?20:17));badge.setPadding(dp(c,3),0,dp(c,3),0);badge.setBackground(shape(c,HEADER_GOLD,10,0));
             FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(c,c.getResources().getConfiguration().fontScale>1.25f?20:17),Gravity.TOP|Gravity.END);bp.setMargins(dp(c,2),dp(c,2),dp(c,2),0);addView(badge,bp);action(this,description,tap,HEADER_SAGE,24,0);setCount(0);}
-        void setCount(int n){badge.setText(n>99?"99+":String.valueOf(Math.max(0,n)));badge.setVisibility(n>0?VISIBLE:GONE);setContentDescription(desc+" · "+n);}
+        void setCount(int n){if(n==lastCount)return;boolean changed=lastCount>=0;lastCount=n;badge.setText(n>99?"99+":String.valueOf(Math.max(0,n)));badge.setVisibility(n>0?VISIBLE:GONE);setContentDescription(desc+" · "+n);if(changed&&n>0&&isAttachedToWindow())pulse(badge);}
     }
     /** Vector icons drawn in Android Canvas for native scaling and accessibility. */
     static final class Icon extends View{

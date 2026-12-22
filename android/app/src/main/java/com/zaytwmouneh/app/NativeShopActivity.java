@@ -26,7 +26,8 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
     private final LinkedHashMap<String,Line> basket=new LinkedHashMap<>();
     private Map<String,JSONObject> catalogue=new LinkedHashMap<>();
     private long catalogAt;
-    private FrameLayout root; private NativeStorefront storefront; private LaunchEntrance launchEntrance;
+    private FrameLayout root; private NativeStorefront storefront;
+    private String animatedPageRoute;
     private LinearLayout page,body,footer,pageContent;private View pageHeader,pageRule;private boolean imeVisible;private NativeDesign.CartButton pageBag;private ScrollView pageScroll;
     private String language="en",route=""; private int generation;
     private final ArrayDeque<String> history=new ArrayDeque<>();
@@ -47,6 +48,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         // The system launch window uses ShopLaunchTheme; the actual store retains its original theme.
         setTheme(R.style.ShopTheme);
         super.onCreate(state);
+        LaunchEntrance.install(this,getIntent(),state!=null);
         language=getPreferences(MODE_PRIVATE).getString("app_language",Locale.getDefault().getLanguage());
         if(!Arrays.asList("en","ar","fr").contains(language))language="en";
         NativeDesign.edgeToEdge(getWindow());
@@ -74,9 +76,8 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         storefront=new NativeStorefront(this,this,language);
         root.addView(storefront,new FrameLayout.LayoutParams(-1,-1));root.requestApplyInsets();
         if(Build.VERSION.SDK_INT>=33){backCallback=this::back;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,backCallback);}
-        // Only a normal, fresh launcher entry gets the short branded transition.
-        if(LaunchEntrance.eligible(this,getIntent(),state!=null))
-            launchEntrance=LaunchEntrance.attach(root,storefront);
+        // Android owns the splash until the first frame; older devices reveal Home directly.
+        if(Build.VERSION.SDK_INT<31&&LaunchEntrance.eligible(this,getIntent(),state!=null))NativeDesign.fade(storefront);
         // Prepare network client and catalogue without blocking the first frame.
         loadMember();
         storefront.refreshCatalogue();
@@ -95,8 +96,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(Arrays.asList("/contact","/account#orders","/shop").contains(destination)||
             destination.startsWith("/product/")&&NativeCatalogueSync.validId(destination.substring(9)))openRoute(destination);
     }
-    private boolean finishEntrance(){if(launchEntrance==null)return false;boolean visible=launchEntrance.getParent()==root;launchEntrance.finish();launchEntrance=null;return visible;}
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);finishEntrance();if(!submitting&&intent!=null&&(intent.hasExtra("pantry_list")||intent.hasExtra("notification_route"))){leaveForm();openNotification(intent);}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);if(!submitting&&intent!=null&&(intent.hasExtra("pantry_list")||intent.hasExtra("notification_route"))){leaveForm();openNotification(intent);}}
     private boolean pantrySyncBusy;
     @Override public void syncPantry(){
         if(pantrySyncBusy)return;pantrySyncBusy=true;
@@ -159,7 +159,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},73);
     }
-    @Override protected void onDestroy(){finishEntrance();disposed=true;worker.shutdownNow();if(storefront!=null)storefront.dispose();if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);super.onDestroy();}
+    @Override protected void onDestroy(){disposed=true;worker.shutdownNow();if(storefront!=null)storefront.dispose();if(Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);super.onDestroy();}
     @Override public void onBackPressed(){back();}
     private NativeApi client()throws Exception{if(api==null)api=new NativeApi(this);return api;}
     private String t(String en,String ar,String fr){return language.equals("ar")?ar:language.equals("fr")?fr:en;}
@@ -250,7 +250,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         reflowFooter();
     }
     private void screen(String title){
-        hideKeyboard();if(page!=null)root.removeView(page);storefront.setVisibility(View.GONE);
+        hideKeyboard();boolean transition=page==null||!route.equals(animatedPageRoute);animatedPageRoute=route;if(page!=null)root.removeView(page);storefront.setVisibility(View.GONE);
         page=col();page.setBackgroundColor(CREAM);page.setLayoutDirection(language.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
         LinearLayout bar=row();pad(bar,12,5,12,5);bar.setBackgroundColor(NativeDesign.HEADER_IVORY);
         FrameLayout backButton=NativeDesign.iconButton(this,"back",t("Back","رجوع","Retour"),this::back,NativeDesign.HEADER_IVORY,NativeDesign.HEADER_GREEN);bar.addView(backButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -258,7 +258,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         pageBag=null;if(!route.equals("/basket")&&!route.equals("/checkout")){pageBag=new NativeDesign.CartButton(this,t("Basket","السلة","Panier"),()->openRoute("/basket"));pageBag.setCount(basketCount());bar.addView(pageBag,new LinearLayout.LayoutParams(dp(48),dp(48)));}else{TextView count=label(basketCount()>99?"99+":String.valueOf(basketCount()),14,GREEN,true);count.setContentDescription(t("Basket items","عدد المنتجات","Articles du panier")+" · "+basketCount());if(getResources().getConfiguration().fontScale>1.3f)count.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,16);count.setGravity(Gravity.CENTER);count.setBackground(shape(NativeDesign.SOFT,13,false));bar.addView(count,new LinearLayout.LayoutParams(dp(42),dp(42)));}
         bar.setMinimumHeight(dp(64));pageHeader=bar;page.addView(bar,new LinearLayout.LayoutParams(-1,-2));pageRule=NativeDesign.headerDivider(this);page.addView(pageRule);
         pageScroll=new ScrollView(this);pageScroll.setFillViewport(true);pageScroll.setVerticalScrollBarEnabled(false);pageScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->bar.setElevation(y>0?dp(3):0));body=col();pad(body,15,14,15,22);pageContent=col();pageContent.addView(body,new LinearLayout.LayoutParams(-1,-2));pageScroll.addView(pageContent,new ScrollView.LayoutParams(-1,-2));page.addView(pageScroll,new LinearLayout.LayoutParams(-1,0,1));
-        footer=new LinearLayout(this){@Override protected void onMeasure(int w,int h){if(getChildCount()==0){setMeasuredDimension(MeasureSpec.getSize(w),0);return;}super.onMeasure(w,h);}};footer.setOrientation(LinearLayout.VERTICAL);pad(footer,15,10,15,10);footer.setBackgroundColor(PAPER);footer.setElevation(dp(3));reflowFooter();root.addView(page,new FrameLayout.LayoutParams(-1,-1));NativeDesign.appear(page);
+        footer=new LinearLayout(this){@Override protected void onMeasure(int w,int h){if(getChildCount()==0){setMeasuredDimension(MeasureSpec.getSize(w),0);return;}super.onMeasure(w,h);}};footer.setOrientation(LinearLayout.VERTICAL);pad(footer,15,10,15,10);footer.setBackgroundColor(PAPER);footer.setElevation(dp(3));reflowFooter();root.addView(page,new FrameLayout.LayoutParams(-1,-1));if(transition)NativeDesign.appear(page);
     }
     private void loading(String title){
         screen(title);LinearLayout block=card(body);
@@ -371,7 +371,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(!route.equals(next)){history.push(route);route=next;}generation++;renderRoute();
     }
     private void home(){dismissBasketUndo();dropEdit();hideKeyboard();generation++;history.clear();receiptResult=null;receiptRequest=null;route="";if(page!=null){root.removeView(page);page=null;}storefront.setVisibility(View.VISIBLE);storefront.updateBasketBadge();}
-    private void back(){if(finishEntrance())return;if(submitting)return;dismissBasketUndo();leaveForm();if(route.isEmpty()){if(storefront.clearFilter())return;else if(!storefront.isHome())storefront.showHome();else super.onBackPressed();return;}generation++;if(!history.isEmpty()){route=history.pop();if(route.isEmpty()){home();return;}renderRoute();}else home();}
+    private void back(){if(submitting)return;dismissBasketUndo();leaveForm();if(route.isEmpty()){if(storefront.clearFilter())return;else if(!storefront.isHome())storefront.showHome();else super.onBackPressed();return;}generation++;if(!history.isEmpty()){route=history.pop();if(route.isEmpty()){home();return;}renderRoute();}else home();}
     private void renderRoute(){
         if(route.startsWith("/product/"))product(route.substring(9));
         else if(route.equals("/basket"))basketScreen();
@@ -687,7 +687,7 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         if(save!=null){root.removeCallbacks(save);save.run();}
     }
     private void leaveForm(){flushDraft();saveDraft=null;}
-    @Override protected void onPause(){finishEntrance();flushDraft();super.onPause();}
+    @Override protected void onPause(){flushDraft();super.onPause();}
     private void checkout(){
         String title=t("Checkout","إتمام الطلب","Commande");loading(title);
         work(()->{NativeApi a=client();JSONObject pending=a.readSecure("pending_order");if(pending!=null)return new CheckoutData(j(),pending,new LinkedHashMap<>(),j(),new JSONArray());JSONObject d=a.signed()?a.rpc("mouneh_api","dashboard",j(),true):j();if(d.optBoolean("needsJoin"))return new CheckoutData(j(),null,new LinkedHashMap<>(),d,new JSONArray());JSONArray ad=new JSONArray();if(d.optJSONObject("member")!=null)ad=arr(a.rpc("mouneh_addresses","list",j(),true),"result");loadTowns(language);JSONObject config=a.rpc("zwm_checkout","config",j(),false);

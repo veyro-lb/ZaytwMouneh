@@ -3,7 +3,7 @@ The owner's PDF has 481 sale-item barcode references after excluding three servi
  
 - Added 39 catalogue products with English, Arabic and French names and label-based descriptions. Existing gift box IDs map to the 10/12/25-piece chocolate date records.
 - Restored the explicitly matched cornflour and popcorn records previously hidden by CMS overrides.
-- Added a separate 4.385 L olive oil pack and restored the existing 4 L campaign offer to its established USD 40 catalogue price; verify whether the physical packs are distinct.
+- Owner confirmed the 4 L and 4.385 L tin are the same offer. Retained the original 4 L variant ID for existing carts, changed the displayed size to 4.385 L, mapped POS ref 452 and its barcode, and set the single tin to USD 40.
 - Barcode values and POS reference identifiers are strings; do not apply EAN-only length/check-digit constraints because the POS includes store-specific codes.
 - The admin editor preserves variant IDs and barcode mappings. Search matches a complete barcode exactly.
 - New products without verified matching package photography use the existing neutral placeholder.

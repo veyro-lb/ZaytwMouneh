@@ -937,9 +937,9 @@ function searchScore(p,rawQuery){
   return 70+matched*4-total;
 }
 function productById(id){const canonical=window.ZWM_PRODUCT_ALIASES?.[id]||id;return PRODUCTS_DATA.find(p=>p.id===canonical)}
-function variantById(p,id){return p?.variants.find(v=>v.id===id)||p?.variants[0]}
+function variantById(p,id){if(p?.id==="extra-virgin-olive-oil"&&id==="extra-virgin-olive-oil-4-385-l")id="extra-virgin-olive-oil-4-l";return p?.variants.find(v=>v.id===id)||p?.variants[0]}
 function defaultVariant(p){return p.variants[0]}
-// The 4 L tin is visible for inquiry only until an owner-priced catalogue variant exists.
+// The 4.385 L tin is visible for inquiry only until an owner-priced catalogue variant exists.
 const HARVEST_4L_ID="extra-virgin-olive-oil-4-l";
 const OLIVE_BOTTLE_ID="extra-virgin-olive-oil-500-ml";
 function shopOliveBottle(p){
@@ -948,7 +948,7 @@ function shopOliveBottle(p){
 function viewVariants(p){
   const existing=p?.variants||[];
   if(p?.id!=="extra-virgin-olive-oil"||existing.some(v=>v.id===HARVEST_4L_ID))return existing;
-  const four={id:HARVEST_4L_ID,sizeEn:"4 L",sizeAr:"4 لتر",sizeFr:"4 L",price:null,quoteOnly:true};
+  const four={id:HARVEST_4L_ID,sizeEn:"4.385 L",sizeAr:"4.385 لتر",sizeFr:"4.385 L",price:null,quoteOnly:true};
   const copy=existing.slice();
   const after=copy.findIndex(v=>v.id==="extra-virgin-olive-oil-1-l");
   copy.splice(after<0?0:after+1,0,four);
@@ -956,8 +956,8 @@ function viewVariants(p){
 }
 function viewVariantById(p,id){return viewVariants(p).find(v=>v.id===id)||defaultVariant(p)}
 function harvestQuotePrice(){return lang==="ar"?"السعر عند الاستفسار":lang==="fr"?"Prix sur demande":"Price on request"}
-function harvestQuoteAction(){return lang==="ar"?"اسأل عن سعر ٤ لتر":lang==="fr"?"Demander le prix du 4 L":"Ask for 4 L price"}
-function harvestQuoteUrl(){return "https://wa.me/96181581230?text="+encodeURIComponent("Hello, I would like the price and availability of the 2026 harvest extra virgin olive oil 4 L tin.")}
+function harvestQuoteAction(){return lang==="ar"?"اسأل عن سعر ٤٫٣٨٥ لتر":lang==="fr"?"Demander le prix du 4.385 L":"Ask for 4.385 L price"}
+function harvestQuoteUrl(){return "https://wa.me/96181581230?text="+encodeURIComponent("Hello, I would like the price and availability of the 2026 harvest extra virgin olive oil 4.385 L tin.")}
 function viewPrice(v){return v?.quoteOnly?harvestQuotePrice():money(v?.price)}
 function cardVariantFor(p){
   const chosen=cardVariant[p.id];

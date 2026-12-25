@@ -17,7 +17,7 @@
   var SIZES=[
     {size:"500 ml",id:"extra-virgin-olive-oil-500-ml",file:"500ml.avif"},
     {size:"1",id:"extra-virgin-olive-oil-1-l",file:"1l.webp"},
-    {size:"4",id:"extra-virgin-olive-oil-4-l",file:"4l.webp"},
+    {size:"4.385",id:"extra-virgin-olive-oil-4-l",file:"4l.webp"},
     {size:"8.77",id:"extra-virgin-olive-oil-8-77-l",file:"8-77l.webp"},
     {size:"17.54",id:"extra-virgin-olive-oil-17-54-l",file:"17-54l.webp"}
   ];

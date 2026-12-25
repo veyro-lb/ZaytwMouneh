@@ -10,13 +10,14 @@ const catalogue=read("public/products-data.js");
 const catalogueContext={window:{}};
 const oil=require("node:vm").runInNewContext(catalogue+"; PRODUCTS_DATA.find(p=>p.id==='extra-virgin-olive-oil')",catalogueContext);
 assert.ok(oil,"Real olive oil catalogue product missing");
+assert.equal(oil.variants.length,5,"Only five olive oil sizes, no duplicate 4 L tin");
 const photos={window:{}};
 require("node:vm").runInNewContext(read("public/product-photos.js"),photos);
 const map=photos.window.ZWM_PRODUCT_PHOTOS.sourceFor;
 const sizes=[
   ["extra-virgin-olive-oil-500-ml","500 ml",6,"500ml.avif"],
   ["extra-virgin-olive-oil-1-l","1 L",12,"1l.webp"],
-  ["extra-virgin-olive-oil-4-l","4 L",40,"4l.webp"],
+  ["extra-virgin-olive-oil-4-l","4.385 L",40,"4l.webp"],
   ["extra-virgin-olive-oil-8-77-l","8.77 L",85,"8-77l.webp"],
   ["extra-virgin-olive-oil-17-54-l","17.54 L",169,"17-54l.webp"]
 ];
@@ -63,12 +64,12 @@ function page(locale="en",isShop=false){
 const {dom,w,adds}=page();
 const d=w.document;
 assert.equal(d.querySelectorAll(".gh-pick-card").length,5,"Five products must appear without preview flag");
-assert.ok(d.querySelector('.gh-pick-card[data-gh-size="4"] .gh-pick-price').textContent.includes("40"));
-assert.equal(d.querySelector('.gh-pick-card[data-gh-size="4"] img').getAttribute("src").includes("4l.webp"),true);
+assert.ok(d.querySelector('.gh-pick-card[data-gh-size="4.385"] .gh-pick-price').textContent.includes("40"));
+assert.equal(d.querySelector('.gh-pick-card[data-gh-size="4.385"] img').getAttribute("src").includes("4l.webp"),true);
 assert.equal(d.querySelectorAll("button[data-gh-add]").length,5,"All five priced sizes must be orderable");
 assert.equal(d.querySelector("#ghCampaignPopup"),null,"Harvest video must not interrupt first-time visitors");
 d.querySelector('[data-gh-add="extra-virgin-olive-oil-4-l"]').click();
-assert.deepEqual(adds,["extra-virgin-olive-oil-4-l"],"4L must use its distinct real variant in cart");
+assert.deepEqual(adds,["extra-virgin-olive-oil-4-l"],"4.385 L must use the original tin variant in cart");
 d.documentElement.lang="ar";
 w.document.dispatchEvent(new w.Event("zwm:localechange"));
 assert.equal(d.querySelector("#ghPicksTitle").textContent,"زيت السنة وصل");
@@ -78,4 +79,4 @@ const shopPage=page("fr",true);
 assert.ok(shopPage.w.document.querySelector(".gh-shop-spotlight"),"Live shop teaser missing");
 assert.equal(shopPage.w.document.querySelector("#ghCampaignPopup"),null,"Popup should only appear on home");
 shopPage.dom.window.close();
-console.log("Golden Harvest 2026 live smoke PASSED: active EN/AR/FR campaign, five exact size/photo/price mappings, no automatic popup, cart 4L $40, home and shop.");
+console.log("Golden Harvest 2026 live smoke PASSED: active EN/AR/FR campaign, five exact size/photo/price mappings, no automatic popup, cart 4.385 L $40, home and shop.");

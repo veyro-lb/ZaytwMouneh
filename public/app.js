@@ -900,7 +900,8 @@ function productSearchText(p){
   let nameFr=p.nameFr||"";
   if(!nameFr){try{nameFr=window.ZWM_FR_TRANSLATE?window.ZWM_FR_TRANSLATE(p.nameEn):""}catch{}}
   const searchAliases=Array.isArray(p.searchAliases)?p.searchAliases.join(" "):"";
-  return smartNormalize([p.nameEn,plainArabic(p.nameAr),nameFr,p.original,searchAliases,p.category,CATEGORY_AR[p.category]||"",infoEn,infoAr].join(" "));
+  const barcodeTerms=(p.variants||[]).map(v=>[v.barcode,v.posRef].filter(Boolean).join(" ")).join(" ");
+  return smartNormalize([p.nameEn,plainArabic(p.nameAr),nameFr,p.original,searchAliases,barcodeTerms,p.category,CATEGORY_AR[p.category]||"",infoEn,infoAr].join(" "));
 }
 function fuzzyTokenMatch(qToken,hayTokens){
   let best=99;
@@ -1746,7 +1747,7 @@ function openProduct(id,trigger=null){
   const p=productById(id);
   if(!p)return;
   if(document.body.classList.contains("modal-open")&&currentModalProduct?.id===id)return;
-  const v=cardVariantFor(p);
+  const v=window.ZWM_PRODUCT_SEARCH?.barcodeVariant?.(p,query)||cardVariantFor(p);
   const refs=quickViewRequiredNodes();
   if(!v||refs.missing.length){
     fallbackQuickView(p.id,new Error("Missing Quick View requirements: "+refs.missing.join(", ")+(v?"":"; no valid variant")));

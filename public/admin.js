@@ -1919,7 +1919,7 @@
       if(status==="needs-attention"&&productQualityScore(p)>=100)return false;
       if(status&& !["missing-photo","needs-attention"].includes(status) && st!==status)return false;
       if(term){
-        const hay=[p.id,p.nameEn,p.nameAr,p.category,p.original,availabilityFor(p)].join(" ").toLowerCase();
+        const hay=[p.id,p.nameEn,p.nameAr,p.category,p.original,availabilityFor(p),...(p.variants||[]).flatMap(v=>[v.barcode,v.posRef])].join(" ").toLowerCase();
         if(window.ZWM_PRODUCT_SEARCH?!window.ZWM_PRODUCT_SEARCH.score(p,term):!hay.includes(term))return false;
       }
       return true;
@@ -3484,10 +3484,13 @@
   function variantRow(v={}) {
     const row=document.createElement("div");
     row.className="variant-row";
+    row.dataset.originalId=v.id||"";
     row.innerHTML=`
       <label>Size (EN)<input data-v="sizeEn" value="${esc(v.sizeEn||"")}" placeholder="500 g" required></label>
       <label>Size (AR)<input data-v="sizeAr" value="${esc(v.sizeAr||"")}" placeholder="500 غ" dir="rtl"></label>
       <label>Price (USD)<input data-v="price" type="number" inputmode="decimal" min="0" step="0.01" value="${Number.isFinite(Number(v.price))?esc(v.price):""}" required></label>
+      <label>Barcode<input data-v="barcode" inputmode="numeric" value="${esc(v.barcode||"")}" placeholder="Scan or enter barcode" pattern="[0-9]{8,18}"></label>
+      <label>POS reference<input data-v="posRef" value="${esc(v.posRef||"")}" placeholder="POS reference"></label>
       <button type="button" data-remove-variant aria-label="Remove size">×</button>`;
     $("variantRows").appendChild(row);
   }
@@ -3681,7 +3684,12 @@
       const sizeAr=row.querySelector('[data-v="sizeAr"]').value.trim()||sizeEn;
       const price=Number(row.querySelector('[data-v="price"]').value);
       if(!sizeEn||!Number.isFinite(price)||price<0)throw new Error("Every size needs a name and valid price.");
-      return {id:`${productId}-${slugify(sizeEn)||i+1}`,sizeEn,sizeAr,price};
+      const existing=state.products.find(p=>p.id===productId)?.variants?.find(v=>v.id===row.dataset.originalId)||{};
+      const barcode=row.querySelector('[data-v="barcode"]').value.trim();
+      const posRef=row.querySelector('[data-v="posRef"]').value.trim();
+      if(barcode&&!/^\d{8,18}$/.test(barcode))throw new Error("Barcode must contain 8–18 digits.");
+      if(barcode&&state.products.some(p=>p.id!==productId&&p.variants?.some(v=>v.barcode===barcode)))throw new Error("Barcode is already assigned to another product.");
+      return {...existing,id:existing.id||`${productId}-${slugify(sizeEn)||i+1}`,sizeEn,sizeAr,price,barcode,posRef};
     });
   }
 
@@ -3721,6 +3729,8 @@
         if(!category)throw new Error("Category is required.");
       }
       const variants=collectVariants(id);
+      const barcodes=variants.map(v=>v.barcode).filter(Boolean);
+      if(new Set(barcodes).size!==barcodes.length)throw new Error("Each size needs a unique barcode.");
       const image=await uploadProductImage(id);
       const visibility=document.querySelector('input[name="productVisibility"]:checked')?.value||"live";
       const availability=document.querySelector('input[name="productAvailability"]:checked')?.value||"in_stock";
@@ -3730,6 +3740,8 @@
         id,category,
         // Preserve the original addition date; ordinary edits never renew New Arrivals.
         ...(originalId?(previous?.addedAt?{addedAt:previous.addedAt}:{}):{addedAt:new Date().toISOString()}),
+        ...(previous?.nameFr?{nameFr:previous.nameFr}:{}),
+        ...(previous?.searchAliases?{searchAliases:previous.searchAliases}:{}),
         nameEn:$("productNameEn").value.trim(),
         nameAr:$("productNameAr").value.trim(),
         original:$("productOriginal").value.trim()||$("productNameEn").value.trim().toUpperCase(),
@@ -4577,7 +4589,7 @@
     const q=safeText(query).trim().toLowerCase();
     const root=$("globalSearchResults");
     if(q.length<2){root.innerHTML='<p class="empty-state">Start typing to search products, orders and customers.</p>';return;}
-    const products=state.products.map(p=>({p,score:window.ZWM_PRODUCT_SEARCH?window.ZWM_PRODUCT_SEARCH.score(p,q):[p.id,p.nameEn,p.nameAr,p.category].join(" ").toLowerCase().includes(q)?1:0})).filter(row=>row.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(row=>row.p);
+    const products=state.products.map(p=>({p,score:window.ZWM_PRODUCT_SEARCH?window.ZWM_PRODUCT_SEARCH.score(p,q):[p.id,p.nameEn,p.nameAr,p.category,...(p.variants||[]).flatMap(v=>[v.barcode,v.posRef])].join(" ").toLowerCase().includes(q)?1:0})).filter(row=>row.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(row=>row.p);
     const orders=state.orders.filter(o=>orderSearchText(o).includes(q)).slice(0,6);
     const customers=customerGroups().filter(c=>[c.name,c.phone,c.area].join(" ").toLowerCase().includes(q)).slice(0,6);
     const sections=[];

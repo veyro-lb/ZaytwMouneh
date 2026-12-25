@@ -2143,17 +2143,30 @@ function setupMotionReveals(){
   nodes.forEach(n=>observer.observe(n));
 }
 
+function renderHeroCatalogueCounts(settle=false){
+  for(const [id,count] of [["heroVariantCount",PRODUCTS_DATA.length],["heroCategoryCount",CATEGORY_ORDER.length]]){
+    const node=$("#"+id);
+    if(!node)continue;
+    node.textContent=String(count);
+    if(node.hasAttribute("data-count-up")){
+      node.dataset.countUp=String(count);
+      if(settle)node.dataset.counted="settled";
+    }
+  }
+}
+
 function setupCountUps(){
   const nodes=$$("[data-count-up]");
   if(!nodes.length)return;
   const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const animate=node=>{
-    if(node.dataset.counted==="1")return;
+    if(node.dataset.counted)return;
     node.dataset.counted="1";
     const target=Number(node.dataset.countUp)||0;
     if(reduce){node.textContent=String(target);return}
     const start=performance.now(),duration=720;
     const tick=now=>{
+      if(node.dataset.counted==="settled")return;
       const t=Math.min(1,(now-start)/duration);
       const eased=1-Math.pow(1-t,3);
       node.textContent=String(Math.round(target*eased));
@@ -2588,8 +2601,7 @@ function init(){
   installCompactStorefrontStyles();
   if(window.__ZWM_STOREFRONT_BOUND)return;
   window.__ZWM_STOREFRONT_BOUND=true;
-  if($("#heroVariantCount"))$("#heroVariantCount").textContent=PRODUCTS_DATA.length;
-  if($("#heroCategoryCount"))$("#heroCategoryCount").textContent=CATEGORY_ORDER.length;
+  renderHeroCatalogueCounts();
   if($("#year"))$("#year").textContent=new Date().getFullYear();
   document.querySelectorAll("[data-footer-year]").forEach(el=>{el.textContent=new Date().getFullYear()});
 
@@ -2715,7 +2727,7 @@ function syncLiveCatalogFromCache(){
   giftItems=loadGiftItems();
   recentViews=recentViews.filter(id=>productById(id));
   favorites=new Set([...favorites].filter(id=>productById(id)));
-  if($("#heroVariantCount"))$("#heroVariantCount").textContent=PRODUCTS_DATA.length;
+  renderHeroCatalogueCounts(true);
   renderCategories();
   renderCategorySelect();
   renderProducts();

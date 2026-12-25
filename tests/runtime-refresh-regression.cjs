@@ -209,7 +209,35 @@ function testCoordinationGuards(){
   assert.match(read("public/customer-orders-v1.js"),/REQUEST_TIMEOUT_MS=15000/,"customer order requests need a finite timeout");
 }
 
+function testHeroCatalogueCounts(){
+  const vm=require("node:vm");
+  const html=read("public/index.html");
+  const app=read("public/app.js");
+  assert.match(html,/<strong id="heroVariantCount" data-count-up="\d+">\d+<\/strong>/);
+  assert.match(html,/<strong id="heroCategoryCount" data-count-up="\d+">\d+<\/strong>/);
+  assert.match(app,/function init\(\)\{[\s\S]*?renderHeroCatalogueCounts\(\);/);
+  assert.match(app,/function syncLiveCatalogFromCache\(\)\{[\s\S]*?renderHeroCatalogueCounts\(true\);/);
+  const nodes={heroVariantCount:{textContent:"332",dataset:{countUp:"332"},hasAttribute:()=>true},heroCategoryCount:{textContent:"21",dataset:{countUp:"21"},hasAttribute:()=>true}};
+  const products=Array.from({length:370},(_,i)=>({id:String(i)})),categories=Array.from({length:21},(_,i)=>String(i)),frames=[];
+  const ctx=vm.createContext({PRODUCTS_DATA:products,CATEGORY_ORDER:categories,$:s=>nodes[s.slice(1)],$$:()=>Object.values(nodes),window:{matchMedia:()=>({matches:false})},performance:{now:()=>0},requestAnimationFrame:fn=>frames.push(fn)});
+  vm.runInContext(app.slice(app.indexOf("function renderHeroCatalogueCounts("),app.indexOf("function setupPointerGlow(")),ctx);
+  vm.runInContext("renderHeroCatalogueCounts();setupCountUps()",ctx);
+  assert.equal(nodes.heroVariantCount.textContent,"370");
+  assert.equal(nodes.heroVariantCount.dataset.countUp,"370");
+  // A CMS update during the entrance animation must win over old animation frames.
+  products.push({id:"new-item"});categories.push("New category");
+  vm.runInContext("renderHeroCatalogueCounts(true)",ctx);
+  frames.splice(0).forEach(fn=>fn(720));
+  assert.equal(nodes.heroVariantCount.textContent,"371");
+  assert.equal(nodes.heroCategoryCount.textContent,"22");
+  products.pop();categories.pop();
+  vm.runInContext("renderHeroCatalogueCounts(true)",ctx);
+  assert.equal(nodes.heroVariantCount.textContent,"370");
+  assert.equal(nodes.heroCategoryCount.textContent,"21");
+}
+
 (async()=>{
+  testHeroCatalogueCounts();
   await testCustomerOrders();
   await testCustomerOrdersAuthRecovery();
   await testAccountStaleness();

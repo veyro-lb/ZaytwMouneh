@@ -154,7 +154,7 @@ const categoryAr={
 };
 const cache=new WeakMap(),queries=new Map();
 function index(product){
- const fields=[product.id,product.nameEn,product.nameAr,product.nameFr,frenchNames[product.nameEn],product.original,...(product.searchAliases||[]),...(product.variants||[]).flatMap(v=>[v.id,v.sizeEn,v.sizeAr,v.sizeFr])];
+ const fields=[product.id,product.nameEn,product.nameAr,product.nameFr,frenchNames[product.nameEn],product.original,...(product.searchAliases||[]),...(product.variants||[]).flatMap(v=>[v.id,v.sizeEn,v.sizeAr,v.sizeFr,v.barcode,v.posRef])];
  const more=[product.category,categoryAr[product.category],product.descriptionEn,product.descriptionAr,product.descriptionFr,product.description,product.detailsEn,product.detailsAr,product.detailsFr];
  const signature=JSON.stringify([fields,more]);
  if(cache.get(product)?.signature===signature)return cache.get(product);
@@ -171,7 +171,14 @@ function prepare(query){
  const prepared={key,list,concepts:concepts(list)};
  if(queries.size>=100)queries.clear();queries.set(key,prepared);return prepared;
 }
+function barcodeVariant(product,query){
+ const code=normalize(query).replace(/ /g,"");
+ if(!/^\d{8,18}$/.test(code))return null;
+ return (product.variants||[]).find(v=>String(v.barcode||"")===code)||null;
+}
 function score(product,query){
+ const code=normalize(query).replace(/ /g,"");
+ if(/^\d{8,18}$/.test(code))return barcodeVariant(product,query)?1000:0;
  const q=prepare(query);if(!q.key)return 1;
  const entry=index(product);
  if(entry.phrases.includes(q.key))return 300;
@@ -204,5 +211,5 @@ function score(product,query){
  }
  return 100+total/Math.max(1,q.list.length);
 }
-root.ZWM_PRODUCT_SEARCH=Object.freeze({normalize,score});
+root.ZWM_PRODUCT_SEARCH=Object.freeze({normalize,score,barcodeVariant});
 })(typeof window!=='undefined'?window:globalThis);

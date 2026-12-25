@@ -118,7 +118,10 @@ final class NativeStorefront extends LinearLayout {
             String id=row.getKey(),category=live.optString("category",p==null?"":p.category),en=live.optString("nameEn",p==null?id:p.en);
             if(category.isEmpty()||en.isEmpty()||category.length()>100||en.length()>200)continue;
             item.put("id",id);item.put("category",category);item.put("en",en);item.put("ar",live.optString("nameAr",p==null?en:p.ar));item.put("fr",live.optString("nameFr",p==null?en:p.fr));
-            item.put("aliases",new JSONArray().put(live.optString("original","")).put(p==null?"":p.search));item.put("availability",live.optString("availability","in_stock"));item.put("live",live);
+            JSONArray aliases=new JSONArray().put(live.optString("original",""));
+            JSONArray extra=live.optJSONArray("searchAliases");if(extra!=null)for(int j=0;j<extra.length();j++)aliases.put(extra.optString(j));
+            JSONArray variants=live.optJSONArray("variants");if(variants!=null)for(int j=0;j<variants.length();j++){JSONObject v=variants.optJSONObject(j);if(v!=null)aliases.put(v.optString("barcode",""));}
+            item.put("aliases",aliases);item.put("availability",live.optString("availability","in_stock"));item.put("live",live);
             updated.add(new Product(item));if(!newCategories.contains(category))newCategories.add(category);
         }catch(JSONException ignored){}
         if(updated.isEmpty())return;
@@ -1122,12 +1125,18 @@ final class NativeStorefront extends LinearLayout {
         return first;
     }
     private void applyFilter(){
-        if(adapter==null)return;String[] terms=normalize(query).split(" ");filtered.clear();
+        if(adapter==null)return;String[] terms=normalize(query).split(" ");String code=normalize(query).replace(" ","");boolean barcodeQuery=code.matches("[0-9]{8,18}");filtered.clear();
         for(int pass=0;pass<2&&filtered.isEmpty();pass++){
-            if(pass==1&&query.trim().length()<5)break;
+            if(pass==1&&(barcodeQuery||query.trim().length()<5))break;
             outer: for(Product p:products){
                 if(!passes(p)||savedOnly&&!saved.contains(p.id)||!selectedCategory.isEmpty()&&!selectedCategory.equals(p.category))continue;
                 String hay=p.search+" "+normalize(categoryName(p.category));
+                if(barcodeQuery){
+                    JSONArray variants=p.live==null?null:p.live.optJSONArray("variants");boolean found=false;
+                    if(variants!=null)for(int j=0;j<variants.length();j++){JSONObject v=variants.optJSONObject(j);if(v!=null&&code.equals(v.optString("barcode"))){found=true;break;}}
+                    else found=Arrays.asList(hay.split(" ")).contains(code);
+                    if(found)filtered.add(p);continue;
+                }
                 for(String term:terms){
                     if(matches(hay,term))continue;
                     if(pass==0)continue outer;

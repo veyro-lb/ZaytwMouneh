@@ -9,12 +9,15 @@ const app=fs.readFileSync("public/app.js","utf8");
 
 assert(html.includes('id="instant-shop"'),"homepage quick-shop exists");
 assert(html.indexOf('id="instant-shop"')>html.indexOf("home-pantry-hero"),"shop follows hero");
-assert(html.indexOf('id="instant-shop"')>html.indexOf('id="shop-olive-oil-film"'),"shop follows olive oil showcase and film");
+assert(html.indexOf('id="shop-olive-oil-film"')>html.indexOf('id="instant-shop"'),"quick-shop precedes the lower olive oil film");
 assert(!html.includes('id="featuredGrid"'),"duplicate Pantry Favorites removed");
-assert(html.includes('href="#instant-shop"'),"homepage hero CTA links to the instant-shop");
+const heroCtas=[...html.matchAll(/<a\b[^>]*class="[^"]*home-hero-cta[^"]*"[^>]*href="([^"]+)"/g)];
+assert.equal(heroCtas.length,3,"hero has a shopping CTA in every language");
+assert(heroCtas.every(match=>match[1]==="/shop#shop"),"homepage hero CTA opens the full catalogue");
 assert(html.includes("/instant-shop-v1.css?v=20261022-pantryshop2"),"homepage CSS cache-busted");
 assert(html.includes("/instant-shop-v1.js?v=20261022-pantryshop2"),"homepage script cache-busted");
-assert(html.includes("app.js?v=20261022-pantryshop2"),"cached main cart integration refreshed");
+const cartScript=html.match(/<script src="app\.js\?([^"]+)"/)?.[1]||"";
+assert(cartScript.includes("v=20261215-festive1")&&cartScript.includes("tools=20261022-shopping1")&&cartScript.includes("layout=20261220-2"),"cached main cart integration and current layout are refreshed");
 assert(!html.includes("No account needed")&&!html.includes("Real shop in Lebanon"),"remove undesired claims");
 assert(html.includes('data-iq-checkout href="/checkout"'),"use actual checkout route");
 assert(app.includes("window.ZWM_INSTANT_SHOP=Object.freeze("),"feature uses live storefront commerce API");

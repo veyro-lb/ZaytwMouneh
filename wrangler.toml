@@ -6,7 +6,7 @@ main = "./worker/product-seo.mjs"
 directory = "./public"
 html_handling = "none"
 binding = "ASSETS"
-run_worker_first = ["/product/*", "/ar/product/*", "/fr/product/*"]
+run_worker_first = ["/product/*", "/ar/product/*", "/fr/product/*", "/shop", "/ar/shop", "/fr/shop"]
 
 # PR preview builds only; production settings remain top-level.
 [previews]

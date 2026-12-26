@@ -14,7 +14,11 @@
 .zwm-barcode-heading button{width:44px;height:44px;flex:0 0 44px;border:0;background:#eeeadd;border-radius:999px;color:#173d22;font-size:26px;cursor:pointer}
 .zwm-barcode-dialog p{font-size:14px;line-height:1.55;margin:10px 0;color:#425844}
 .zwm-barcode-dialog #zwmBarcodeStatus{min-height:1.5em}
-.zwm-barcode-reader{width:100%;min-height:120px;overflow:hidden;background:#173d22;border-radius:14px;color:#fff}
-.zwm-barcode-reader:empty{display:none}
-.zwm-barcode-reader video{display:block;width:100%!important;max-height:42dvh;object-fit:cover}
+.zwm-barcode-reader{position:relative;width:100%;aspect-ratio:4/3;min-height:190px;max-height:42dvh;overflow:hidden;background:#13271b;border-radius:14px;color:#fff}
+.zwm-barcode-reader video{display:block;width:100%!important;height:100%!important;object-fit:contain;background:#13271b}
+.zwm-barcode-guide{position:absolute;inset:25% 9%;border:2px solid #f9d97a;border-radius:10px;box-shadow:0 0 0 100vmax #0004;pointer-events:none}
+.zwm-barcode-guide::after{content:"";position:absolute;top:50%;left:8%;right:8%;height:1px;background:#ffd971;opacity:.8}
+.zwm-barcode-reader:not([data-live="true"]) .zwm-barcode-guide{opacity:.55}
+.zwm-barcode-retry{width:100%;min-height:44px;padding:11px;margin-bottom:8px;border:0;background:#16482d;color:white;border-radius:14px;font-weight:600;cursor:pointer}
+.zwm-barcode-retry[hidden]{display:none!important}
 .zwm-barcode-manual{width:100%;min-height:44px;padding:12px;border:1px solid #b8c4a5;background:#f2f1e3;border-radius:14px;color:#173d22;font-weight:600;cursor:pointer}

@@ -73,7 +73,7 @@
   <link rel="stylesheet" href="/product-copy-ui-v1.css?v=20261010-productcopy2">
   <link rel="stylesheet" href="/new-arrivals-v1.css?v=20261021-arrivals1">
   <link rel="stylesheet" href="/welcome-screen-v2.css?v=20261108-welcome1">
-  <link rel="stylesheet" href="/barcode-scanner-v1.css?v=20261226-1">
+  <link rel="stylesheet" href="/barcode-scanner-v1.css?v=20261226-2">
   <link rel="stylesheet" href="/storefront-shell.css?v=20261218-stable-shell1">
   <link rel="stylesheet" href="/shop-extras-v1.css?v=20261008-budgetzoom1&amp;compact=20261218-1">
   <link rel="stylesheet" href="/mouneh-decor-v1.css?v=20261009-photo3">
@@ -665,10 +665,14 @@
   <dialog id="zwmBarcodeDialog" class="zwm-barcode-dialog" aria-labelledby="zwmBarcodeTitle">
     <div class="zwm-barcode-heading"><h2 id="zwmBarcodeTitle">Scan a barcode</h2><button id="zwmBarcodeClose" type="button" aria-label="Close scanner" title="Close scanner">×</button></div>
     <p id="zwmBarcodeHint">Position the product barcode in the camera frame.</p>
-    <div id="zwmBarcodeReader" class="zwm-barcode-reader"></div>
+    <div id="zwmBarcodeReader" class="zwm-barcode-reader">
+      <video id="zwmBarcodeVideo" playsinline autoplay muted aria-label="Live camera preview"></video>
+      <div class="zwm-barcode-guide" aria-hidden="true"></div>
+    </div>
     <p id="zwmBarcodeStatus" role="status" aria-live="polite"></p>
+    <button id="zwmBarcodeRetry" class="zwm-barcode-retry" type="button" hidden>Retry camera</button>
     <button id="zwmBarcodeManual" class="zwm-barcode-manual" type="button">Enter barcode manually</button>
   </dialog>
-  <script src="/barcode-scanner-v1.js?v=20261226-1" defer></script>
+  <script src="/barcode-scanner-v1.js?v=20261226-2" defer></script>
 </body>
 </html>

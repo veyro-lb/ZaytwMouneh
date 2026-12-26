@@ -116,6 +116,15 @@ function htmlResponse(html, sourceResponse, status) {
 export default {
   async fetch(request, env) {
     const pathname = new URL(request.url).pathname;
+    // The scanner needs a single permissive camera policy after asset rewrites.
+    // Keep the default deny policy on all other routes and deny mic/location here.
+    if (/^\/(?:(?:ar|fr)\/)?shop$/.test(pathname) && ["GET","HEAD"].includes(request.method)) {
+      const response = await env.ASSETS.fetch(request);
+      if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return response;
+      const headers = new Headers(response.headers);
+      headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
+      return new Response(response.body, {status:response.status, statusText:response.statusText, headers});
+    }
     const matched = /^\/(?:(ar|fr)\/)?product\/([a-z0-9][a-z0-9-]*)\/?$/.exec(pathname);
     if (!matched || request.method !== "GET") return env.ASSETS.fetch(request);
     const locale = matched[1] || "en";

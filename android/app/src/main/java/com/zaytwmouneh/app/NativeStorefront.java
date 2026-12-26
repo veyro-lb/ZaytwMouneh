@@ -32,6 +32,7 @@ final class NativeStorefront extends LinearLayout {
         void adjust(String product,String variant,long price,int delta);
         void reviewPantry(JSONArray items);
         void requestPantryNotifications();
+        void scanBarcode();
     }
     private static final int GREEN=NativeDesign.GREEN, CREAM=NativeDesign.CREAM, PAPER=NativeDesign.PAPER, INK=NativeDesign.INK, MUTED=NativeDesign.MUTED, GOLD=NativeDesign.GOLD, LINE=NativeDesign.LINE;
     private final Host host;
@@ -56,17 +57,26 @@ final class NativeStorefront extends LinearLayout {
     private TextView resultLabel;
     private boolean changing;
     private int lastIndex, lastTop;
+    private String activeBarcodeCode="";
+    private final Map<String,String> barcodeSelections=new HashMap<>();
 
     private static final class Product {
         final String id, category, en, ar, fr, search;
         final String availability;
         final double[] price;
         final JSONObject live;
+        final JSONArray offlineBarcodes;
         Product(JSONObject p) {
             id=p.optString("id"); category=p.optString("category"); en=p.optString("en");
             ar=p.optString("ar",en).replaceAll("[\\u202A-\\u202E\\u2066-\\u2069]",""); fr=p.optString("fr",en);
             search=normalize(en+" "+ar+" "+fr+" "+id+" "+category+" "+p.optJSONArray("aliases"));
-            availability=p.optString("availability","");live=p.optJSONObject("live");price=NativeCatalogueSync.price(live);
+            availability=p.optString("availability","");live=p.optJSONObject("live");offlineBarcodes=p.optJSONArray("barcodeVariants");price=NativeCatalogueSync.price(live);
+        }
+        String barcodeVariant(String code){
+            JSONArray rows=live==null?offlineBarcodes:live.optJSONArray("variants");
+            String match="";if(rows==null||code.isEmpty())return match;
+            for(int j=0;j<rows.length();j++){JSONObject v=rows.optJSONObject(j);if(v==null||!code.equals(BarcodeCode.normalize(v.optString("barcode"))))continue;String id=v.optString("id");if(id.isEmpty()||!match.isEmpty()&&!match.equals(id))return "";match=id;}
+            return match;
         }
         String name(String l){return l.equals("ar")&&!ar.isEmpty()?ar:l.equals("fr")&&!fr.isEmpty()?fr:en;}
     }
@@ -550,6 +560,8 @@ final class NativeStorefront extends LinearLayout {
     void showHome(){resetOptions();savedOnly=false;tab="home";selectedCategory="";query="";lastIndex=0;lastTop=0;render();host.nativeSectionChanged();}
     void showCatalogue(String category){resetOptions();savedOnly=false;tab="shop";selectedCategory=category;query="";lastIndex=0;lastTop=0;render();host.nativeSectionChanged();refreshCatalogue();}
     void showSearch(){resetOptions();savedOnly=false;tab="search";selectedCategory="";query="";lastIndex=0;lastTop=0;render();host.nativeSectionChanged();refreshCatalogue();}
+    void showBarcode(String code){resetOptions();savedOnly=false;tab="search";selectedCategory="";query=code;activeBarcodeCode="";barcodeSelections.clear();lastIndex=0;lastTop=0;render();host.nativeSectionChanged();refreshCatalogue();}
+    private FrameLayout scannerButton(){return NativeDesign.iconButton(getContext(),"barcode",t("Scan product barcode","امسح باركود المنتج","Scanner le code-barres"),host::scanBarcode,NativeDesign.SOFT,GREEN);}
     private void hideKeyboard(){View focus=findFocus();if(focus!=null){((InputMethodManager)getContext().getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(focus.getWindowToken(),0);focus.clearFocus();}}
     private void open(String route){hideKeyboard();saveList();host.openRoute(route);}
     private void render(){
@@ -632,9 +644,9 @@ final class NativeStorefront extends LinearLayout {
     private void home(){
         ScrollView scroll=new ScrollView(getContext());scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);
         LinearLayout body=col();pad(body,14,12,14,26);scroll.addView(body,new ScrollView.LayoutParams(-1,-2));main.addView(scroll,new LayoutParams(-1,-1));
-        LinearLayout search=row();pad(search,14,9,12,9);search.addView(new NativeDesign.Icon(getContext(),"search",MUTED),new LayoutParams(dp(23),dp(23)));
+        LinearLayout search=row();pad(search,14,1,3,1);search.addView(new NativeDesign.Icon(getContext(),"search",MUTED),new LayoutParams(dp(23),dp(23)));
         TextView hint=text(t("Find your favourite mouneh","ابحث عن مونة تحبّها","Trouvez vos produits favoris"),15,MUTED,false);pad(hint,10,0,0,0);hint.setMaxLines(1);hint.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        search.addView(hint,new LayoutParams(0,-2,1));click(search,t("Search products","ابحث عن المنتجات","Rechercher des produits"),this::showSearch,PAPER,16);search.setBackground(NativeDesign.ripple(getContext(),PAPER,16,LINE));body.addView(search,new LayoutParams(-1,dp(50)));space(body,12);
+        search.addView(hint,new LayoutParams(0,-2,1));search.addView(scannerButton(),new LayoutParams(dp(48),dp(48)));click(search,t("Search products","ابحث عن المنتجات","Rechercher des produits"),this::showSearch,PAPER,16);search.setBackground(NativeDesign.ripple(getContext(),PAPER,16,LINE));body.addView(search,new LayoutParams(-1,dp(50)));space(body,12);
 
         // A single strong editorial hero, using the existing store artwork.
         boolean wide=getResources().getConfiguration().screenWidthDp>=600;
@@ -963,7 +975,7 @@ final class NativeStorefront extends LinearLayout {
         if(!compact){controls.addView(titleLine);space(controls,8);}
         LinearLayout searchbar=row();searchbar.setBackground(shape(PAPER,15,LINE));pad(searchbar,12,0,5,0);searchbar.addView(new NativeDesign.Icon(getContext(),"search",MUTED),new LayoutParams(dp(21),dp(21)));
         EditText field=new EditText(getContext());field.setSingleLine();field.setTextSize(14);field.setTextColor(INK);field.setHintTextColor(MUTED);field.setHint(t("Find a product","ابحث عن منتج","Rechercher un produit"));NativeDesign.style(field,false,lang.equals("ar"));pad(field,8,4,2,4);field.setBackgroundColor(Color.TRANSPARENT);field.setText(query);if(lang.equals("ar"))field.setHorizontallyScrolling(false);field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);searchbar.addView(field,new LayoutParams(0,dp(46),1));
-        FrameLayout clear=NativeDesign.iconButton(getContext(),"close",t("Clear search","مسح البحث","Effacer"),()->field.setText(""),PAPER,MUTED);clear.setVisibility(query.isEmpty()?GONE:VISIBLE);searchbar.addView(clear,new LayoutParams(dp(48),dp(48)));LinearLayout searchRow=row();searchRow.addView(searchbar,new LayoutParams(0,dp(49),1));LayoutParams sortParams=new LayoutParams(dp(48),dp(49));sortParams.setMarginStart(dp(8));searchRow.addView(sortButton,sortParams);controls.addView(searchRow,new LayoutParams(-1,dp(49)));space(controls,8);
+        FrameLayout clear=NativeDesign.iconButton(getContext(),"close",t("Clear search","مسح البحث","Effacer"),()->field.setText(""),PAPER,MUTED);clear.setVisibility(query.isEmpty()?GONE:VISIBLE);searchbar.addView(clear,new LayoutParams(dp(48),dp(48)));searchbar.addView(scannerButton(),new LayoutParams(dp(48),dp(48)));LinearLayout searchRow=row();searchRow.addView(searchbar,new LayoutParams(0,dp(49),1));LayoutParams sortParams=new LayoutParams(dp(48),dp(49));sortParams.setMarginStart(dp(8));searchRow.addView(sortButton,sortParams);controls.addView(searchRow,new LayoutParams(-1,dp(49)));space(controls,8);
         if(tab.equals("search")&&!compact){
             HorizontalScrollView historyBar=new HorizontalScrollView(getContext());historyBar.setHorizontalScrollBarEnabled(false);
             LinearLayout recentRow=row();historyBar.addView(recentRow);controls.addView(historyBar);
@@ -1125,17 +1137,23 @@ final class NativeStorefront extends LinearLayout {
         return first;
     }
     private void applyFilter(){
-        if(adapter==null)return;String[] terms=normalize(query).split(" ");String code=normalize(query).replace(" ","");boolean barcodeQuery=code.matches("[0-9]{8,18}");filtered.clear();
+        if(adapter==null)return;String[] terms=normalize(query).split(" ");String code=BarcodeCode.normalize(query);boolean barcodeQuery=!code.isEmpty();if(!activeBarcodeCode.equals(code)){activeBarcodeCode=code;barcodeSelections.clear();}filtered.clear();
         for(int pass=0;pass<2&&filtered.isEmpty();pass++){
             if(pass==1&&(barcodeQuery||query.trim().length()<5))break;
             outer: for(Product p:products){
                 if(!passes(p)||savedOnly&&!saved.contains(p.id)||!selectedCategory.isEmpty()&&!selectedCategory.equals(p.category))continue;
                 String hay=p.search+" "+normalize(categoryName(p.category));
                 if(barcodeQuery){
-                    JSONArray variants=p.live==null?null:p.live.optJSONArray("variants");boolean found=false;
-                    if(variants!=null)for(int j=0;j<variants.length();j++){JSONObject v=variants.optJSONObject(j);if(v!=null&&code.equals(v.optString("barcode"))){found=true;break;}}
-                    else found=Arrays.asList(hay.split(" ")).contains(code);
-                    if(found)filtered.add(p);continue;
+                    String matched=p.barcodeVariant(code);
+                    if(!matched.isEmpty()){
+                        filtered.add(p);
+                        if(!matched.equals(barcodeSelections.get(p.id))){
+                            barcodeSelections.put(p.id,matched);
+                            choices.put(p.id,matched);
+                            prefs().edit().putString("size:"+p.id,matched).apply();
+                        }
+                    }
+                    continue;
                 }
                 for(String term:terms){
                     if(matches(hay,term))continue;

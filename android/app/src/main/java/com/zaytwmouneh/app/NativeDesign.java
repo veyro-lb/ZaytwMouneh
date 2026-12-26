@@ -165,6 +165,7 @@ final class NativeDesign {
                 case "plus":c.drawLine(5,12,19,12,p);c.drawLine(12,5,12,19,p);break;
                 case "minus":c.drawLine(5,12,19,12,p);break;
                 case "search":c.drawCircle(10.5f,10.5f,6,p);c.drawLine(15,15,20,20,p);break;
+                case "barcode":path(c,3,8,3,3,8,3);path(c,16,3,21,3,21,8);path(c,21,16,21,21,16,21);path(c,8,21,3,21,3,16);for(int x:new int[]{7,10,14,17})c.drawLine(x,7,x,17,p);break;
                 case "bag":path(c,5,8,19,8,21,21,3,21,5,8);c.drawArc(8,2,16,12,180,180,false,p);break;
                 case "home":path(c,3,11,12,3,21,11,21,21,15,21,15,15,9,15,9,21,3,21,3,11);break;
                 case "shop":for(int x=3;x<=13;x+=10)for(int y=3;y<=13;y+=10)c.drawRoundRect(x,y,x+8,y+8,1.5f,1.5f,p);break;

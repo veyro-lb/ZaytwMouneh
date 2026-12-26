@@ -6,6 +6,11 @@ const activity=read(dir+"NativeShopActivity.java"),ui=read(dir+"NativeStorefront
 const data=JSON.parse(read("android/app/src/main/assets/native/catalogue.json")),config=JSON.parse(read("android/app/src/main/assets/native/public-cms.json"));
 assert(data.items.length>=200);
 assert(data.items.every(p=>!Object.hasOwn(p,"price")&&!Object.hasOwn(p,"variants")&&!Object.hasOwn(p,"stock")));
+const barcodeRows=data.items.flatMap(p=>(p.barcodeVariants||[]).map(v=>({product:p.id,...v})));
+assert(barcodeRows.length>=480,"offline barcode coverage");
+assert(barcodeRows.every(v=>/^\d{8,18}$/.test(v.barcode)&&v.id&&Object.keys(v).length===3),"offline barcode mappings only, no stock or prices");
+assert.equal(new Set(barcodeRows.map(v=>v.barcode)).size,barcodeRows.length,"unique barcode identities");
+assert.deepEqual(barcodeRows.find(v=>v.barcode==="52111004836497"),{product:"extra-virgin-olive-oil",id:"extra-virgin-olive-oil-4-l",barcode:"52111004836497"});
 assert(config.key.startsWith("sb_publishable_")&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url));
 assert(ui.includes("new ListView")&&ui.includes("gridCard()")&&ui.includes("columns()")&&ui.includes("showNavigationMenu")&&!ui.includes("Open full online shop"));
 assert(ui.includes("showMember(true)")&&ui.includes("showMember(false)")&&ui.includes("if(liveCatalogue&&p.price!=null)"));

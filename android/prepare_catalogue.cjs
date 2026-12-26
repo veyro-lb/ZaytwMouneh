@@ -28,7 +28,7 @@ const items=w.__items.map(p=>{
   const candidate=photo.split("?")[0].replace(/^\//,"");
   // External supplier artwork is not downloaded. Product remains browsable with a neutral placeholder.
   const asset=candidate.startsWith("assets/")&&!candidate.includes("..")&&!candidate.includes(":")?candidate:"";
-  return {id,category:clean(p.category),en:clean(p.nameEn),ar:clean(p.nameAr),fr:clean(p.nameFr||w.__nativeProductFr(p.nameEn)||p.nameEn),aliases:[clean(p.original),...(p.searchAliases||[]).map(clean),...(p.variants||[]).map(v=>clean(v.barcode))].filter(Boolean),asset};
+  return {id,category:clean(p.category),en:clean(p.nameEn),ar:clean(p.nameAr),fr:clean(p.nameFr||w.__nativeProductFr(p.nameEn)||p.nameEn),aliases:[clean(p.original),...(p.searchAliases||[]).map(clean),...(p.variants||[]).map(v=>clean(v.barcode))].filter(Boolean),barcodeVariants:(p.variants||[]).filter(v=>/^\d{8,18}$/.test(clean(v.barcode))).map(v=>({id:clean(v.id),barcode:clean(v.barcode)})),asset};
 });
 if(items.length<200||new Set(items.map(p=>p.id)).size!==items.length)throw Error("Catalogue incomplete or duplicate IDs");
 const categories=Object.fromEntries([...new Set(items.map(p=>p.category))].map(c=>[c,w.__nativeCategoryFr[c]||c]));

@@ -86,6 +86,42 @@ public final class NativeShopActivity extends Activity implements NativeStorefro
         }
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);if(!submitting&&intent!=null&&intent.hasExtra("pantry_list")){leaveForm();openReminder(intent);}}
+    @Override public void scanBarcode(){
+        if(submitting||disposed)return;
+        hideKeyboard();
+        if(!getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)){
+            toast(t("No camera available. Enter the barcode in search.","لا توجد كاميرا. أدخل الباركود في البحث.","Caméra indisponible. Saisissez le code-barres."));
+            storefront.showSearch();return;
+        }
+        try{
+            com.google.zxing.integration.android.IntentIntegrator scanner=new com.google.zxing.integration.android.IntentIntegrator(this);
+            scanner.setDesiredBarcodeFormats(Arrays.asList("EAN_13","EAN_8","UPC_A","UPC_E","CODE_128","CODE_39","CODE_93","ITF","CODABAR"));
+            scanner.setPrompt(t("Point your camera at the product barcode","وجّه الكاميرا نحو باركود المنتج","Pointez la caméra vers le code-barres du produit"));
+            scanner.setBeepEnabled(false);
+            scanner.setBarcodeImageEnabled(false);
+            scanner.setCaptureActivity(PortraitBarcodeActivity.class);
+            scanner.setOrientationLocked(true);
+            scanner.initiateScan();
+        }catch(RuntimeException ex){
+            toast(t("Scanner unavailable. Enter the barcode in search.","الماسح غير متاح. أدخل الباركود في البحث.","Scanner indisponible. Saisissez le code-barres."));
+            storefront.showSearch();
+        }
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        com.google.zxing.integration.android.IntentResult result=com.google.zxing.integration.android.IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
+        if(result==null){super.onActivityResult(requestCode,resultCode,data);return;}
+        if(disposed||storefront==null||submitting)return;
+        if(result.getContents()==null){
+            if(checkSelfPermission(android.Manifest.permission.CAMERA)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                toast(t("Camera access is off. You can enter the barcode in search.","الوصول إلى الكاميرا غير مفعّل. يمكنك إدخال الباركود في البحث.","Accès caméra désactivé. Saisissez le code-barres."));
+            return;
+        }
+        String code=BarcodeCode.normalize(result.getContents());
+        if(code.isEmpty()){
+            toast(t("This is not a supported product barcode.","هذا الباركود غير مدعوم.","Ce code-barres produit n’est pas pris en charge."));return;
+        }
+        home();storefront.showBarcode(code);
+    }
     @Override public void requestPantryNotifications(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},73);

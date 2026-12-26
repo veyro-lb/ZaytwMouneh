@@ -1,5 +1,8 @@
 name: Android preview build
 on:
+  push:
+    branches: ['android/premium-pantry-250']
+    paths: ['android/**', 'tests/BarcodeCodeTest.java', '.github/workflows/android-preview.yml']
   pull_request:
     paths:
       - 'android/**'
@@ -40,8 +43,9 @@ jobs:
       - name: Unit test navigation recovery policy
         run: |
           mkdir -p /tmp/zwm-policy
-          javac -d /tmp/zwm-policy android/app/src/main/java/com/zaytwmouneh/app/RecoveryPolicy.java tests/RecoveryPolicyTest.java
+          javac -d /tmp/zwm-policy android/app/src/main/java/com/zaytwmouneh/app/RecoveryPolicy.java tests/RecoveryPolicyTest.java android/app/src/main/java/com/zaytwmouneh/app/BarcodeCode.java tests/BarcodeCodeTest.java
           java -cp /tmp/zwm-policy com.zaytwmouneh.app.RecoveryPolicyTest
+          java -cp /tmp/zwm-policy com.zaytwmouneh.app.BarcodeCodeTest
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'

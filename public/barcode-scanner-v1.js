@@ -29,7 +29,7 @@
   }).catch(error=>{libraryPromise=null;throw error});
   return libraryPromise;
  }
- function closeDialog(){if(dialog.open)dialog.close()}
+ function closeDialog(){finish();if(dialog.open)dialog.close()}
  function stopTracks(stream){if(stream)for(const track of stream.getTracks())track.stop()}
  function finish(){
   const s=session;

@@ -210,6 +210,7 @@
   <link rel="stylesheet" href="/commerce-v1.css?v=20261217-mobilecart1&amp;basket=20261218-clean1">
   <link rel="stylesheet" href="/arabic-mobile-fit-v1.css?v=20261217-rtlfit1">
   <style id="catalog-hidden-state">#catalogEmpty[hidden],.load-more-wrap[hidden]{display:none!important}</style>
+  <link rel="stylesheet" href="/barcode-scanner-v1.css?v=20261226-1">
 </head>
 <body data-page="shop">
   <a class="skip-link" data-page-section href="/shop#shop" id="skipLink">Skip to catalogue</a>
@@ -326,7 +327,9 @@
           <div class="search-box">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
             <input id="productSearch" type="search" dir="auto" enterkeyhint="search" aria-label="Search all products" aria-controls="searchSuggestions" aria-expanded="false" placeholder="Search zaatar, lentils, honey, grains, spices…" autocomplete="off" />
-            <kbd>⌘ K</kbd>
+            <button id="zwmBarcodeScan" class="zwm-barcode-trigger" type="button" aria-label="Scan product barcode" title="Scan product barcode" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 8v8m3-8v8m4-8v8m3-8v8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
             <div class="search-suggestions" id="searchSuggestions" role="group" aria-label="Product suggestions" hidden></div>
           </div>
           <label class="category-select-wrap" for="categorySelect">
@@ -659,5 +662,13 @@
   <script src="/conversion-v1.js?v=20261108-catalogue-clean1"></script>
   <script src="/google-review-invite-v4.js?v=20261108-reviewlink1" defer></script>
   <script src="/pantry-tools-v1.js?v=20261212-shop-layout1"></script>
+  <dialog id="zwmBarcodeDialog" class="zwm-barcode-dialog" aria-labelledby="zwmBarcodeTitle">
+    <div class="zwm-barcode-heading"><h2 id="zwmBarcodeTitle">Scan a barcode</h2><button id="zwmBarcodeClose" type="button" aria-label="Close scanner" title="Close scanner">×</button></div>
+    <p id="zwmBarcodeHint">Position the product barcode in the camera frame.</p>
+    <div id="zwmBarcodeReader" class="zwm-barcode-reader"></div>
+    <p id="zwmBarcodeStatus" role="status" aria-live="polite"></p>
+    <button id="zwmBarcodeManual" class="zwm-barcode-manual" type="button">Enter barcode manually</button>
+  </dialog>
+  <script src="/barcode-scanner-v1.js?v=20261226-1" defer></script>
 </body>
 </html>

@@ -117,3 +117,20 @@
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
   Pragma: no-cache
   Expires: 0
+
+# Camera only on the public shop; no microphone or location access.
+/shop
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+/shop.html
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+/ar/shop
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+/fr/shop
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()

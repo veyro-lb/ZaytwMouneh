@@ -1,0 +1,1 @@
+html5-qrcode v2.3.8, unmodified upstream browser bundle. Source: https://github.com/mebjas/html5-qrcode/tree/v2.3.8 ; distributed under Apache License 2.0, see accompanying license. Bundles ZXing JavaScript decoder (Apache License 2.0). No external service is required for local decoding.

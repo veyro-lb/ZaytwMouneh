@@ -1,0 +1,20 @@
+/* Dedicated scanner styles; no changes to other storefront controls. */
+.catalog-toolbar .search-box:has(.zwm-barcode-trigger:not([hidden])){grid-template-columns:24px minmax(0,1fr) 44px;gap:9px}
+.catalog-toolbar .search-box:has(.zwm-barcode-trigger:not([hidden]))>svg{order:0}
+.catalog-toolbar .search-box:has(.zwm-barcode-trigger:not([hidden]))>input{order:1}
+.catalog-toolbar .zwm-barcode-trigger{order:2;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:1px solid #d9dfcc;border-radius:12px;background:#f6f4e8;color:#16482d;cursor:pointer}
+.catalog-toolbar .zwm-barcode-trigger[hidden]{display:none!important}
+.catalog-toolbar .zwm-barcode-trigger svg{width:23px;height:23px;stroke:currentColor;fill:none;order:0!important}
+.catalog-toolbar .zwm-barcode-trigger:hover{background:#e9edda}
+.zwm-barcode-trigger:focus-visible,.zwm-barcode-dialog button:focus-visible{outline:3px solid #b08b2e;outline-offset:2px}
+.zwm-barcode-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;margin:auto;padding:20px;border:1px solid #d9dfcc;border-radius:22px;background:#fffdf5;color:#173d22;box-shadow:0 16px 60px #153d1f44;text-align:start}
+.zwm-barcode-dialog::backdrop{background:#10291dc9}
+.zwm-barcode-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.zwm-barcode-heading h2{font-family:inherit;font-weight:600;line-height:1.25;margin:0;color:#173d22;font-size:1.4rem}
+.zwm-barcode-heading button{width:44px;height:44px;flex:0 0 44px;border:0;background:#eeeadd;border-radius:999px;color:#173d22;font-size:26px;cursor:pointer}
+.zwm-barcode-dialog p{font-size:14px;line-height:1.55;margin:10px 0;color:#425844}
+.zwm-barcode-dialog #zwmBarcodeStatus{min-height:1.5em}
+.zwm-barcode-reader{width:100%;min-height:120px;overflow:hidden;background:#173d22;border-radius:14px;color:#fff}
+.zwm-barcode-reader:empty{display:none}
+.zwm-barcode-reader video{display:block;width:100%!important;max-height:42dvh;object-fit:cover}
+.zwm-barcode-manual{width:100%;min-height:44px;padding:12px;border:1px solid #b8c4a5;background:#f2f1e3;border-radius:14px;color:#173d22;font-weight:600;cursor:pointer}

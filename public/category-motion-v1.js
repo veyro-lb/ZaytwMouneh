@@ -22,7 +22,7 @@
   }
   function resetArt(slide){
     const art=slide.querySelector('.cm-portrait');
-    ['--lift-x','--lift-y','--lean','--left-opacity','--front-opacity','--right-opacity','--shadow-x'].forEach(p=>art.style.removeProperty(p));
+    ['--lift-x','--lift-y','--lean','--yaw','--left-opacity','--front-opacity','--right-opacity','--shadow-x'].forEach(p=>art.style.removeProperty(p));delete art.dataset.angle;
   }
   function schedule(){
     clearTimeout(timer);timer=0;root.dataset.playing=String(!paused&&!reduced.matches&&visible&&!document.hidden);
@@ -68,9 +68,17 @@
     frame=requestAnimationFrame(()=>{
       if(slides[active]!==slide)return;
       const box=track.getBoundingClientRect(),u=Math.max(-1,Math.min(1,(x-box.left)/box.width*2-1)),v=Math.max(-1,Math.min(1,(y-box.top)/box.height*2-1));
-      const art=slide.querySelector('.cm-portrait'),blend=Math.min(1,Math.max(0,(Math.abs(u)-.13)/.7));
-      art.style.setProperty('--front-opacity',String(1-blend));
-      art.style.setProperty('--left-opacity',String(u<0?blend:0));art.style.setProperty('--right-opacity',String(u>0?blend:0));
+      const art=slide.querySelector('.cm-portrait');
+      // Choose a stable photo angle with hysteresis, rather than leaving two
+      // photographed silhouettes partially visible during a stationary hover.
+      let angle=art.dataset.angle||'front';
+      if(u<-.52)angle='left';else if(u>.52)angle='right';
+      else if(Math.abs(u)<.37||(angle==='left'&&u>0)||(angle==='right'&&u<0))angle='front';
+      art.dataset.angle=angle;
+      art.style.setProperty('--front-opacity',angle==='front'?'1':'0');
+      art.style.setProperty('--left-opacity',angle==='left'?'1':'0');
+      art.style.setProperty('--right-opacity',angle==='right'?'1':'0');
+      art.style.setProperty('--yaw',(u*9).toFixed(1)+'deg');
       art.style.setProperty('--lift-x',(u*12).toFixed(1)+'px');art.style.setProperty('--lift-y',(v*8).toFixed(1)+'px');
       art.style.setProperty('--lean',(u*2).toFixed(2)+'deg');art.style.setProperty('--shadow-x',(u*-10).toFixed(1)+'px');
     });

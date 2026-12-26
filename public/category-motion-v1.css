@@ -82,8 +82,8 @@ html[lang="ar"] body[data-page="home"] #villageHero[data-category-motion] .intro
 #villageHero .cm-slide.is-reverse.is-leaving{transform:translate3d(22%,0,-100px) rotateY(-16deg) scale(.85)}
 #villageHero .cm-portrait{position:relative;width:min(76%,440px);aspect-ratio:1;flex-shrink:1;min-height:0;margin:0 auto -1.5%;pointer-events:none}
 #villageHero .cm-shadow{position:absolute;left:17%;right:17%;bottom:12%;height:12%;border-radius:50%;background:radial-gradient(ellipse,#33251542 0%,#33251519 39%,transparent 74%);transform:translateX(var(--shadow-x,0px))}
-#villageHero .cm-art{position:absolute;inset:0;transform:translate3d(var(--lift-x,0px),calc(-8px + var(--lift-y,0px)),0) rotate(var(--lean,0deg));transition:transform 380ms cubic-bezier(.2,.75,.3,1);will-change:transform}
-#villageHero .cm-angle{position:absolute;inset:0;background-image:var(--sprite);background-repeat:no-repeat;background-size:300% 100%;opacity:0;transition:opacity 360ms ease}
+#villageHero .cm-art{position:absolute;inset:0;transform:translate3d(var(--lift-x,0px),calc(-8px + var(--lift-y,0px)),0) rotateY(var(--yaw,0deg)) rotate(var(--lean,0deg));transition:transform 380ms cubic-bezier(.2,.75,.3,1);will-change:transform}
+#villageHero .cm-angle{position:absolute;inset:0;background-image:var(--sprite);background-repeat:no-repeat;background-size:300% 100%;opacity:0;transition:opacity 140ms ease}
 #villageHero .cm-front{background-position:50% 50%;opacity:var(--front-opacity,1)}
 #villageHero .cm-left{background-position:0% 50%;opacity:var(--left-opacity,0)}
 #villageHero .cm-right{background-position:100% 50%;opacity:var(--right-opacity,0)}
@@ -141,6 +141,10 @@ html[lang="ar"] #villageHero .cm-caption h2{font-family:Amiri,serif!important;li
  #villageHero .category-motion[data-playing="true"] .cm-slide.is-active .cm-left{animation:cm-angle-left 6s ease-in-out infinite!important}
  #villageHero .category-motion[data-playing="true"] .cm-slide.is-active .cm-right{animation:cm-angle-right 6s ease-in-out infinite!important}
 }
-@keyframes cm-angle-front{0%,50%,100%{opacity:1}25%,75%{opacity:0}}
-@keyframes cm-angle-left{0%,50%,100%{opacity:0}25%{opacity:1}75%{opacity:0}}
-@keyframes cm-angle-right{0%,50%,100%{opacity:0}25%{opacity:0}75%{opacity:1}}
+@keyframes cm-angle-front{0%,18%,33%,68%,83%,100%{opacity:1}21%,30%,71%,80%{opacity:0}}
+@keyframes cm-angle-left{0%,18%,33%,100%{opacity:0}21%,30%{opacity:1}}
+@keyframes cm-angle-right{0%,68%,83%,100%{opacity:0}71%,80%{opacity:1}}
+
+@property --cm-tone{syntax:'<color>';inherits:true;initial-value:#d7db9b}
+#villageHero .cm-surface{transition:--cm-tone .65s ease}
+@media(prefers-reduced-motion:reduce){#villageHero .cm-surface{transition:none!important}}

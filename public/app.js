@@ -686,6 +686,7 @@ let visibleLimit=catalogPageSize();
 let cart=loadCart();
 let draftQty={};
 let cardVariant={};
+let cardVariantQuery={};
 let currentModalProduct=null;
 let currentModalVariant=null;
 let currentModalTrigger=null;
@@ -961,6 +962,8 @@ function harvestQuoteUrl(){return "https://wa.me/96181581230?text="+encodeURICom
 function viewPrice(v){return v?.quoteOnly?harvestQuotePrice():money(v?.price)}
 function cardVariantFor(p){
   const chosen=cardVariant[p.id];
+  const barcode=window.ZWM_PRODUCT_SEARCH?.barcodeVariant?.(p,query);
+  if(barcode&&cardVariantQuery[p.id]!==query.trim())return barcode;
   if(chosen||CURRENT_PAGE!=="shop")return viewVariantById(p,chosen);
   const bottle=shopOliveBottle(p);
   if(bottle)return bottle;
@@ -1382,6 +1385,7 @@ function activateShopCategory(cat,{scroll=true}={}){
   if(CURRENT_PAGE!=="shop"||!valid)return;
   activeCategory=cat;
   query="";
+  cardVariantQuery={};
   favoritesOnly=false;
   visibleLimit=catalogPageSize();
   const search=$("#productSearch");
@@ -1513,6 +1517,7 @@ function renderProducts(scores){
   $$("[data-card-variant]").forEach(sel=>sel.addEventListener("change",e=>{
     e.stopPropagation();
     cardVariant[sel.dataset.cardVariant]=sel.value;
+    cardVariantQuery[sel.dataset.cardVariant]=query.trim();
     const p=productById(sel.dataset.cardVariant);
     const card=sel.closest(".product-card");
     const price=card?.querySelector(".product-price .money");
@@ -1747,7 +1752,7 @@ function openProduct(id,trigger=null){
   const p=productById(id);
   if(!p)return;
   if(document.body.classList.contains("modal-open")&&currentModalProduct?.id===id)return;
-  const v=window.ZWM_PRODUCT_SEARCH?.barcodeVariant?.(p,query)||cardVariantFor(p);
+  const v=cardVariantFor(p);
   const refs=quickViewRequiredNodes();
   if(!v||refs.missing.length){
     fallbackQuickView(p.id,new Error("Missing Quick View requirements: "+refs.missing.join(", ")+(v?"":"; no valid variant")));
@@ -2651,7 +2656,7 @@ function init(){
   }
 
   if($("#productSearch")){
-    $("#productSearch").addEventListener("input",e=>{query=e.target.value;if(query.trim())activeCategory="All";visibleLimit=catalogPageSize();renderCategorySelect();const scores=new Map();renderProducts(scores);renderSearchSuggestions(scores);syncCategoryQuickState();syncShopFilterUrl()});
+    $("#productSearch").addEventListener("input",e=>{if(query!==e.target.value)cardVariantQuery={};query=e.target.value;if(query.trim())activeCategory="All";visibleLimit=catalogPageSize();renderCategorySelect();const scores=new Map();renderProducts(scores);renderSearchSuggestions(scores);syncCategoryQuickState();syncShopFilterUrl()});
     $("#productSearch").addEventListener("focus",renderSearchSuggestions);
     bindSearchKeyboard();
   }

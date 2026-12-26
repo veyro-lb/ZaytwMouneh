@@ -7,3 +7,14 @@ const expected=[{"ref":"153","barcode":"52830192265387","productId":"baking-powd
 for(const r of expected){const found=p.filter(x=>search.score(x,r.barcode)>0);assert.equal(found.length,1,r.barcode);assert.equal(found[0].id,r.productId);const v=search.barcodeVariant(found[0],r.barcode);assert.equal(v.id,r.variantId);assert.equal(v.price,r.price);assert.equal(v.posRef,r.ref);}
 assert(!p.some(x=>search.score(x,'00000000000000')>0));
 console.log('POS barcode regression passed for '+expected.length+' catalogue rows');
+
+const app=fs.readFileSync(path.join(root,'public','app.js'),'utf8');
+const cardFn=app.slice(app.indexOf('function cardVariantFor(p)'),app.indexOf('function qtyFor(key)'));
+Object.assign(ctx,{CURRENT_PAGE:'shop',query:'52111004836497',cardVariant:{},cardVariantQuery:{},viewVariantById:(p,id)=>p.variants.find(v=>v.id===id)||p.variants[0],shopOliveBottle:p=>p.variants.find(v=>v.id==='extra-virgin-olive-oil-500-ml'),defaultVariant:p=>p.variants[0],oil:p.find(x=>x.id==='extra-virgin-olive-oil')});
+vm.runInContext(cardFn,ctx);
+assert.equal(vm.runInContext('cardVariantFor(oil).price',ctx),40);
+vm.runInContext("cardVariant[oil.id]=oil.variants[0].id;cardVariantQuery[oil.id]=query.trim()",ctx);
+assert.equal(vm.runInContext('cardVariantFor(oil).id',ctx),ctx.oil.variants[0].id);
+vm.runInContext("cardVariantQuery={}",ctx);
+assert.equal(vm.runInContext('cardVariantFor(oil).price',ctx),40);
+console.log('Exact barcode card selection passed');

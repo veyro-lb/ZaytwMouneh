@@ -15,7 +15,9 @@ class El{
  focus(){this.focused=true} select(){}
  showModal(){this.open=true} close(){this.open=false;this.listeners.close?.()}
  play(){this.played=true;return Promise.resolve()} pause(){this.played=false}
- getContext(){return {drawImage(){}}}
+ getBoundingClientRect(){return {width:320,height:400,left:0,top:0,right:320,bottom:400}}
+ querySelector(){return {getBoundingClientRect:()=>({width:260,height:120,left:30,top:140,right:290,bottom:260})}}
+ getContext(){return {drawImage(...args){assert.equal(args.length,9);assert(args[3]>0&&args[4]>0)}}}
 }
 const els={};const get=id=>els[id]??=new El(id);
 const stream=()=>{const track={stop(){stopped++},addEventListener(){}};return {getTracks:()=>[track],getVideoTracks:()=>[track]}};

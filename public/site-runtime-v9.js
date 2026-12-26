@@ -766,9 +766,11 @@
         document.getElementById("navToggle")?.focus({preventScroll:true});
       },true);
 
-      window.addEventListener("pageshow",()=>{
+      window.addEventListener("pageshow",event=>{
         ensureReliableMenu();
-        setOpen(false);
+        // A slow first page load can finish after the customer opens the menu.
+        // Only reset an open menu when restoring a page from history cache.
+        if(event.persisted)window.ZWM_CLOSE_NAV?.();
       });
       window.addEventListener("resize",()=>{
         if(document.getElementById("navLinks")?.classList.contains("is-open"))syncMenuTop();

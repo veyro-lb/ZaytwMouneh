@@ -5,9 +5,9 @@
  const button=get("zwmBarcodeScan"),dialog=get("zwmBarcodeDialog"),reader=get("zwmBarcodeReader"),status=get("zwmBarcodeStatus"),video=get("zwmBarcodeVideo"),retry=get("zwmBarcodeRetry"),input=get("productSearch");
  if(!button||!dialog||!reader||!status||!video||!retry||!input)return;
  const copy={
- en:{scan:"Scan product barcode",title:"Scan a barcode",hint:"Position the product barcode in the camera frame.",close:"Close scanner",manual:"Enter barcode manually",retry:"Retry camera",preview:"Live camera preview",denied:"Camera is blocked. Allow camera access in your browser’s site settings, then tap Retry camera.",loading:"Starting camera…",active:"Hold the barcode steady.",unavailable:"Camera unavailable. Enter the barcode manually.",decoder:"The scanner could not load. Retry or enter the code manually."},
- ar:{scan:"امسح باركود المنتج",title:"امسح الباركود",hint:"ضع باركود المنتج داخل إطار الكاميرا.",close:"إغلاق الماسح",manual:"إدخال الباركود يدوياً",retry:"إعادة تشغيل الكاميرا",preview:"صورة الكاميرا المباشرة",decoder:"تعذّر تحميل الماسح. حاول مجدداً أو أدخل الباركود.",loading:"جارٍ تشغيل الكاميرا…",active:"ثبّت الباركود أمام الكاميرا.",unavailable:"الكاميرا غير متاحة. أدخل الباركود يدوياً.",denied:"لم يُسمح باستخدام الكاميرا. أدخل الباركود يدوياً."},
- fr:{scan:"Scanner le code-barres du produit",title:"Scanner un code-barres",hint:"Placez le code-barres du produit dans le cadre de la caméra.",close:"Fermer le scanner",manual:"Saisir le code-barres",retry:"Réessayer la caméra",preview:"Aperçu de la caméra",decoder:"Le scanner n’a pas chargé. Réessayez ou saisissez le code.",loading:"Démarrage de la caméra…",active:"Maintenez le code-barres immobile.",unavailable:"Caméra indisponible. Saisissez le code-barres.",denied:"Accès à la caméra refusé ou bloqué. Saisissez le code-barres."}
+ en:{scan:"Scan product barcode",title:"Scan a barcode",hint:"Align the barcode inside the frame.",close:"Close scanner",manual:"Enter barcode manually",retry:"Retry camera",preview:"Live camera preview",denied:"Camera is blocked. Allow camera access in your browser’s site settings, then tap Retry camera.",loading:"Starting camera…",active:"Hold the barcode steady.",unavailable:"Camera unavailable. Enter the barcode manually.",decoder:"The scanner could not load. Retry or enter the code manually."},
+ ar:{scan:"امسح باركود المنتج",title:"امسح الباركود",hint:"ضع الباركود داخل الإطار.",close:"إغلاق الماسح",manual:"إدخال الباركود يدوياً",retry:"إعادة تشغيل الكاميرا",preview:"صورة الكاميرا المباشرة",decoder:"تعذّر تحميل الماسح. حاول مجدداً أو أدخل الباركود.",loading:"جارٍ تشغيل الكاميرا…",active:"ثبّت الباركود أمام الكاميرا.",unavailable:"الكاميرا غير متاحة. أدخل الباركود يدوياً.",denied:"لم يُسمح باستخدام الكاميرا. أدخل الباركود يدوياً."},
+ fr:{scan:"Scanner le code-barres du produit",title:"Scanner un code-barres",hint:"Placez le code-barres dans le cadre.",close:"Fermer le scanner",manual:"Saisir le code-barres",retry:"Réessayer la caméra",preview:"Aperçu de la caméra",decoder:"Le scanner n’a pas chargé. Réessayez ou saisissez le code.",loading:"Démarrage de la caméra…",active:"Maintenez le code-barres immobile.",unavailable:"Caméra indisponible. Saisissez le code-barres.",denied:"Accès à la caméra refusé ou bloqué. Saisissez le code-barres."}
  };
  const words=()=>copy[document.documentElement.lang.toLowerCase().split("-")[0]]||copy.en;
  function localize(){
@@ -60,13 +60,26 @@
   const reason=String(error?.name||error)+" "+String(error?.message||"");
   return /notallowed|permission|denied|blocked|security/i.test(reason)?words().denied:words().unavailable;
  }
+ // Map the visible gold frame into the source video, including a small quiet-zone margin.
+ function frameCrop(v){
+  const width=v.videoWidth,height=v.videoHeight,box=v.getBoundingClientRect(),guide=reader.querySelector(".zwm-barcode-guide")?.getBoundingClientRect();
+  if(!guide||box.width<=0||box.height<=0||guide.width<=0)return {x:0,y:0,w:width,h:height};
+  const scale=Math.max(box.width/width,box.height/height);
+  const ox=(width*scale-box.width)/2,oy=(height*scale-box.height)/2;
+  const padX=guide.width*.07,padY=guide.height*.25;
+  const left=Math.max(0,Math.floor((guide.left-box.left-padX+ox)/scale));
+  const top=Math.max(0,Math.floor((guide.top-box.top-padY+oy)/scale));
+  const right=Math.min(width,Math.ceil((guide.right-box.left+padX+ox)/scale));
+  const bottom=Math.min(height,Math.ceil((guide.bottom-box.top+padY+oy)/scale));
+  return {x:left,y:top,w:Math.max(1,right-left),h:Math.max(1,bottom-top)};
+ }
  async function scanFrame(s,decoder,canvas,context){
   if(!current(s))return;
   if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0){
-   const scale=Math.min(1,1280/video.videoWidth);
-   canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+   const crop=frameCrop(video),scale=Math.min(1,1280/crop.w);
+   canvas.width=Math.round(crop.w*scale);canvas.height=Math.round(crop.h*scale);
    try{
-    context.drawImage(video,0,0,canvas.width,canvas.height);
+    context.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,canvas.width,canvas.height);
     const result=await decoder.decodeRobustlyAsync(canvas);
     const code=normalize(result?.text);
     if(code&&current(s)){finish();closeDialog();applyCode(code);return}
@@ -112,6 +125,7 @@
  }
  function open(){
   if(dialog.open)return;
+  window.ZWM_CLOSE_NAV?.();
   localize();dialog.showModal();void startCamera();
  }
  button.addEventListener("click",open);

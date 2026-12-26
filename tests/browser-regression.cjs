@@ -90,6 +90,7 @@ async function pointsCardAudit(page,base,label,name,w,h,locale){
  assert.equal(await drawer.getAttribute('aria-hidden'),'true',label+' Points opened automatically');
  if(w<=760){
   await page.locator('#navToggle').click();
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:false})));
   await page.locator('[data-mobile-menu-points]').click();
  }else await page.locator('#mounehRewardsButton').click();
  await drawer.waitFor({state:'visible',timeout:10000});
@@ -164,19 +165,28 @@ async function run(type,label,base){
 }
 async function cameraPreviewAudit(base){
  const browser=await chromium.launch({headless:true,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
+ const sizes=viewports.map(v=>[v[1],v[2]]);
+ if(viewports.some(v=>v[0]==="360x800"))sizes.push([320,568],[844,390]);
  try{
-  const context=await browser.newContext({viewport:{width:390,height:844},permissions:["camera"]});
-  await context.addInitScript(()=>{localStorage.setItem("zwm-welcome-seen-v3","1");sessionStorage.setItem("zwm-golden-harvest-2026-popup-seen-v1","1")});
-  const page=await context.newPage();await prep(page,base);
-  await page.goto(base+"/shop.html",{waitUntil:"domcontentloaded"});
-  await page.locator("#zwmBarcodeScan").click();
-  await page.waitForFunction(()=>{const v=document.querySelector("#zwmBarcodeVideo");return v.srcObject&&v.videoWidth>0&&!v.paused&&document.querySelector("#zwmBarcodeReader").dataset.live==="true"},null,{timeout:15000});
-  await page.waitForFunction(()=>document.querySelector("#zwmBarcodeStatus").textContent==="Hold the barcode steady.",null,{timeout:15000});
-  const video=page.locator("#zwmBarcodeVideo");assert(await video.isVisible(),"Camera preview must be visible");assert(await video.evaluate(v=>v.getBoundingClientRect().width>200&&v.getBoundingClientRect().height>120),"Camera preview is clipped");
-  await page.evaluate(()=>window.__testCameraTracks=document.querySelector("#zwmBarcodeVideo").srcObject.getTracks());
-  await page.locator("#zwmBarcodeClose").click();
-  assert(await page.evaluate(()=>!document.querySelector("#zwmBarcodeVideo").srcObject&&window.__testCameraTracks.every(t=>t.readyState==="ended")),"Closing the scanner must stop the camera");
-  await context.close();console.log("Camera preview passed with a virtual camera.");
+  for(const [width,height] of sizes){
+   const context=await browser.newContext({viewport:{width,height},permissions:["camera"]});
+   await context.addInitScript(()=>{localStorage.setItem("zwm-welcome-seen-v3","1");sessionStorage.setItem("zwm-golden-harvest-2026-popup-seen-v1","1")});
+   const page=await context.newPage();await prep(page,base);
+   await page.goto(base+"/shop.html",{waitUntil:"domcontentloaded"});
+   await page.locator("#zwmBarcodeScan").click();
+   await page.waitForFunction(()=>{const v=document.querySelector("#zwmBarcodeVideo");return v.srcObject&&v.videoWidth>0&&!v.paused&&document.querySelector("#zwmBarcodeReader").dataset.live==="true"},null,{timeout:15000});
+   await page.waitForFunction(()=>document.querySelector("#zwmBarcodeStatus").textContent==="Hold the barcode steady.",null,{timeout:15000});
+   const video=page.locator("#zwmBarcodeVideo");assert(await video.isVisible(),"Camera preview must be visible");
+   const metrics=await page.evaluate(()=>{const box=id=>document.querySelector(id).getBoundingClientRect().toJSON();return {dialog:box("#zwmBarcodeDialog"),video:box("#zwmBarcodeVideo"),guide:box(".zwm-barcode-guide"),close:box("#zwmBarcodeClose"),manual:box("#zwmBarcodeManual"),overflow:document.querySelector("#zwmBarcodeDialog").scrollWidth-document.querySelector("#zwmBarcodeDialog").clientWidth}});
+   const fit=r=>r.left>=-1&&r.right<=width+1&&r.top>=-1&&r.bottom<=height+1;
+   assert(fit(metrics.dialog)&&fit(metrics.video)&&fit(metrics.close)&&fit(metrics.manual),width+"x"+height+" camera panel or control clipped");
+   assert(metrics.video.width>=200&&metrics.video.height>=120&&metrics.guide.width>=150&&metrics.guide.height>=35,width+"x"+height+" camera view or guide too small");
+   assert(metrics.manual.height>=44&&metrics.close.height>=44&&metrics.overflow<=1,width+"x"+height+" scanner control or overflow");
+   await page.evaluate(()=>window.__testCameraTracks=document.querySelector("#zwmBarcodeVideo").srcObject.getTracks());
+   await page.locator("#zwmBarcodeClose").click();
+   assert(await page.evaluate(()=>!document.querySelector("#zwmBarcodeVideo").srcObject&&window.__testCameraTracks.every(t=>t.readyState==="ended")),"Closing the scanner must stop the camera");
+   await context.close();console.log("Camera preview passed with a virtual camera: "+width+"x"+height);
+  }
  }finally{await browser.close()}
 }
-(async()=>{await listen();const base="http://127.0.0.1:"+server.address().port;try{if(routes.includes("/shop.html")&&viewports.some(v=>v[0]==="360x800"))await cameraPreviewAudit(base);const failures=await run(chromium,"Chromium",base);if(process.env.ZWM_WEBKIT!=="0")failures.push(...await run(webkit,"WebKit",base));assert.deepEqual(failures,[],"Responsive failures:\n"+failures.join("\n"));console.log("Browser regression passed: Chromium/WebKit, EN/AR/FR, 360/390/430/tablet/desktop.")}finally{await close()}})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{await listen();const base="http://127.0.0.1:"+server.address().port;try{if(process.env.ZWM_ROUTES||!process.env.ZWM_VIEWPORTS)await cameraPreviewAudit(base);const failures=await run(chromium,"Chromium",base);if(process.env.ZWM_WEBKIT!=="0")failures.push(...await run(webkit,"WebKit",base));assert.deepEqual(failures,[],"Responsive failures:\n"+failures.join("\n"));console.log("Browser regression passed: Chromium/WebKit, EN/AR/FR, 360/390/430/tablet/desktop.")}finally{await close()}})().catch(e=>{console.error(e);process.exitCode=1});
